@@ -347,7 +347,7 @@ html[data-theme="vangogh"] .vg-plaque {
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs">// NBA EDGE &amp; USAGE TERMINAL</span>
             </h1>
-            <span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v2.15</span>
+            <span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v2.16</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -1246,7 +1246,7 @@ html[data-theme="vangogh"] .vg-plaque {
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '2.15.0';
+    const APP_VERSION = '2.16.0';
     const MODEL_VERSION = 'v2.12';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -1990,6 +1990,7 @@ html[data-theme="vangogh"] .vg-plaque {
           tipISO: ev.date || '',
           state: st.state || 'pre',
           shortDetail: st.shortDetail || '',
+          statusName: st.name || '',   // e.g. STATUS_POSTPONED / STATUS_CANCELED
           fav: sp.fav, spread: sp.spread, ou,
           awayRec: rec(away), homeRec: rec(home),
           awayScore: away.score ?? '', homeScore: home.score ?? '',
@@ -2217,7 +2218,10 @@ html[data-theme="vangogh"] .vg-plaque {
       if (typeof saved.showAll30 === 'boolean') state.showAll30 = saved.showAll30;
       if (['auto', 'live', 'slips', 'both'].includes(saved.rcSource)) state.rcSource = saved.rcSource;
       if (saved.ladderLog) state.ladderLog = unpackLadders(saved.ladderLog);
-      if (saved.histMeta && typeof saved.histMeta.processed === 'object') state.histMeta = { processed: { ...saved.histMeta.processed } };
+      if (saved.histMeta && typeof saved.histMeta.processed === 'object') {
+        state.histMeta = { processed: { ...saved.histMeta.processed } };
+        if (typeof saved.histMeta.seasonStart === 'string') state.histMeta.seasonStart = saved.histMeta.seasonStart;
+      }
       if (saved.gradeAudit && saved.gradeAudit.v === 1 && saved.gradeAudit.days && typeof saved.gradeAudit.days === 'object') state.gradeAudit = { v: 1, rev: 1, days: { ...saved.gradeAudit.days } };
     }
 
@@ -6230,6 +6234,7 @@ Respond concisely with Markdown tables and bold verdicts.`;
       });
       document.getElementById(`tab-btn-${tab}`).className = 'tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 transition flex items-center justify-center gap-1.5 whitespace-nowrap';
       if (tab === 'ai') renderNetStatus();
+      if (tab === 'history' && typeof histKick === 'function') histKick('tab');   // fill any missing past day now
     }
     function toggleMobileSlip() {
       const d = document.getElementById('order-slip-drawer'), b = document.getElementById('mobile-backdrop');
@@ -6601,21 +6606,46 @@ Respond concisely with Markdown tables and bold verdicts.`;
     //    was never opened) is replayed from ESPN: that day's scoreboard + box
     //    scores, the same candidate scan as the live board, and a model that only
     //    sees games played BEFORE that date. Picks are graded from the box score.
-    // Runs on open and every 30 minutes while open; each day is done once.
+    // Runs 12 s after open, when the page comes back to the front, when this tab is opened, at midnight
+    // and every 30 minutes while open; each day is done once.
     // =========================================================================
     const HIST_MAX_DAYS = 200;
     const PICKS_VERSION = 3;   // v2: top 30 per day with ranks · v3: evidence-based A++ recipe, one A++ per player per game
-    const histState = { running: false, done: 0, total: 0, current: '', errors: 0, finishedAt: null, timer: null };
+    const HIST_QUICK_BACKLOG = 3;   // with more days than this to fill, the newest game day is added first (a quick look)
+    const histState = { running: false, done: 0, total: 0, current: '', errors: 0, finishedAt: null, timer: null, retry: null, phase: '', quickDay: '', offline: false, failed: {} };
     const phState = { range: 'all', grade: 'ALL', market: 'ALL', result: 'ALL', source: 'ALL', rank: 'ALL', search: '', view: 'picks', day: '', limit: 100 };
-    const yieldUI = () => new Promise(r => setTimeout(r, 0));
+    // Hand the page back between chunks of work. A message-channel hop rather than setTimeout(0):
+    // browsers slow chained timers in background tabs to about one a minute, which made a season
+    // replay crawl whenever the window wasn't in front.
+    const yieldUI = (() => {
+      try {
+        const ch = new MessageChannel(), waiting = [];
+        ch.port1.onmessage = () => { const go = waiting.shift(); if (go) go(); };
+        return () => new Promise(r => { waiting.push(r); ch.port2.postMessage(0); });
+      } catch (e) { return () => new Promise(r => setTimeout(r, 0)); }
+    })();
 
+    // NBA seasons run October to June: a date from August on belongs to the next year's season.
+    const seasonOfKey = (k) => (k ? +k.slice(0, 4) + (+k.slice(4, 6) >= 8 ? 1 : 0) : 0);
     function seasonStartKey() {
-      let min = null;
+      const yest = addDaysToKey(state.todayKey, -1), season = seasonOfKey(yest);
+      let min = null;   // first regular-season game in any loaded log (preseason is filtered by the parser)
       gameLogState.byAthlete.forEach(rec => {
         if (rec.status !== 'ok') return;
-        rec.log.forEach(r => { if (r.dateKey && (!min || r.dateKey < min)) min = r.dateKey; });
+        rec.log.forEach(r => { if (r.dateKey && seasonOfKey(r.dateKey) === season && (!min || r.dateKey < min)) min = r.dateKey; });
       });
-      return min; // first regular-season game seen in any loaded log (preseason is filtered by the parser)
+      // Remembered between visits. Player logs only load for today's games, so on a day with no NBA games
+      // (Dec 9, 2026, the day after the Cup semifinals) the start used to be unknowable and yesterday was
+      // never added.
+      const meta = state.histMeta;
+      const saved = meta.seasonStart && seasonOfKey(meta.seasonStart) === season ? meta.seasonStart : null;
+      if (min && (!saved || min < saved)) { meta.seasonStart = min; Persist.schedule(); return min; }
+      if (saved) return saved;
+      return Object.keys(meta.processed || {}).filter(k => k <= yest && seasonOfKey(k) === season).sort()[0] || null;
+    }
+    const histDoneMeta = (games, picks) => ({ games, picks, lv: LEARN_VERSION, ladv: LADDER_VERSION, pv: PICKS_VERSION, gav: GRADE_AUDIT_VERSION });
+    function histDayDone(x) {
+      return !!x && !x.prov && x.lv === LEARN_VERSION && x.ladv === LADDER_VERSION && (x.pv || 1) === PICKS_VERSION && (x.gav || 0) === GRADE_AUDIT_VERSION;
     }
     function datesToRebuild() {
       const start = seasonStartKey();
@@ -6623,10 +6653,14 @@ Respond concisely with Markdown tables and bold verdicts.`;
       const out = [];
       let d = addDaysToKey(state.todayKey, -1);
       for (let n = 0; d >= start && n < HIST_MAX_DAYS; n++, d = addDaysToKey(d, -1)) {
-        const done = state.histMeta.processed[d];
-        if (!done || done.lv !== LEARN_VERSION || done.ladv !== LADDER_VERSION || (done.pv || 1) !== PICKS_VERSION || (done.gav || 0) !== GRADE_AUDIT_VERSION) out.push(d);   // new day, or rebuilt before learning/ladders existed
+        if (!histDayDone(state.histMeta.processed[d])) out.push(d);   // new day, a quick look to redo, or built before learning/ladders existed
       }
       return out.reverse(); // oldest first: each day's picks can use what was learned from the days before it
+    }
+    // A game that never finished that night (postponed, canceled) has no box score to grade from.
+    function histGameOff(g, D) {
+      if (/postpon|cancel|suspend|forfeit/i.test(`${g.statusName || ''} ${g.shortDetail || ''}`)) return true;
+      return g.state === 'pre' && D < addDaysToKey(state.todayKey, -1);   // still "scheduled" two days later: it wasn't played
     }
     function pruneProfileMemo(dateKey) {
       [...profileMemo.keys()].forEach(k => { if (k.split('|')[1] === dateKey) profileMemo.delete(k); });
@@ -6634,15 +6668,15 @@ Respond concisely with Markdown tables and bold verdicts.`;
 
     async function rebuildDay(D, { needPicks = true, needLearn = true, needLadder = true, needAudit = true } = {}) {
       const sb = await fetchJsonWithRetry(`${ESPN_SITE}/scoreboard?dates=${D}`, 2, 600);
-      if (!sb) return { status: 'error' };
-      const games = parseScoreboardSlate(sb).filter(g => g.eventId);
+      if (!sb) return { status: 'error', net: true };
+      const games = parseScoreboardSlate(sb).filter(g => g.eventId && !histGameOff(g, D));   // postponed / canceled games are left out, not fatal
       if (!games.length) return { status: 'done', games: 0, picks: 0 };
       if (games.some(g => g.state === 'in' || g.state === 'pre')) return { status: 'wait' };
       const summaries = await mapLimit(games, 3, async (g) => {
         const data = await fetchJsonWithRetry(`${ESPN_SITE}/summary?event=${g.eventId}`, 2, 600);
         return { g, rows: data ? parseEspnBoxScoreSummary(data, { id: g.eventId, dateKey: D, state: 'post', teams: [g.away, g.home], shortDetail: 'Final' }) : null };
       });
-      if (summaries.some(x => !x || !x.rows)) return { status: 'error' };
+      if (summaries.some(x => !x || !x.rows)) return { status: 'error' };   // one box score missing: try the day again later
 
       // Candidate pool = everyone in the box score (DNPs included, like a live board before injury news).
       const entries = [];
@@ -6652,7 +6686,7 @@ Respond concisely with Markdown tables and bold verdicts.`;
         entries.push({ g, row, p: { athleteId: String(id), fullName: row.fullName, team: row.team, pos: espnRosterState.byAthlete.get(String(id))?.pos || 'G/F', status: 'Active' } });
       }));
       await mapLimit([...new Set(entries.map(e => e.p.athleteId))], 5, id => ensureGameLog(id));
-      if (gameLogsUnavailable()) return { status: 'error' };
+      if (gameLogsUnavailable()) return { status: 'error', net: true };
 
       // Who sat out: the box score's DNP list stands in for that day's injury report.
       const outsByTeam = {};
@@ -6771,46 +6805,102 @@ Respond concisely with Markdown tables and bold verdicts.`;
       return { status: 'done', games: games.length, picks: recs.length, ladders };
     }
 
+    // Yesterday first: walk back from yesterday to the newest finished day with games and build just its
+    // picks from its own box scores, so it shows within seconds. It's marked as a quick look and the full
+    // replay redoes it in order (with everything learned from the days before it) once older days are in.
+    // This also loads the player logs that tell us when the season started on a brand-new device.
+    async function histQuickLatest() {
+      const out = { picks: 0, wait: false, error: false, net: false, day: '' };
+      let d = addDaysToKey(state.todayKey, -1);
+      for (let n = 0; n < 10; n++, d = addDaysToKey(d, -1)) {
+        const x = state.histMeta.processed[d];
+        if (x && x.games > 0) break;     // the newest game day is already in
+        if (x) continue;                 // a day already known to have had no games
+        histState.current = d; renderPropHistory();
+        let res;
+        try { res = await rebuildDay(d, { needPicks: true, needLearn: false, needLadder: false, needAudit: false }); }
+        catch (e) { console.error('History quick look error', d, e); res = { status: 'error' }; }
+        if (res.status === 'wait') { out.wait = true; continue; }   // last night's games are still going: use the day before
+        if (res.status !== 'done') { out.error = true; out.net = !!res.net; break; }
+        if (!res.games) { state.histMeta.processed[d] = histDoneMeta(0, 0); continue; }
+        state.histMeta.processed[d] = { games: res.games, picks: res.picks || 0, prov: 1 };
+        out.picks += res.picks || 0; out.day = d;
+        Persist.schedule(); pruneProfileMemo(d); renderPropHistory();
+        break;
+      }
+      return out;
+    }
+
     async function runHistoryRebuild({ manual = false } = {}) {
       if (histState.running) { if (manual) showToast('History rebuild already running.'); return; }
       if (!autoTrackEnabled()) { if (manual) showToast('Turn auto-track on to record history.'); return; }
-      const dates = datesToRebuild();
-      if (!dates.length) {
-        if (manual) showToast(seasonStartKey() ? 'History is up to date.' : 'Waiting for ESPN game logs to find the season start.');
+      clearTimeout(histState.retry); histState.retry = null;
+      let dates = datesToRebuild();
+      const quick = !seasonStartKey() || dates.length > HIST_QUICK_BACKLOG;
+      if (!quick && !histRetryable(dates, manual).length) {
+        if (manual) showToast('History is up to date.');
         renderPropHistory();
         return;
       }
-      histState.running = true; histState.total = dates.length; histState.done = 0; histState.errors = 0;
-      renderPropHistory();
-      let added = 0;
+      histState.running = true; histState.done = 0; histState.total = 0; histState.errors = 0; histState.offline = false; histState.quickDay = '';
+      let added = 0, waited = false, failed = false;
       try {
+        if (quick) {
+          histState.phase = 'quick'; renderPropHistory();
+          const q = await histQuickLatest();
+          added += q.picks; waited = q.wait; failed = q.error; histState.offline = q.net; histState.quickDay = q.day;
+          dates = datesToRebuild();
+        }
+        dates = histRetryable(dates, manual);
+        histState.phase = 'full'; histState.total = dates.length; renderPropHistory();
+        let netFails = 0;
         for (const D of dates) {
           if (!autoTrackEnabled()) break;
           histState.current = D;
           renderPropHistory();
           let res;
           const prev = state.histMeta.processed[D];
-          const needs = { needPicks: !prev || (prev.pv || 1) !== PICKS_VERSION, needLearn: !prev || prev.lv !== LEARN_VERSION, needLadder: !prev || prev.ladv !== LADDER_VERSION, needAudit: !prev || (prev.gav || 0) !== GRADE_AUDIT_VERSION };
+          const full = !prev || !!prev.prov;   // a quick look is redone completely
+          const needs = { needPicks: full || (prev.pv || 1) !== PICKS_VERSION, needLearn: full || prev.lv !== LEARN_VERSION, needLadder: full || prev.ladv !== LADDER_VERSION, needAudit: full || (prev.gav || 0) !== GRADE_AUDIT_VERSION };
           try { res = await rebuildDay(D, needs); } catch (e) { console.error('History rebuild error', D, e); res = { status: 'error' }; }
           if (res.status === 'done') {
-            state.histMeta.processed[D] = { games: res.games, picks: res.picks ?? prev?.picks ?? 0, lv: LEARN_VERSION, ladv: LADDER_VERSION, pv: PICKS_VERSION, gav: GRADE_AUDIT_VERSION };
-            added += res.picks || 0;
+            state.histMeta.processed[D] = histDoneMeta(res.games, res.picks ?? prev?.picks ?? 0);
+            added += res.picks || 0; netFails = 0; histState.offline = false;
+            delete histState.failed[D];
             Persist.schedule();
-          } else if (res.status === 'error' && ++histState.errors >= 3) break;
+          } else if (res.status === 'wait') waited = true;
+          else {
+            failed = true; histState.errors++;
+            histState.failed[D] = (histState.failed[D] || 0) + 1;
+            if (res.net && ++netFails >= 3) { histState.offline = true; break; }   // ESPN unreachable: stop and try again in a few minutes
+          }
           histState.done++;
           pruneProfileMemo(D);
           renderPropHistory();
         }
       } finally {
-        histState.running = false; histState.current = ''; histState.finishedAt = new Date();
+        histState.running = false; histState.current = ''; histState.phase = ''; histState.finishedAt = new Date();
         Persist.saveNow();
         renderPropHistory(); renderReportCard(); renderHistory(); renderLearningPanel(); renderLadderPanel();
         if (typeof renderGradeRecipePanel === 'function') renderGradeRecipePanel();
         if (added) renderAllDataViews();
-        if (manual || added) showToast(added ? `History: recorded ${added} graded pick${added === 1 ? '' : 's'} from past days.` : 'History is up to date.');
+        if (manual || added) showToast(added ? `History: recorded ${added} graded pick${added === 1 ? '' : 's'} from past days.` : (failed ? 'Some days could not be downloaded from ESPN — trying again in a few minutes.' : 'History is up to date.'));
+        // Come back in minutes, not half an hour: a download failed, or last night's games were still going.
+        histState.retryIn = (failed || waited) && autoTrackEnabled() ? (failed ? 3 : 15) * 60 * 1000 : 0;
+        if (histState.retryIn && !(typeof window !== 'undefined' && window.__IRONCLAD_NO_AUTO_HISTORY)) histState.retry = setTimeout(() => runHistoryRebuild(), histState.retryIn);
       }
     }
     function rebuildHistoryNow() { runHistoryRebuild({ manual: true }); }
+    // A re-check when the page comes back to the front, when the History tab is opened and just after midnight.
+    function histKick(why) {
+      if (typeof window !== 'undefined' && window.__IRONCLAD_NO_AUTO_HISTORY) return; // test hook
+      if (histState.running || !autoTrackEnabled()) return;
+      if (why !== 'rollover' && histState.finishedAt && Date.now() - histState.finishedAt < 60000) return;   // just checked
+      if (seasonStartKey() && !histRetryable(datesToRebuild(), false).length) return;   // nothing missing
+      runHistoryRebuild();
+    }
+    // A day that keeps failing is retried on later checks (and always by "Fill missing days"), but never holds up the days after it.
+    function histRetryable(dates, manual) { return manual ? dates : dates.filter(d => (histState.failed[d] || 0) < 3); }
     function startHistoryTimer() {
       if (typeof window !== 'undefined' && window.__IRONCLAD_NO_AUTO_HISTORY) return; // test hook
       setTimeout(() => runHistoryRebuild(), 12000);
@@ -6881,13 +6971,15 @@ Respond concisely with Markdown tables and bold verdicts.`;
       const liveDays = [...new Set(all.filter(r => r.source !== 'rebuilt').map(r => r.date))].sort();
       const start = seasonStartKey();
       const fmtD = (d) => formatDateKey(d, { month: 'short', day: 'numeric' });
+      const quickDays = days.filter(d => state.histMeta.processed[d]?.prov);
       let st;
       if (!on) st = 'Auto-track is off — no new picks are being recorded.';
-      else if (histState.running) st = `<span class="text-cyan-300 animate-pulse">Rebuilding past days from ESPN… ${histState.done}/${histState.total}${histState.current ? ` (${fmtD(histState.current)})` : ''}</span>`;
-      else if (!start) st = 'Waiting for ESPN game logs to find the start of the season…';
+      else if (histState.running && histState.phase === 'quick') st = `<span class="text-cyan-300 animate-pulse">Adding the latest game day first${histState.current ? ` (${fmtD(histState.current)})` : ''}…</span>`;
+      else if (histState.running) st = `<span class="text-cyan-300 animate-pulse">Rebuilding past days from ESPN… ${histState.done}/${histState.total}${histState.current ? ` (${fmtD(histState.current)})` : ''}</span>${quickDays.length ? ` · ${fmtD(quickDays[quickDays.length - 1])} is shown already as a quick look and is finished last` : ''}`;
+      else if (!start) st = histState.offline || histState.errors ? '<span class="text-amber-300">Couldn’t reach ESPN for past games — trying again in a few minutes.</span>' : 'Looking up past games on ESPN…';
       else {
         const missing = datesToRebuild().length;
-        st = `Season from ${fmtD(start)} · ${days.length} past day${days.length === 1 ? '' : 's'} recorded${missing ? ` · <span class="text-amber-300">${missing} to fill</span>` : ' · up to date'}${liveDays.length ? ` · live picks on ${liveDays.length} day${liveDays.length === 1 ? '' : 's'}` : ''} · checks again every 30 min while open`;
+        st = `Season from ${fmtD(start)} · ${days.length} past day${days.length === 1 ? '' : 's'} recorded${missing ? ` · <span class="text-amber-300">${missing} to fill</span>` : ' · up to date'}${quickDays.length ? ` · ${fmtD(quickDays[quickDays.length - 1])} is a quick look until the older days finish` : ''}${liveDays.length ? ` · live picks on ${liveDays.length} day${liveDays.length === 1 ? '' : 's'}` : ''}${histState.offline ? ' · <span class="text-amber-300">ESPN unreachable — retrying in a few minutes</span>' : ''} · checks again when you come back to the site and every 30 min`;
       }
       status.innerHTML = st;
 
@@ -9119,7 +9211,7 @@ Respond concisely with Markdown tables and bold verdicts.`;
     });
 
     // Debug handle for the browser console (and automated tests).
-    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene };
+    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene };
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeDeepDive(); closeCustomPropModal(); closeRulebookModal(); closeGoldMotorPanel(); }
@@ -9139,6 +9231,7 @@ Respond concisely with Markdown tables and bold verdicts.`;
         syncSlate(now).then(() => { syncLiveEspnRosters(); refreshModelData(); });
       }
       syncEspnPaperHistory(false);
+      setTimeout(() => histKick('rollover'), 5000);   // add the day that just ended (waits for any late game to go final)
     }
 
     function bootstrapApp() {
@@ -9190,7 +9283,12 @@ Respond concisely with Markdown tables and bold verdicts.`;
       startAutoTrackTimer();
       startHistoryTimer();
       try { initGlossary(); } catch (e) { console.warn('Glossary unavailable:', e); }
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayRollover(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { Persist.saveNow(); return; }   // phones often close background tabs: keep what was just recorded
+        checkDayRollover();
+        histKick('visible');
+      });
+      window.addEventListener('pagehide', () => Persist.saveNow());
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootstrapApp);
