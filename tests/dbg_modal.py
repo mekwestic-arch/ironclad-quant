@@ -1,0 +1,21 @@
+import os
+HERE = os.path.dirname(os.path.abspath(__file__)); __file__ = os.path.join(HERE, 'e2e.py')
+exec(open(__file__).read().split('with sync_playwright() as p:')[0])
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
+    ctx = b.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else handler(route))
+    page = ctx.new_page(); logs=[]
+    page.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)))
+    page.on('console', lambda m: logs.append(m.type + ' ' + m.text) if m.type in ('error', 'warning') else None)
+    page.add_init_script("window.__IRONCLAD_NO_AUTO_HISTORY = true")
+    page.clock.set_fixed_time('2026-12-07T19:00:00Z')
+    page.goto(PAGE)
+    page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
+    page.wait_for_timeout(4000)
+    print(page.evaluate("document.getElementById('cp-player-status') ? 'has status el' : 'none'"))
+    page.evaluate("openCustomPropModal({ player: 'Bam Adebayo', team: 'MIA', opp: 'IND', market: 'PTS' })")
+    page.wait_for_timeout(3000)
+    print('status:', page.inner_text('#cp-player-status'))
+    print('\n'.join(logs[:15]))
+    b.close()

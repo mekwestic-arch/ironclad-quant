@@ -1,0 +1,98 @@
+/* ===== Van Gogh theme — handwritten layer (the palette swap above is generated at build time) ===== */
+.vg-only { display: none !important; }
+html[data-theme="vangogh"] .vg-only { display: inline-flex !important; }
+html[data-theme="vangogh"] .vg-hide { display: none !important; }
+
+html[data-theme="vangogh"] { background: #0B1E3F; color-scheme: dark; }
+html[data-theme="vangogh"] body { background: transparent !important; color: #F4EBD0; }
+#vg-sky, #vg-glow { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+@media print { #vg-sky, #vg-glow { display: none !important; } }
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: background-color .45s ease, color .45s ease, border-color .45s ease !important; }
+
+/* Headings in a soft old-style serif; numbers stay monospaced */
+html[data-theme="vangogh"] h1, html[data-theme="vangogh"] h2, html[data-theme="vangogh"] h3, html[data-theme="vangogh"] h4 {
+  font-family: 'Fraunces', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; letter-spacing: .01em; font-weight: 700;
+}
+html[data-theme="vangogh"] header h1 { font-size: 1.12rem; font-weight: 800; letter-spacing: .05em; text-shadow: 0 1px 0 rgba(0,0,0,.35), 0 0 18px rgba(247,208,70,.18); }
+@media (max-width: 639px) { html[data-theme="vangogh"] header h1 { font-size: 1rem; } }
+
+/* Paint texture: long horizontal brush streaks, light and dark, tiled */
+html[data-theme="vangogh"] {
+  --vg-streak-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.11' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.98 0 0 0 0 0.93 0 0 0 0 0.78 0.2 0 0 0 -0.085'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
+  --vg-streak-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.07' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.02 0 0 0 0 0.06 0 0 0 0 0.16 0.3 0 0 0 -0.1'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+/* Panels: night-blue canvases with brush texture, a faint gilt edge and a hand-cut outline */
+html[data-theme="vangogh"] .panel-glass {
+  background-color: rgba(15, 35, 76, .955);
+  background-image: var(--vg-streak-light), var(--vg-streak-dark), linear-gradient(168deg, rgba(27, 56, 112, .45), rgba(10, 26, 60, .25) 60%, rgba(30, 48, 96, .3));
+  border: 1px solid rgba(236, 201, 107, .2);
+  border-radius: 18px 24px 19px 26px / 24px 18px 26px 19px;
+  box-shadow: 0 10px 34px rgba(2, 8, 22, .5), inset 0 1px 0 rgba(255, 240, 200, .06), inset 0 0 0 1px rgba(10, 22, 50, .35);
+}
+html[data-theme="vangogh"] header.sticky {
+  background-color: rgba(7, 20, 46, .66) !important;
+  background-image: var(--vg-streak-light), linear-gradient(180deg, rgba(10, 26, 60, .5), rgba(10, 26, 60, .15));
+  border-bottom: 1px solid rgba(236, 201, 107, .28) !important;
+  box-shadow: 0 6px 24px rgba(2, 8, 22, .45);
+  -webkit-backdrop-filter: blur(9px) saturate(1.2); backdrop-filter: blur(9px) saturate(1.2);
+}
+html[data-theme="vangogh"] .rounded-xl { border-radius: 12px 15px 12px 16px / 15px 12px 16px 12px; }
+html[data-theme="vangogh"] .rounded-2xl { border-radius: 17px 22px 18px 24px / 22px 17px 24px 18px; }
+
+/* Solid buttons look like thick paint */
+html[data-theme="vangogh"] .bg-cyan-500, html[data-theme="vangogh"] .bg-emerald-500, html[data-theme="vangogh"] .bg-violet-500,
+html[data-theme="vangogh"] .bg-rose-500, html[data-theme="vangogh"] .bg-amber-500, html[data-theme="vangogh"] .bg-cyan-400 {
+  background-image: var(--vg-streak-dark), var(--vg-streak-light);
+  box-shadow: inset 0 -2px 0 rgba(60, 35, 0, .22), inset 0 1px 0 rgba(255, 250, 225, .45);
+}
+html[data-theme="vangogh"] .hover\:bg-cyan-400:hover { background-image: var(--vg-streak-light); }
+
+/* The logo becomes a sunflower */
+html[data-theme="vangogh"] #brand-logo { background: radial-gradient(circle at 40% 35%, #1D4590, #0C2252 72%) !important; border: 1px solid rgba(247, 208, 70, .55); box-shadow: 0 0 14px rgba(247, 208, 70, .25) !important; border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%; }
+
+/* Inputs, focus, selection, scrollbars, glossary */
+html[data-theme="vangogh"] :focus-visible { outline-color: #F4C842; }
+html[data-theme="vangogh"] ::selection { background: rgba(244, 200, 66, .35); color: #FFF8E1; }
+html[data-theme="vangogh"] input, html[data-theme="vangogh"] select, html[data-theme="vangogh"] textarea { caret-color: #F4C842; }
+html[data-theme="vangogh"] select option { background: #0E2249; color: #F4EBD0; }
+html[data-theme="vangogh"] ::-webkit-scrollbar-track { background: #0A1A36; }
+html[data-theme="vangogh"] ::-webkit-scrollbar-thumb { background: #2C4A7E; }
+html[data-theme="vangogh"] ::-webkit-scrollbar-thumb:hover { background: #C9A23A; }
+html[data-theme="vangogh"] * { scrollbar-color: #2C4A7E #0A1A36; }
+html[data-theme="vangogh"] .gl { border-bottom-color: rgba(228, 215, 180, .45); }
+html[data-theme="vangogh"] .gl:hover { border-bottom-color: #F4C842; }
+html[data-theme="vangogh"] #gl-tip { background-color: rgba(10, 24, 54, .97) !important; border-color: rgba(236, 201, 107, .4) !important; color: #F4EBD0; }
+
+/* Gold Motor stays gold — sunflower gold */
+html[data-theme="vangogh"] .gold-motor-name { color: #F7D046 !important; text-shadow: 0 0 9px rgba(247, 208, 70, .45); }
+html[data-theme="vangogh"] .gold-motor-star { color: #F7D046; }
+
+/* markdown blocks */
+html[data-theme="vangogh"] .md-content h1, html[data-theme="vangogh"] .md-content h2, html[data-theme="vangogh"] .md-content h3, html[data-theme="vangogh"] .md-content strong { color: #FBF5E3; }
+html[data-theme="vangogh"] .md-content h2 { border-bottom-color: #2C4A7E; }
+html[data-theme="vangogh"] .md-content h3 { color: #F4C842; }
+html[data-theme="vangogh"] .md-content p, html[data-theme="vangogh"] .md-content ul { color: #E4D7B4; }
+html[data-theme="vangogh"] .md-content th { background: #0A1A36; color: #C9BC97; border-color: #2C4A7E; }
+html[data-theme="vangogh"] .md-content td { border-color: #2C4A7E; color: #EFE4C6; }
+html[data-theme="vangogh"] .md-content code { background: #2C4A7E; color: #F9D86A; }
+
+/* Charts drawn as SVG with fixed colors */
+html[data-theme="vangogh"] [fill="#10B981" i] { fill: #98C963; } html[data-theme="vangogh"] [stroke="#10B981" i] { stroke: #98C963; }
+html[data-theme="vangogh"] [fill="#EF4444" i], html[data-theme="vangogh"] [fill="#F43F5E" i] { fill: #EF7663; }
+html[data-theme="vangogh"] [stroke="#EF4444" i], html[data-theme="vangogh"] [stroke="#F43F5E" i] { stroke: #EF7663; }
+html[data-theme="vangogh"] [fill="#06B6D4" i] { fill: #F4C842; } html[data-theme="vangogh"] [stroke="#06B6D4" i] { stroke: #F4C842; }
+html[data-theme="vangogh"] [fill="#F59E0B" i] { fill: #F2933F; } html[data-theme="vangogh"] [stroke="#F59E0B" i] { stroke: #F2933F; }
+html[data-theme="vangogh"] [fill="#6B7280" i], html[data-theme="vangogh"] [fill="#9CA3AF" i] { fill: #C9BC97; }
+html[data-theme="vangogh"] [fill="#D1D5DB" i] { fill: #E4D7B4; }
+html[data-theme="vangogh"] [fill="#475569" i] { fill: #4A5F8A; }
+html[data-theme="vangogh"] [stroke="#1B253A" i] { stroke: #2C4A7E; } html[data-theme="vangogh"] [stroke="#4B5563" i] { stroke: #5A6E96; }
+html[data-theme="vangogh"] [stroke="#07090F" i] { stroke: #0A1A36; } html[data-theme="vangogh"] [fill="#07090F" i] { fill: #0A1A36; }
+
+/* Section titles that sit straight on the painting get a small plaque so they stay readable */
+html[data-theme="vangogh"] .vg-plaque {
+  background-color: rgba(8, 22, 50, .8); background-image: var(--vg-streak-light);
+  border: 1px solid rgba(236, 201, 107, .18); border-radius: 14px 18px 13px 19px / 18px 13px 19px 14px;
+  padding: .55rem .85rem !important; box-shadow: 0 6px 20px rgba(2, 8, 22, .45);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}

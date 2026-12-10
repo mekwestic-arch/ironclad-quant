@@ -1,0 +1,15 @@
+import os, json
+HERE = os.path.dirname(os.path.abspath(__file__)); __file__ = os.path.join(HERE, 'e2e.py')
+exec(open(__file__).read().split('with sync_playwright() as p:')[0])
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
+    ctx = b.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else handler(route))
+    page = ctx.new_page()
+    page.add_init_script("window.__IRONCLAD_NO_AUTO_HISTORY = true")
+    page.clock.set_fixed_time('2026-12-07T19:00:00Z')
+    page.goto(PAGE)
+    page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=60000)
+    page.wait_for_timeout(1500)
+    print(page.evaluate("""(() => { const S = __ironclad; const c = S.candState; return JSON.stringify({ builtAt: String(c.builtAt), cdate: c.dateKey, rows: c.rows.length, rowDates: [...new Set(c.rows.map(r => r.pseudo && r.pseudo.date))], today: S.state.todayKey, slate: S.state.slate.dateKey, loading: S.state.slate.loading, auto: S.state.settings.autoTrack, ls: S.ladderState }); })()"""))
+    b.close()
