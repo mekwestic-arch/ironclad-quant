@@ -1,0 +1,433 @@
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: L7 USAGE & ADVANCED + VACANCY REDISTRIBUTOR                -->
+      <!-- ================================================================= -->
+      <div id="tab-usage" class="tab-panel hidden space-y-4">
+        <div class="panel-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>L7 Usage &amp; Silent Spike Tracker</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Flags <span class="text-cyan-300 font-mono font-semibold">L7 USG% − Season USG% ≥ +2.5%</span> or a ≥12% jump in shot volume per 36. Everything here is computed from ESPN box scores and game logs for every player on the board's selected day — nothing to paste.</p>
+          </div>
+          <span id="usage-data-chip" class="text-[10px] font-mono px-2 py-1 rounded-lg bg-[#07090F] border border-[#1B253A] text-gray-300">—</span>
+        </div>
+        <div class="panel-glass rounded-2xl overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-[#1B253A] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Last 7 Games Advanced Splits</span>
+              <span id="usage-row-count" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#07090F] border border-[#1B253A] text-cyan-400">0 Players</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="usage-team-filter" onchange="renderUsageTab()" class="bg-[#07090F] border border-[#1B253A] rounded-lg px-2.5 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500">
+                <option value="ALL">All 30 Teams</option>
+                <option value="SLATE">Today's Slate Only</option>
+              </select>
+              <select id="usage-signal-filter" onchange="renderUsageTab()" class="bg-[#07090F] border border-[#1B253A] rounded-lg px-2.5 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500">
+                <option value="ALL">All Signals</option>
+                <option value="SPIKE">Usage / Role Spikes</option>
+                <option value="BOARD">On Prop Board</option>
+              </select>
+              <div class="relative">
+                <input type="text" id="usage-search" oninput="renderUsageTab()" placeholder="Search player, team, city..." class="bg-[#07090F] border border-[#1B253A] rounded-lg pl-2.5 pr-7 py-1 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 w-48 sm:w-56" />
+                <button id="usage-search-clear" onclick="clearUsageSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs font-bold" title="Clear search">&times;</button>
+              </div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse tabular-nums">
+              <thead id="usage-thead"></thead>
+              <tbody id="usage-table-body" class="divide-y divide-[#1B253A]/70 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Injury Vacancy Usage Redistributor</h3>
+              <p class="text-xs text-gray-400">Toggle players OUT to redistribute vacated USG%, AST% and REB% across the active rotation.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="vacancy-team-select" onchange="renderVacancySimulator()" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-cyan-300 focus:outline-none focus:border-cyan-500"></select>
+              <button onclick="resetVacancyTeam()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300 transition">Reset</button>
+            </div>
+          </div>
+          <div id="vacancy-simulator-body" class="grid grid-cols-1 md:grid-cols-12 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: DEFENSIVE MATRIX (30 TEAMS)                                -->
+      <!-- ================================================================= -->
+      <div id="tab-matrix" class="tab-panel hidden space-y-4">
+        <div class="panel-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">30-Team Defensive Matrix</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Ratings are a Dec 6, 2026 snapshot (refresh by pasting Basketball-Reference ratings in Tab 6); today's game cards and W-L records are live from ESPN. Views: Macro, Four Factors, Shot Zones &amp; Playtypes (30 = worst defense), DvP.</p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]">
+              <button onclick="setMatrixScope('slate')" id="mscope-slate" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Today</button>
+              <button onclick="setMatrixScope('all')" id="mscope-all" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">All 30</button>
+            </div>
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]">
+              <button onclick="setMatrixView('macro')" id="mview-macro" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Macro</button>
+              <button onclick="setMatrixView('factors')" id="mview-factors" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">4-Factors</button>
+              <button onclick="setMatrixView('zones')" id="mview-zones" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Zones &amp; Playtypes</button>
+              <button onclick="setMatrixView('dvp')" id="mview-dvp" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">DvP</button>
+            </div>
+          </div>
+        </div>
+        <div id="matrix-slate-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        <div class="panel-glass rounded-2xl overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-[#1B253A] flex flex-wrap items-center justify-between gap-2">
+            <span id="matrix-table-title" class="text-xs font-bold uppercase tracking-wider text-gray-300">Macro Defensive Ratings</span>
+            <div class="flex items-center gap-2">
+              <input type="text" id="matrix-search" oninput="renderMatrix()" placeholder="Filter team or city..." class="bg-[#07090F] border border-[#1B253A] rounded-lg px-2.5 py-1 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 w-40" />
+              <span class="hidden sm:inline text-[10px] font-mono text-gray-500">Click headers to sort</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse tabular-nums">
+              <thead id="matrix-thead"></thead>
+              <tbody id="matrix-tbody" class="divide-y divide-[#1B253A]/70 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: PARLAY LAB & ALT LADDER                                    -->
+      <!-- ================================================================= -->
+      <div id="tab-parlays" class="tab-panel hidden space-y-4">
+        <!-- DAILY LADDER -->
+        <div id="ladder-panel" class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-3xl">
+              <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Daily Ladder</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Two slips a day built from the safest legs on the slate, each aiming to double the stake. Win and the whole amount rolls into tomorrow's rung; miss and the ladder starts over. A leg only makes it if the model and his history agree: 75%+ model chance, cleared it 8+ of his last 10 and 75%+ of the season, no red flags, steady minutes. Ladder B never reuses Ladder A's players.</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-3 text-[11px] text-gray-400">
+              <label class="block space-y-1"><span>Starting stake $</span><input id="ladder-start" type="number" min="1" step="1" onchange="setLadderSetting('ladderStart', this.value)" class="w-20 bg-[#0D1320] border border-[#1B253A] rounded-lg px-2 py-1 font-mono text-white text-right focus:outline-none focus:border-emerald-400" /></label>
+              <label class="block space-y-1"><span>Days in table</span><input id="ladder-days" type="number" min="2" max="30" step="1" onchange="setLadderSetting('ladderDays', this.value)" class="w-20 bg-[#0D1320] border border-[#1B253A] rounded-lg px-2 py-1 font-mono text-white text-right focus:outline-none focus:border-emerald-400" /></label>
+              <label class="block space-y-1"><span>Book margin on alts %</span><input id="ladder-margin" type="number" min="0" max="25" step="0.5" onchange="setLadderSetting('ladderMargin', this.value)" class="w-20 bg-[#0D1320] border border-[#1B253A] rounded-lg px-2 py-1 font-mono text-white text-right focus:outline-none focus:border-emerald-400" /></label>
+            </div>
+          </div>
+          <div id="ladder-cards" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
+          <div id="ladder-record" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <details class="bg-[#07090F] border border-[#1B253A] rounded-xl">
+            <summary class="cursor-pointer px-3 py-2 text-[11px] font-bold text-gray-300"><span class="chev inline-block transition">▸</span> How a ladder compounds at 2x a day</summary>
+            <div class="px-3 pb-3 overflow-x-auto"><div id="ladder-table"></div></div>
+          </details>
+          <p class="text-[10px] text-gray-500 leading-relaxed">Payouts are estimates: there is no live book feed, so each leg's price is the model's fair price minus the margin above, rounded down like books do. Check the real payout on your book before placing it, and swap a leg if the slip comes up short of 2x. A slip paying 2x is one a fair book expects to win about half the time, so even with very safe legs the chance that all of them hit sits around 35–45%, and a ladder needs that every single day. Recorded automatically for paper tracking: it locks when its first game tips and grades from the box scores. Past days are rebuilt from games before each date, like Player Prop History.</p>
+        </div>
+
+        <div class="panel-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Auto-Built 3-Leg Parlays</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Built from board props that pass your filters, one leg per game. Win probability accounts for correlation when legs share a game.</p>
+          </div>
+          <button onclick="renderParlays()" class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-cyan-400 transition">Recalculate</button>
+        </div>
+        <div id="parlays-grid" class="grid grid-cols-1 xl:grid-cols-3 gap-4"></div>
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Alt-Line Ladder</h3>
+              <p class="text-xs text-gray-400">Type any alt line your book offers (Over or Under), or use the preset rungs. Each shows win probability and fair price; enter the book's multiplier to see EV and load the alt. Prices are never estimated.</p>
+            </div>
+            <select id="ladder-prop-select" onchange="renderStandaloneLadder()" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-1.5 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-500"></select>
+          </div>
+          <div id="standalone-ladder-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 tabular-nums"></div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 5: PAPER HISTORY + MODEL REPORT CARD                          -->
+      <!-- ================================================================= -->
+      <div id="tab-history" class="tab-panel hidden space-y-4">
+        <div class="vg-plaque flex items-end justify-between gap-2 px-1 pt-1">
+          <div>
+            <h2 class="text-base font-extrabold text-white tracking-tight flex items-center gap-2"><span class="w-1.5 h-5 rounded-full bg-violet-400"></span>Model accuracy</h2>
+            <p class="text-xs text-gray-400 mt-0.5">How good the model really is: every A-grade pick graded automatically, plus what it has learned from past results.</p>
+          </div>
+        </div>
+
+        <!-- MODEL REPORT CARD -->
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-violet-400"></span>Model Report Card</h3>
+              <p class="text-xs text-gray-400 mt-0.5">Is the model telling the truth? Every scored prop stores the probability the model gave it before tip-off. This compares those numbers with what actually happened, and with the book's own implied odds where a price exists.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" title="Which picks the Report Card scores">
+                <button id="rcsrc-auto" onclick="setReportSource('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">All tracked picks</button>
+                <button id="rcsrc-live" onclick="setReportSource('live')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Live only</button>
+                <button id="rcsrc-slips" onclick="setReportSource('slips')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">My paper slips</button>
+                <button id="rcsrc-both" onclick="setReportSource('both')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Both</button>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-violet-500/15 text-violet-300 border border-violet-500/30">Model v2.12 · learning</span>
+            </div>
+          </div>
+          <div id="rc-progress"></div>
+          <div id="rc-tiles" class="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums"></div>
+          <div class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 overflow-x-auto">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1">Accuracy by grade</div>
+            <div id="rc-grades"></div>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="xl:col-span-5 bg-[#07090F] border border-[#1B253A] rounded-xl p-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1">Calibration: model said vs actually hit</div>
+              <div id="rc-reliability" class="w-full"></div>
+            </div>
+            <div class="xl:col-span-7 bg-[#07090F] border border-[#1B253A] rounded-xl p-3 overflow-x-auto">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1">Rule audit: do the red flags predict misses?</div>
+              <div id="rc-flags"></div>
+            </div>
+          </div>
+          <div id="grade-recipe" class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 overflow-x-auto"></div>
+        </div>
+
+        <!-- LEARNING FROM PAST RESULTS -->
+        <div id="learn-panel" class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="max-w-3xl">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-fuchsia-400"></span>Learning From Past Results</h3>
+              <p class="text-xs text-gray-400 mt-0.5">After each day goes final, the model compares what it projected for every rotation player with what actually happened. Per market it learns whether its base projection runs high or low, how much pace, opponent defense and opponent rebounding really matter, and whether results swing more or less than it expects. It also tests how fast to forget old games. Nothing switches on until it has beaten the current model on games it hadn't seen.</p>
+            </div>
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]">
+              <button id="learn-mode-auto" onclick="setLearningMode('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Learning on</button>
+              <button id="learn-mode-off" onclick="setLearningMode('off')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Off (raw model)</button>
+            </div>
+          </div>
+          <p id="learn-meta" class="text-xs text-gray-300"></p>
+          <div id="learn-recency"></div>
+          <div id="learn-body" class="overflow-x-auto"></div>
+          <p id="learn-effect" class="text-[11px] text-gray-400"></p>
+        </div>
+
+        <!-- PLAYER PROP HISTORY (every A / A+ / A++ pick, live + rebuilt days) -->
+        <div id="prop-history" class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="max-w-3xl">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Player Prop History</h3>
+              <p class="text-xs text-gray-400 mt-0.5">The model's full record: every A / A+ / A++ prop it would put on the board, every day, graded from ESPN box scores. Nothing to add by hand. <span class="text-emerald-300">LIVE</span> picks are captured before tip-off. Days the site wasn't open are <span class="text-violet-300">REBUILT</span> from ESPN using only games played before that date. Separate from your paper P&amp;L.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="at-toggle" onclick="toggleAutoTrack()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition">Auto-track: ON</button>
+              <button id="ph-rebuild" onclick="rebuildHistoryNow()" class="px-2.5 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-[11px] font-bold text-violet-200 transition">Fill missing days</button>
+              <button onclick="exportAutoTrackCSV()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300" title="Download the picks matching the current filters">CSV</button>
+              <button id="at-clear" onclick="clearAutoTrack()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] font-semibold text-rose-300">Reset</button>
+            </div>
+          </div>
+          <p id="ph-status" class="text-[11px] font-mono text-gray-400"></p>
+          <div id="ph-kpis" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 tabular-nums"></div>
+          <div id="ask-bot" class="bg-[#07090F] border border-[#1B253A] rounded-xl">
+            <div class="flex items-center justify-between gap-2 px-3 pt-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0"></span>
+                <h4 class="text-xs font-bold text-white whitespace-nowrap">Ask the history</h4>
+                <span class="hidden sm:inline text-[10px] font-mono text-gray-500 truncate">runs in your browser · no API key</span>
+              </div>
+              <button type="button" onclick="askClear()" class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-lg text-[10px] font-semibold text-gray-500 hover:text-white transition">Clear chat</button>
+            </div>
+            <div id="ask-log" class="max-h-[26rem] overflow-y-auto px-3 py-2 space-y-2" aria-live="polite"></div>
+            <form onsubmit="return askSubmit(event)" class="flex gap-2 px-3 pb-3">
+              <input id="ask-input" type="text" autocomplete="off" maxlength="300" placeholder="Ask about the picks, e.g. &quot;How did Jokic do on rebounds last week?&quot;" class="flex-1 min-w-0 bg-[#0D1320] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#07090F] text-xs font-extrabold transition">Ask</button>
+            </form>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]">
+              <button id="phv-picks" onclick="setPhView('picks')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Picks</button>
+              <button id="phv-days" onclick="setPhView('days')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">By day</button>
+              <button id="phv-players" onclick="setPhView('players')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">By player</button>
+            </div>
+            <select id="ph-range" onchange="setPhFilter('range', this.value)" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-1.5 text-[11px] font-mono text-gray-200 focus:outline-none focus:border-cyan-500"><option value="all">Whole season</option><option value="30">Last 30 days</option><option value="14">Last 14 days</option><option value="7">Last 7 days</option><option value="today">Today</option></select>
+            <select id="ph-grade" onchange="setPhFilter('grade', this.value)" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-1.5 text-[11px] font-mono text-gray-200 focus:outline-none focus:border-cyan-500"><option value="ALL">All grades</option><option value="A++">A++</option><option value="A+">A+</option><option value="A">A</option></select>
+            <select id="ph-market" onchange="setPhFilter('market', this.value)" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-1.5 text-[11px] font-mono text-gray-200 focus:outline-none focus:border-cyan-500"><option value="ALL">All markets</option><option>PTS</option><option>REB</option><option>AST</option><option>PRA</option><option>P+R</option><option>P+A</option><option>R+A</option><option>3PM</option><option>STL</option><option>BLK</option><option>S+B</option></select>
+            <select id="ph-result" onchange="setPhFilter('result', this.value)" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-1.5 text-[11px] font-mono text-gray-200 focus:outline-none focus:border-cyan-500"><option value="ALL">All results</option><option value="Hit">Hits</option><option value="Miss">Misses</option><option value="Pending">Pending</option><option value="Void">Void</option></select>
+            <select id="ph-rank" onchange="setPhFilter('rank', this.value)" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-1.5 text-[11px] font-mono text-gray-200 focus:outline-none focus:border-cyan-500"><option value="ALL">All ranks</option><option value="top">Auto ranks 1–15</option><option value="next">Auto ranks 16–30</option><option value="mine">Your props</option></select>
+            <select id="ph-source" onchange="setPhFilter('source', this.value)" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-1.5 text-[11px] font-mono text-gray-200 focus:outline-none focus:border-cyan-500"><option value="ALL">Live + rebuilt</option><option value="live">Live only</option><option value="rebuilt">Rebuilt only</option></select>
+            <input id="ph-search" type="text" oninput="setPhFilter('search', this.value)" placeholder="Player or team…" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-[11px] text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 w-36" />
+            <span id="ph-day-chip"></span>
+          </div>
+          <div class="overflow-x-auto max-h-[32rem] overflow-y-auto">
+            <table class="w-full text-xs tabular-nums">
+              <thead id="ph-head" class="sticky top-0 bg-[#0D1320]"></thead>
+              <tbody id="ph-body"></tbody>
+            </table>
+          </div>
+          <button id="ph-more" onclick="phShowMore()" class="hidden w-full py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300">Show more</button>
+        </div>
+
+        <div class="vg-plaque flex items-end justify-between gap-2 px-1 pt-1">
+          <div>
+            <h2 class="text-base font-extrabold text-white tracking-tight flex items-center gap-2"><span class="w-1.5 h-5 rounded-full bg-cyan-400"></span>Your paper slips</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Slips you tracked yourself: paper P&amp;L, leg results and post-mortems.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 tabular-nums">
+          <div class="panel-glass rounded-2xl p-3.5">
+            <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Slip Record &amp; Win%</div>
+            <div id="kpi-record" class="text-xl font-mono font-extrabold text-white mt-1">0-0</div>
+            <div id="kpi-record-sub" class="text-[11px] font-mono text-emerald-400 mt-0.5">0% Win • 0 Pending</div>
+          </div>
+          <div class="panel-glass rounded-2xl p-3.5">
+            <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Individual Leg Accuracy</div>
+            <div id="kpi-leg-acc" class="text-xl font-mono font-extrabold text-cyan-400 mt-1">0.0%</div>
+            <div id="kpi-leg-sub" class="text-[11px] font-mono text-gray-400 mt-0.5">0 / 0 graded legs</div>
+          </div>
+          <div class="panel-glass rounded-2xl p-3.5">
+            <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Hypothetical Net P&amp;L</div>
+            <div id="kpi-pnl" class="text-xl font-mono font-extrabold text-emerald-400 mt-1">+$0.00</div>
+            <div id="kpi-roi" class="text-[11px] font-mono text-gray-400 mt-0.5">0.0% ROI • $0 Staked</div>
+          </div>
+          <div class="panel-glass rounded-2xl p-3.5">
+            <div class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Avg Win Mult &amp; Streak</div>
+            <div id="kpi-mult" class="text-xl font-mono font-extrabold text-amber-400 mt-1">0.00x</div>
+            <div id="kpi-streak" class="text-[11px] font-mono text-gray-400 mt-0.5">Streak: —</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="xl:col-span-7 panel-glass rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Cumulative Paper Bankroll P&amp;L</h3>
+                <p class="text-[11px] text-gray-400">Chronological settled slips (hover nodes for exact P&amp;L)</p>
+              </div>
+            </div>
+            <div id="pnl-chart-box" class="w-full h-48 bg-[#07090F] border border-[#1B253A] rounded-xl p-2 flex items-center justify-center"></div>
+          </div>
+          <div class="xl:col-span-5 panel-glass rounded-2xl p-4 space-y-3.5">
+            <div>
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-white mb-1.5">Paper legs: hit rate by grade</h3>
+              <div id="cal-grade" class="space-y-1.5 text-xs tabular-nums"></div>
+            </div>
+            <div class="pt-2.5 border-t border-[#1B253A]">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-white mb-1.5">Hit Rate by Insulation &amp; Spike</h3>
+              <div id="cal-insul" class="space-y-1.5 text-xs tabular-nums"></div>
+            </div>
+            <div class="pt-2.5 border-t border-[#1B253A]">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-white mb-1.5">Miss Post-Mortem Root Causes</h3>
+              <div id="cal-misses" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A] flex-wrap">
+            <button onclick="setHistoryFilter('ALL')" id="hbtn-ALL" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">All</button>
+            <button onclick="setHistoryFilter('Pending')" id="hbtn-Pending" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Pending</button>
+            <button onclick="setHistoryFilter('Won')" id="hbtn-Won" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Won</button>
+            <button onclick="setHistoryFilter('Lost')" id="hbtn-Lost" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Lost</button>
+            <button onclick="setHistoryFilter('Void')" id="hbtn-Void" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Void</button>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input type="text" id="history-search" oninput="renderHistory()" placeholder="Search player, tag, book..." class="bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 w-44" />
+            <button id="hist-sync-btn" onclick="syncEspnPaperHistory(true)" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[11px] font-bold text-cyan-300 transition">Sync Finals</button>
+            <button onclick="exportHistoryJSON()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300" title="Back up your history">Backup JSON</button>
+            <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300" title="Restore from a JSON backup">
+              Restore JSON<input type="file" id="history-import-input" accept="application/json,.json" class="hidden" onchange="importHistoryJSON(event)" />
+            </label>
+            <button onclick="exportHistoryCSV()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300">CSV</button>
+            <button onclick="clearSampleHistory()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] font-semibold text-rose-300">Clear Sample</button>
+            <button onclick="resetSampleHistory()" class="px-2.5 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-[#1B253A] text-[11px] font-semibold text-gray-300">Reset Sample</button>
+          </div>
+        </div>
+        <div id="history-list" class="space-y-3"></div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 6: AI CO-PILOT, IMPORTER & SETTINGS                           -->
+      <!-- ================================================================= -->
+      <div id="tab-ai" class="tab-panel hidden space-y-4">
+        <div id="brain-box" class="panel-glass rounded-2xl p-4 space-y-2">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="max-w-2xl">
+              <h3 class="text-sm font-bold text-white">The brain</h3>
+              <p class="text-xs text-gray-400 mt-0.5">It hunts for patterns the model misses, tests every idea on games it hasn't seen, and only the ones that hold up get to nudge the win chances. You can switch any idea off.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="brain-panel-pause" type="button" onclick="brainTogglePause()" class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300 transition">Pause the brain</button>
+              <button type="button" onclick="openBrainConsole()" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-bold text-sky-200 transition">Open the brain</button>
+            </div>
+          </div>
+          <div id="brain-panel-body" class="text-xs text-gray-300">Waking up…</div>
+        </div>
+        <div id="injury-wire-box" class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Injury Wire</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Status changes for today's games from ESPN's injury report, checked every 5 minutes while the site is open until the last tip. Each change shows which board props moved and which picks gained or lost an A grade; slip legs and pending picks whose player is ruled out are flagged.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="inj-status" class="text-[10px] font-mono text-gray-400"></span>
+              <button onclick="injCheckNow()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">Check now</button>
+            </div>
+          </div>
+          <div id="injury-wire" class="space-y-3">
+            <div id="inj-alerts" class="space-y-1.5"></div>
+            <div id="inj-timeline" class="space-y-2"></div>
+            <details id="inj-report-wrap" class="bg-[#07090F] border border-[#1B253A] rounded-xl" open>
+              <summary class="cursor-pointer px-3 py-2 text-xs font-bold text-gray-300">Today's injury report</summary>
+              <div id="inj-report" class="px-3 pb-3 text-xs"></div>
+            </details>
+          </div>
+        </div>
+
+        <div id="team-data-box" class="panel-glass rounded-2xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Team Ratings &amp; Usage (automatic)</h3>
+              <p class="text-xs text-gray-400 mt-0.5">Built from the ESPN box scores the site downloads for the history: pace, offensive and defensive ratings (adjusted for the opponents faced), the defensive four factors, defense vs position, and every player's last-7 vs season usage. It feeds the model's matchup math, the usage spikes and Tabs 2–3. Each past day uses only games before it, and early in the season the numbers lean on league averages.</p>
+            </div>
+            <span id="td-chip" class="text-[10px] font-mono px-2 py-1 rounded-lg bg-[#07090F] border border-[#1B253A] text-gray-300">—</span>
+          </div>
+          <p id="td-status" class="text-[11px] font-mono text-gray-400"></p>
+        </div>
+
+        <div id="settings-box" class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Settings &amp; Data</h3>
+              <p class="text-xs text-gray-400 mt-0.5">Saved only in this browser. No accounts and no API keys.</p>
+            </div>
+            <span id="storage-mode-chip" class="text-[10px] font-mono px-2 py-1 rounded-lg bg-[#07090F] border border-[#1B253A] text-gray-300">Storage: —</span>
+          </div>
+          <div id="theme-row" class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-gray-400">Look</span>
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Theme">
+              <button id="theme-btn-courtside" type="button" onclick="setTheme('courtside')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Courtside</button>
+              <button id="theme-btn-terminal" type="button" onclick="setTheme('terminal')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Terminal</button>
+              <button id="theme-btn-vangogh" type="button" onclick="setTheme('vangogh')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Van Gogh · Starry Night</button>
+            </div>
+            <label id="theme-motion-label" class="inline-flex items-center gap-1.5 text-gray-400 cursor-pointer"><input id="theme-motion" type="checkbox" onchange="setThemeMotion(this.checked)" class="accent-cyan-500" checked /> Animations</label>
+            <span class="text-[10px] text-gray-500">Saved in this browser.</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <label class="block space-y-1"><span class="text-gray-400">Assumed book vig % (for the market baseline; ~0–1% for Novig)</span>
+              <input id="set-vig" type="number" step="0.5" min="0" max="20" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white focus:outline-none focus:border-cyan-500" /></label>
+            <label class="block space-y-1"><span class="text-gray-400">Kelly fraction</span>
+              <select id="set-kelly" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white focus:outline-none">
+                <option value="0.1">1/10 Kelly (conservative)</option>
+                <option value="0.25">1/4 Kelly (default)</option>
+                <option value="0.5">1/2 Kelly (aggressive)</option>
+              </select></label>
+            <label class="block space-y-1"><span class="text-gray-400">Max stake per bet (% of bankroll)</span>
+              <input id="set-kelly-cap" type="number" step="0.5" min="0.5" max="25" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white focus:outline-none focus:border-cyan-500" /></label>
+            <label class="block space-y-1"><span class="text-gray-400">CORS proxy prefix (optional — only if ESPN is blocked in your browser; use {url} as a placeholder)</span>
+              <input id="set-proxy" type="text" placeholder="https://your-proxy.example/?url={url}" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white focus:outline-none focus:border-cyan-500" /></label>
+          </div>
+          <div class="flex flex-wrap gap-2 justify-between items-center">
+            <div class="flex gap-2 flex-wrap">
+              <button onclick="clearGameLogCache()" class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300">Reload game logs</button>
+            </div>
+            <button onclick="saveSettingsFromForm()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#07090F] text-xs font-extrabold transition">Save Settings</button>
+          </div>
+          <p id="settings-net-status" class="text-[11px] font-mono text-gray-500"></p>
+          <p id="storage-meter" class="text-[11px] font-mono text-gray-400"></p>
+        </div>
+      </div>
+
+    </section>
