@@ -1,0 +1,221 @@
+"""Headless end-to-end checks for the NFL terminal against the synthetic ESPN season (tests/nfl_mock.py)."""
+import json, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from harness import Run, sync_playwright, Mock
+
+results = []
+def check(name, ok, detail=''):
+    results.append((name, bool(ok)))
+    print(('PASS ' if ok else 'FAIL ') + name + ('' if ok or not detail else f'\n     {str(detail)[:600]}'))
+
+SECTIONS = set(sys.argv[1:])   # run only some sections: results brain theme tabs mobile
+def want(s): return not SECTIONS or s in SECTIONS
+
+with sync_playwright() as p:
+    mock = Mock()
+    run = Run(p, mock=mock)
+    pg = run.open()
+    check('boots: week 14 slate from ESPN with 16 games', pg.evaluate("state.currentWeek") == '2026-2-14' and pg.evaluate("state.slate.games.length") == 16)
+    run.wait_history()
+    check('history rebuilt weeks 1-13 from box scores', pg.evaluate("Object.keys(state.histWeeks).length") >= 13, pg.evaluate("Object.keys(state.histWeeks)"))
+    check('this week: 30 picks tracked, all pending', pg.evaluate("state.picks.filter(p => p.weekKey === '2026-2-14').length") == 30 and pg.evaluate("state.picks.filter(p => p.weekKey === '2026-2-14' && p.status !== 'Pending').length") == 0)
+
+
+    if want('brain'):
+        # ---- the brain
+        S = pg.evaluate("brainSummary()")
+        check('brain studied the replayed season', S['weeks'] >= 10 and S['seen'] > 1000, S)
+        check('every replayed week is stamped with the brain epoch', pg.evaluate("Object.values(state.histWeeks).every(h => h.be === brain.epoch)"))
+        pg.evaluate("brainFlush()")
+        check('brain saved under its own key', pg.evaluate("!!localStorage.getItem('ironclad.nfl.brain') && JSON.parse(localStorage.getItem('ironclad.nfl.brain')).v === 1"))
+        check('evaluations carry the model chance before the brain', pg.evaluate("boardEvals().filter(e => BRAIN_MARKETS.includes(e.market) && e.dist).every(e => typeof e.preBrainProb === 'number' && typeof e.brainMask === 'number')"))
+        check('with no live idea nothing is nudged', pg.evaluate("Object.values(brain.ideas).some(i => i.stage === 'live') || boardEvals().every(e => !e.brain && (e.preBrainProb === undefined || e.hitProb === e.preBrainProb))"))
+        audit_before = pg.evaluate("JSON.stringify(state.gradeAudit.weeks['2026-2-13'])")
+        # a live idea, decided in week 12: Overs at home run 3 pts above the model
+        pg.evaluate("""(() => {
+          brain.ideas.tst = { id: 'tst', key: '-1|0|-1', mk: -1, f1: BF.home, f2: -1, sign: 1, born: '2026-2-08', stage: 'live', promotedAt: '2026-2-12',
+            eff: [['2026-2-12', 0.03]], is: { n: 400, r: 0.05, z: 3 }, oos: { n: 310, h: 180, sp: 165, sv: 74 }, post: { n: 0, h: 0, sp: 0, sv: 0 }, nextCheck: 300 };
+          brain.version++; brainChanged(); afterBrainControl();
+        })()""")
+        pg.wait_for_function("!cand.building && boardEvals().some(e => e.brain)", timeout=60000)
+        pg.wait_for_timeout(400)
+        bad = pg.evaluate("""boardEvals().filter(e => BRAIN_MARKETS.includes(e.market) && e.dist && e.grade !== 'FLAG').map(e => {
+            const home = !!(e.brainMask & (1 << BF.home)), d = e.hitProb - e.preBrainProb, want = home ? (e.side === 'Over' ? 0.03 : -0.03) : 0;
+            return Math.abs(d - want) < 0.0021 || e.hitProb >= 0.99 || e.hitProb <= 0.01 ? null : [e.player, e.market, e.side, home, d];
+          }).filter(Boolean)""")
+        check('a live idea moves exactly the props it matches, by its size, in the right direction', not bad, bad[:4])
+        check('EV, Kelly and fair price follow the nudged chance', pg.evaluate("boardEvals().filter(e => e.brain).every(e => Math.abs(e.fairMult - fairMultiplier(e.hitProb, e.pushProb)) < 1e-9)"))
+        check('cards show the brain badge', pg.evaluate("document.querySelectorAll('#board-grid .brain-badge').length") > 0 and pg.evaluate("document.querySelectorAll('#board-grid .brain-badge').length === boardEvals().filter(e => e.brain && Math.abs(e.hitProb - e.preBrainProb) >= 0.0005).length"))
+        pid = pg.evaluate("(boardEvals().find(e => e.brain) || {}).id")
+        pg.evaluate(f"openDeepDive('{pid}')"); pg.wait_for_timeout(300)
+        check('deep-dive explains the nudge', 'live idea' in pg.inner_text('#dd-body') and 'Overs at home' in pg.inner_text('#dd-body'))
+        pg.evaluate("closeDeepDive()")
+        check('ideas only apply to weeks after they were decided', pg.evaluate("brainAdjust(1 << BF.home, 0, '2026-2-12') === null && brainAdjust(1 << BF.home, 0, '2026-2-13').adj === 0.03"))
+        check('tracked picks remember how far the brain moved them', pg.evaluate("state.picks.some(p => p.weekKey === '2026-2-14' && Math.abs(p.brainAdj || 0) > 0.02)"))
+        # the grade audit keeps judging the model without the brain
+        pg.evaluate("replayWeek('2026-2-13')"); pg.wait_for_timeout(200)
+        pg.wait_for_function("!hist.running", timeout=60000)
+        check('grade audit is computed without the brain', pg.evaluate("JSON.stringify(state.gradeAudit.weeks['2026-2-13'])") == audit_before)
+        # header chip, pause, per-idea switch
+        check('header chip counts live ideas', pg.inner_text('#brain-chip-count').strip() == str(pg.evaluate("brainSummary().liveOn")))
+        pg.evaluate("brainTogglePause()")
+        pg.wait_for_function("!cand.building", timeout=60000); pg.wait_for_timeout(300)
+        check('pause: no chance is nudged and the chip says off', pg.evaluate("boardEvals().every(e => !e.brain)") and pg.inner_text('#brain-chip-count').strip() == 'off' and pg.evaluate("document.querySelectorAll('#board-grid .brain-badge').length") == 0)
+        pg.evaluate("brainTogglePause()"); pg.wait_for_function("!cand.building && boardEvals().some(e => e.brain)", timeout=60000)
+        pg.evaluate("brainToggleIdea('tst')"); pg.wait_for_function("!cand.building", timeout=60000); pg.wait_for_timeout(300)
+        check('switching an idea off removes only its nudge', pg.evaluate("boardEvals().every(e => !(e.brain && e.brain.used.some(u => u.id === 'tst')))"))
+        pg.evaluate("brainToggleIdea('tst')"); pg.wait_for_function("!cand.building && boardEvals().some(e => e.brain)", timeout=60000)
+        # the console
+        pg.click('#brain-chip'); pg.wait_for_timeout(700)
+        cv = pg.evaluate("(() => { const c = document.getElementById('brain-field'); return [c.width, c.height, !document.getElementById('brain-console').classList.contains('hidden')]; })()")
+        check('the brain console opens with the drive chart', cv[2] and cv[0] > 300 and cv[1] > 150, cv)
+        check('the console lists the live idea with an on/off switch', pg.evaluate("!!document.querySelector('#brain-row-tst [role=switch]')"))
+        mk = pg.evaluate("(() => { const m = bc.placed.find(x => x.id === 'tst'); const r = document.getElementById('brain-field').getBoundingClientRect(); return m ? [r.left + m.px, r.top + m.py] : null; })()")
+        if mk:
+            pg.mouse.move(mk[0], mk[1]); pg.wait_for_timeout(150)
+        check('hovering a drive explains the idea', mk and pg.evaluate("!document.getElementById('brain-tip').classList.contains('hidden')") and 'Overs at home' in pg.inner_text('#brain-tip'))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        check('Escape closes it and focus returns to the chip', pg.evaluate("document.getElementById('brain-console').classList.contains('hidden') && document.activeElement && document.activeElement.id === 'brain-chip'"))
+        # it survives a reload
+        pg.evaluate("brainFlush(); Persist.saveNow && Persist.saveNow()"); pg.wait_for_timeout(300)
+        pg.reload(); pg.wait_for_function("typeof state !== 'undefined' && state.slate && state.slate.games.length === 16", timeout=30000)
+        pg.wait_for_function("!cand.building && document.querySelectorAll('#board-grid > *').length >= 5", timeout=120000)
+        check('after a reload the brain still knows its ideas and nudges the board', pg.evaluate("!!brain.ideas.tst && boardEvals().some(e => e.brain)"))
+        check('…and picks keep their brain numbers', pg.evaluate("state.picks.some(p => p.weekKey === '2026-2-14' && Math.abs(p.brainAdj || 0) > 0.02)"))
+        # reset: forget everything and re-learn the season
+        epoch = pg.evaluate("brain.epoch")
+        pg.evaluate("window.confirm = () => true; brainReset()")
+        check('reset forgets every idea', pg.evaluate(f"brain.epoch === {epoch + 1} && !brain.ideas.tst && Object.keys(brain.ideas).length === 0"))
+        pg.wait_for_function(f"!hist.running && Object.values(state.histWeeks).every(h => h.be === {epoch + 1})", timeout=240000)
+        check('…and re-learns the season from the box scores', pg.evaluate("brainSummary().weeks >= 10"))
+
+    if want('results'):
+        # ---- results, automatically
+        check('Sync Finals has a function behind it now', pg.evaluate("typeof syncFinalsNow === 'function'"))
+        tnf = mock.weeks[14][0]
+        n_tnf = pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').length")
+        pg.clock.set_fixed_time('2026-12-11T05:30:00Z')       # Thursday night game is over
+        mock.finish_game(tnf['id'])
+        pg.evaluate("switchTab('history'); setHistSub('paper')"); pg.wait_for_timeout(300)
+        pg.click('#hist-sync-btn')
+        pg.wait_for_function(f"state.picks.filter(p => p.eventId === '{tnf['id']}' && p.status !== 'Pending').length === {n_tnf}", timeout=20000)
+        check('no new pick is started for a game after its kickoff', pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').length") == n_tnf, pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').length"))
+        check('Sync Finals settles the finished Thursday game', n_tnf == 0 or pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').every(p => ['Hit','Miss','Push','Void'].includes(p.status))"), n_tnf)
+        check('…and leaves the games still to play pending', pg.evaluate(f"state.picks.filter(p => p.weekKey === '2026-2-14' && p.eventId !== '{tnf['id']}').every(p => p.status === 'Pending')"))
+        # another week on screen, a Sunday game ends: coming back to the page picks it up
+        sun = mock.weeks[14][1]
+        n_sun = pg.evaluate(f"state.picks.filter(p => p.eventId === '{sun['id']}').length")
+        pg.evaluate("setViewWeek('2026-2-15')"); pg.wait_for_timeout(1500)
+        pg.clock.set_fixed_time('2026-12-14T00:30:00Z')
+        mock.finish_game(sun['id'])
+        pg.evaluate("finals.lastAt = 0; state.slate.loadedAt = new Date(); finalsKick('visible')")
+        pg.wait_for_function(f"!finals.running && state.picks.filter(p => p.eventId === '{sun['id']}' && p.status === 'Pending').length === 0", timeout=20000)
+        check('coming back to the page settles a game from the current week while another week is on screen', n_sun >= 0 and pg.evaluate(f"state.picks.filter(p => p.eventId === '{sun['id']}' && p.status === 'Pending').length") == 0, n_sun)
+        check('an overdue pending pick triggers the once-a-minute safety net', pg.evaluate("(() => { finals.lastAt = 0; return overduePending(Date.parse('2026-12-20T00:00:00Z')); })()"))
+        pg.evaluate("setViewWeek(state.currentWeek)"); pg.wait_for_timeout(800)
+
+    errs = [e for e in run.errors if 'favicon' not in e]
+    check('no page errors', not errs, errs[:5])
+    run.close()
+
+    if want('theme') or want('tabs'):
+        # ---- the look: a fresh visitor gets Gridiron
+        r2 = Run(p); pg2 = r2.open()
+        check('Gridiron is the default look', pg2.evaluate("document.documentElement.dataset.theme") == 'gridiron')
+        fs = pg2.evaluate("(() => { const c = document.getElementById('gi-field'); return c ? [c.parentElement.tagName, c.width, c.height] : null; })()")
+        check('the header is painted turf', fs and fs[0] == 'HEADER' and fs[1] > 300 and fs[2] > 40, fs)
+        check('the broadcast type is embedded', pg2.evaluate("document.fonts.check('16px Anton')"))
+        if want('tabs'):
+            tabs = ['board', 'usage', 'matrix', 'parlays', 'history', 'ai']
+            for t in tabs:
+                pg2.evaluate(f"switchTab('{t}')"); pg2.wait_for_timeout(500)
+            check('all six tabs open in the Gridiron look', pg2.evaluate("document.querySelectorAll('nav .tab-btn').length") == 6 and pg2.evaluate("!document.getElementById('tab-ai').classList.contains('hidden')"))
+            over = pg2.evaluate("[...document.querySelectorAll('nav .tab-btn')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.id)")
+            check('tab labels fit their buttons', not over, over)
+            check('tab 6 shows the brain panel', any(w in pg2.inner_text('#brain-panel-body') for w in ('touchdown', 'starts learning', 'being tested', 'strong enough')))
+        seq = []
+        for _ in range(3):
+            pg2.evaluate("toggleTheme()"); pg2.wait_for_timeout(500)
+            seq.append(pg2.evaluate("[document.documentElement.dataset.theme, !!document.getElementById('gi-field'), !!document.getElementById('vg-sky')]"))
+        check('the theme button cycles Terminal, Van Gogh, Gridiron', [x[0] for x in seq] == ['terminal', 'vangogh', 'gridiron'], seq)
+        check('the turf is only painted in Gridiron, the sky only in Van Gogh', seq[0][1:] == [False, False] and seq[1][1:] == [False, True] and seq[2][1:] == [True, False], seq)
+        check('three look buttons in Data & Settings', pg2.evaluate("['gridiron','terminal','vangogh'].every(k => !!document.getElementById('theme-btn-' + k))"))
+        errs2 = [e for e in r2.errors if 'favicon' not in e]
+        check('no page errors in the looks and tabs', not errs2, errs2[:5])
+        r2.close()
+        # someone who picked Van Gogh in v1.1 gets the new look once; a later choice sticks
+        seed = "if (!sessionStorage.getItem('seeded')) { localStorage.setItem('ironclad.nfl.theme', 'vangogh'); sessionStorage.setItem('seeded', '1'); }"
+        r3 = Run(p, init_script=seed); pg3 = r3.open(wait_board=False)
+        pg3.wait_for_function("typeof state !== 'undefined'", timeout=30000)
+        check('v1.1 users switch to Gridiron once', pg3.evaluate("document.documentElement.dataset.theme") == 'gridiron' and pg3.evaluate("localStorage.getItem('ironclad.nfl.themeV2')") == '1')
+        pg3.evaluate("setTheme('vangogh')"); pg3.reload(); pg3.wait_for_function("typeof state !== 'undefined'", timeout=30000)
+        check('…and a theme chosen after that sticks', pg3.evaluate("document.documentElement.dataset.theme") == 'vangogh')
+        r3.close()
+
+    if want('matrix'):
+        # ---- the defensive matrix (v2.1)
+        r5 = Run(p); pg5 = r5.open(); r5.wait_history()
+        pg5.evaluate("switchTab('matrix')"); pg5.wait_for_timeout(500)
+        heads = pg5.evaluate("[...document.querySelectorAll('#matrix-head tr:last-child th')].map(t => t.innerText.replace(/[▾▴]/g, '').trim())")
+        check('matrix opens on Per game with rushing TDs allowed first', heads[:4] == ['Defense', 'Faces', 'G', 'Rush TD/G'], heads)
+        # independent count from the box scores: rushing TDs scored against each defense, per game
+        want_rtd = pg5.evaluate("""(() => { const O = ordOfWeekKey(state.viewWeek), season = parseWeekKey(state.viewWeek).season, out = {};
+          TEAM_ABBRS.forEach(t => { const gs = DATA.games.filter(g => g.ord < O && g.season === season && g.sides[t]);
+            const td = gs.reduce((a, g) => a + g.sides[g.sides[t].opp].lines.reduce((b, L) => b + (L.rTd || 0), 0), 0); out[t] = gs.length ? td / gs.length : null; });
+          return out; })()""")
+        shown = pg5.evaluate("Object.fromEntries([...document.querySelectorAll('#matrix-body > tr')].filter(tr => tr.querySelector('button[aria-expanded]')).map(tr => [tr.querySelector('button').innerText.trim().split(/\\s+/).pop(), parseFloat(tr.children[3].innerText)]))")
+        bad = [(t, v, want_rtd[t]) for t, v in shown.items() if want_rtd.get(t) is None or abs(v - want_rtd[t]) > 0.006]
+        check('Rush TD/G matches the box scores for every defense', shown and not bad, bad[:4])
+        order = list(shown.values())
+        check('sorted by rushing TDs allowed, most first', order == sorted(order, reverse=True), order[:6])
+        rk = pg5.evaluate("""(() => { const O = ordOfWeekKey(state.viewWeek), R = matrixTable(O, parseWeekKey(state.viewWeek).season);
+          const vals = R.rows.filter(r => r.n > 0).map(r => [r.abbr, r.rTd]).sort((a, b) => a[1] - b[1]);
+          return [R.ranks.rTd.by.get(vals[0][0]), R.ranks.rTd.by.get(vals[vals.length - 1][0]), vals.length, R.ranks.sk.by.get(R.rows.slice().sort((a, b) => b.sk - a.sk)[0].abbr)]; })()""")
+        check('ranks: fewest rushing TDs allowed = 1, most = last; most sacks = 1', rk[0] == 1 and rk[1] >= rk[2] - 3 and rk[3] == 1, rk)
+        views = {}
+        for v in ['position', 'trend', 'index', 'pergame']:
+            pg5.evaluate(f"setMatrixView('{v}')"); pg5.wait_for_timeout(250)
+            views[v] = pg5.evaluate("[document.querySelectorAll('#matrix-head tr:last-child th').length, document.querySelectorAll('#matrix-body > tr').length]")
+        check('all four views render (vs Position, Last 4, Model index, Per game)', views['position'][0] == 17 and views['trend'][0] == 9 and views['index'][0] == 15 and views['pergame'][0] == 13, views)
+        check('vs Position groups QB / RB / WR / TE', pg5.evaluate("setMatrixView('position'), [...document.querySelectorAll('#matrix-head tr:first-child th[colspan]')].map(t => t.innerText.trim()).join(',')") == 'QB,RB,WR,TE')
+        pg5.evaluate("setMatrixView('pergame')"); pg5.wait_for_timeout(200)
+        pg5.click('#matrix-head th:nth-child(4)'); pg5.wait_for_timeout(200)
+        asc = [float(x) for x in pg5.evaluate("[...document.querySelectorAll('#matrix-body > tr')].filter(tr => tr.querySelector('button[aria-expanded]')).map(tr => tr.children[3].innerText)")]
+        check('clicking a header flips the sort', asc == sorted(asc), asc[:6])
+        pg5.click('#matrix-body > tr button[aria-expanded]'); pg5.wait_for_timeout(300)
+        log = pg5.evaluate("""(() => { const tr = document.querySelector('#matrix-body > tr button[aria-expanded="true"]')?.closest('tr'); const det = tr?.nextElementSibling;
+          const rows = det ? [...det.querySelectorAll(':scope table tbody tr')] : []; return [rows.length, rows.reduce((a, r) => a + (+r.children[5].innerText || 0), 0), tr ? tr.querySelector('button').innerText.trim().split(/\\s+/).pop() : '', det ? det.innerText.slice(0, 160) : '']; })()""")
+        team_games = pg5.evaluate(f"defenseAllowed('{log[2]}', ordOfWeekKey(state.viewWeek), parseWeekKey(state.viewWeek).season).n") if log[2] else -1
+        check('a defense opens its game log with every game and its rushing TDs', log[0] == team_games and log[0] > 0 and f"{log[1]} rushing TDs" in log[3], log)
+        check('this week\'s softest spots: six categories with who attacks them', pg5.evaluate("document.querySelectorAll('#matrix-spotlight button').length") == 6 and 'attack them' in pg5.inner_text('#matrix-spotlight'))
+        pg5.evaluate("setMatrixScope('all')"); pg5.wait_for_timeout(200)
+        n_all = pg5.evaluate("[...document.querySelectorAll('#matrix-body > tr')].filter(tr => tr.querySelector('button[aria-expanded]')).length")
+        check('All 32 shows every defense', n_all == 32, n_all)
+        errs5 = [e for e in r5.errors if 'favicon' not in e]
+        check('matrix: no page errors', not errs5, errs5[:5])
+        r5.close()
+        # someone coming from v1.1 (saved sort on PA/G, no view) lands on Per game sorted by rushing TDs
+        seed = "if (!sessionStorage.getItem('mx')) { const k = 'ironclad.nfl.state'; sessionStorage.setItem('mx', '1'); }"
+        r6 = Run(p); pg6 = r6.open()
+        pg6.evaluate("state.matrix = { sort: { col: 'pts', dir: 'desc' }, scope: 'slate' }; Persist.saveNow ? Persist.saveNow() : Persist.schedule()"); pg6.wait_for_timeout(600)
+        pg6.evaluate("(() => { const k = STORE_KEYS.state; const raw = JSON.parse(localStorage.getItem(k)); if (raw && raw.ui) { raw.ui.matrix = { sort: { col: 'pts', dir: 'desc' }, scope: 'slate' }; localStorage.setItem(k, JSON.stringify(raw)); } })()")
+        pg6.reload(); pg6.wait_for_function("typeof state !== 'undefined' && state.slate && state.slate.games.length === 16", timeout=30000)
+        check('v1.1 matrix settings move to Per game sorted by rushing TDs', pg6.evaluate("state.matrix.view === 'pergame' && state.matrix.sort.col === 'rTd'"), pg6.evaluate("JSON.stringify(state.matrix)"))
+        r6.close()
+
+    if want('mobile'):
+        r4 = Run(p, viewport={'width': 390, 'height': 844}, mobile=True); pg4 = r4.open()
+        check('phone: nothing sticks out sideways', pg4.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), pg4.evaluate("[document.documentElement.scrollWidth, window.innerWidth]"))
+        pg4.tap('#brain-chip'); pg4.wait_for_timeout(700)
+        w = pg4.evaluate("(() => { const c = document.getElementById('brain-field'); const r = c.getBoundingClientRect(); return [r.left, r.right, window.innerWidth, r.height]; })()")
+        check('phone: the drive chart fits the screen', w[0] >= 0 and w[1] <= w[2] + 1 and w[3] > 150, w)
+        pg4.tap('#brain-close'); pg4.wait_for_timeout(200)
+        check('phone: the console closes', pg4.evaluate("document.getElementById('brain-console').classList.contains('hidden')"))
+        errs4 = [e for e in r4.errors if 'favicon' not in e]
+        check('phone: no page errors', not errs4, errs4[:5])
+        r4.close()
+
+passed = sum(1 for _, ok in results if ok)
+print(f'\n{passed}/{len(results)} checks passed')
+sys.exit(0 if passed == len(results) else 1)

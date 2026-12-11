@@ -1,0 +1,65 @@
+/* ===== Gridiron: handwritten layer (the palette swap above is generated) =====
+   A night game under the lights. Stadium-night navy with chalk-white type; the turf is the only
+   ornament (a strip at midfield behind the header and the brain's drive chart, painted on canvases);
+   pylon orange is the accent, penalty-flag yellow the warning and the first-down line. Anton (embedded)
+   for what a broadcast would show — names, titles, grades, the scoreboard — and Fira Sans for the rest. */
+@font-face { font-family: 'Anton'; src: url(data:font/woff;base64,/*ANTON_WOFF*/) format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+.gi-only { display: none !important; }
+html[data-theme="gridiron"] .gi-only { display: inline-flex !important; }
+html[data-theme="gridiron"] .gi-hide { display: none !important; }
+
+html[data-theme="gridiron"] body { background-color: #0A1118; color: #EEF1EA; font-family: 'Fira Sans', 'Inter', system-ui, sans-serif; font-synthesis: none; }
+html[data-theme="gridiron"] .font-mono { font-family: 'Fira Sans', 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+html[data-theme="gridiron"] .uppercase { text-transform: none; letter-spacing: 0; }
+html[data-theme="gridiron"] .panel-glass { background-color: #111B26; border-color: rgba(247,248,242,0.08); }
+html[data-theme="gridiron"] :focus-visible { outline-color: #FF8A3D; }
+html[data-theme="gridiron"] ::-webkit-scrollbar-track { background: #0A1118; }
+html[data-theme="gridiron"] ::-webkit-scrollbar-thumb { background: #2B394A; }
+html[data-theme="gridiron"] .gl:hover { border-bottom-color: #FF8A3D; }
+html[data-theme="gridiron"] .gold-motor-name { text-shadow: none; }
+html[data-theme="gridiron"] .gold-motor-star { text-shadow: none; }
+@supports (-webkit-touch-callout: none) { html[data-theme="gridiron"] button, html[data-theme="gridiron"] [onclick] { -webkit-tap-highlight-color: rgba(255,138,61,.18); } }
+
+/* type: the broadcast face for names, titles, grades and the tabs */
+html[data-theme="gridiron"] h1, html[data-theme="gridiron"] h2, html[data-theme="gridiron"] h3,
+html[data-theme="gridiron"] .tab-btn, html[data-theme="gridiron"] .grade-chip { font-family: 'Anton', 'Fira Sans', sans-serif; font-weight: 400; letter-spacing: 0.015em; }
+html[data-theme="gridiron"] h3.text-sm { font-size: 1.0625rem; line-height: 1.3rem; }
+html[data-theme="gridiron"] h3.text-xs { font-size: 0.95rem; line-height: 1.2rem; }
+html[data-theme="gridiron"] h2.text-sm, html[data-theme="gridiron"] h2.text-base { font-size: 1.15rem; line-height: 1.4rem; }
+html[data-theme="gridiron"] .grade-chip { font-size: 15px; line-height: 1.15; padding: 2px 8px 1px; }
+html[data-theme="gridiron"] .card-statline .font-mono { font-family: 'Anton', 'Fira Sans', sans-serif; font-weight: 400; font-size: 17px; line-height: 1.15; letter-spacing: 0.02em; }
+html[data-theme="gridiron"] .card-statline .text-\[9px\] { font-size: 10.5px; }
+
+/* tabs: the active one sits on the first-down line */
+html[data-theme="gridiron"] .tab-btn { font-size: 0.9rem; letter-spacing: 0.02em; color: #A3ABA8; min-width: max-content; }
+html[data-theme="gridiron"] .tab-btn:hover { color: #F2F4EE; background-color: rgba(247,248,242,0.05) !important; }
+html[data-theme="gridiron"] .tab-btn.font-bold { color: #F7F8F2 !important; background-color: transparent !important; border-color: transparent !important; border-radius: 0.5rem 0.5rem 0 0; box-shadow: inset 0 -3px 0 #F5CB2A; }
+
+/* ---------- the header is the field at midfield ---------- */
+html[data-theme="gridiron"] header { background-color: #2F7036 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-bottom: 0 !important; isolation: isolate; }
+html[data-theme="gridiron"] #gi-field { position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: filter 1.4s cubic-bezier(.22,.7,.2,1); }
+html[data-theme="gridiron"] #gi-field.gi-dim { filter: brightness(.25) saturate(.55); transition: none; }
+html[data-theme="gridiron"] header h1 { color: #F7F8F2 !important; font-size: 1.5rem; line-height: 1.05; letter-spacing: 0.035em; text-shadow: 0 1px 0 rgba(6,24,10,0.55), 0 0 14px rgba(6,24,10,0.35); }
+html[data-theme="gridiron"] .gi-tagline { font-family: 'Fira Sans', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; margin-left: 0.55rem; opacity: 0.9; vertical-align: 0.2em; }
+html[data-theme="gridiron"] #brand-logo { background-image: none !important; background-color: #0E1A2A !important; border-radius: 9999px; box-shadow: 0 0 0 2px #F7F8F2, 0 0 0 4px #0E1A2A !important; }
+html[data-theme="gridiron"] .gi-monogram { font-family: 'Anton', sans-serif; font-size: 15px; line-height: 1; letter-spacing: 0.04em; color: #FF8A3D; }
+html[data-theme="gridiron"] .gi-chip { background-color: rgba(10,17,24,0.86) !important; border-color: transparent !important; color: #EEF1EA !important; }
+html[data-theme="gridiron"] header button:not([onclick^="toggleMobileSlip"]) { background-color: rgba(10,17,24,0.9) !important; border-color: transparent !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 5px rgba(4,20,8,0.4); }
+html[data-theme="gridiron"] header button:not([onclick^="toggleMobileSlip"]):hover { background-color: rgba(24,36,50,0.96) !important; }
+html[data-theme="gridiron"] header button[onclick^="toggleMobileSlip"] { box-shadow: 0 2px 5px rgba(4,20,8,0.4); }
+html[data-theme="gridiron"] .gi-scoreboard { background-color: #0B121B !important; border-color: #05090E !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 8px rgba(4,20,8,0.45); }
+html[data-theme="gridiron"] .gi-scoreboard [id^="hdr-"], html[data-theme="gridiron"] .gi-scoreboard #bankroll-input,
+html[data-theme="gridiron"] .gi-scoreboard .font-mono { font-family: 'Anton', 'Fira Sans', sans-serif; font-weight: 400; font-size: 15px; letter-spacing: 0.03em; }
+html[data-theme="gridiron"] .gi-scoreboard .text-\[9px\] { font-size: 10px; color: #AAB2AE; }
+
+/* the paper-slip button: one solid paint color instead of a gradient */
+html[data-theme="gridiron"] .bg-gradient-to-r.from-emerald-500 { background-image: none !important; background-color: #FF8A3D !important; color: #1A0D04 !important; box-shadow: none !important; }
+html[data-theme="gridiron"] .bg-gradient-to-r.from-emerald-500:hover { background-color: #FFA163 !important; }
+
+/* the brain */
+html[data-theme="gridiron"] #brain-console h2 { font-size: 1.9rem; line-height: 1.1; letter-spacing: 0.02em; }
+#brain-field { touch-action: manipulation; }
+.brain-row-flash { box-shadow: 0 0 0 2px #FF7A1A; }
+html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
+@media (max-width: 639px) { html[data-theme="gridiron"] .gi-tagline { display: none !important; } html[data-theme="gridiron"] header h1 { font-size: 1.3rem; } }
+@media print { #gi-field { display: none !important; } }

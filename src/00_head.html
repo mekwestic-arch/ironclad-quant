@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try { var t = localStorage.getItem('ironclad.nfl.theme'); if (!localStorage.getItem('ironclad.nfl.themeV2')) t = 'gridiron'; document.documentElement.setAttribute('data-theme', t === 'vangogh' || t === 'terminal' ? t : 'gridiron'); } catch (e) { document.documentElement.setAttribute('data-theme', 'gridiron'); }
+  // Home-screen icon + app manifest: only when served from a web address (the files sit next to index.html there)
+  try { if (/^https?:$/.test(location.protocol)) { [['apple-touch-icon', 'apple-touch-icon.png'], ['manifest', 'manifest.webmanifest']].forEach(function (x) { var l = document.createElement('link'); l.rel = x[0]; l.href = x[1]; document.head.appendChild(l); }); } } catch (e) { }</script>
+  <title>IRONCLAD QUANT // NFL Edge &amp; Usage Terminal</title>
+  <meta name="theme-color" content="#0A1118" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Ironclad NFL" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CclipPath id='r'%3E%3Crect x='2' y='2' width='60' height='60' rx='14'/%3E%3C/clipPath%3E%3CradialGradient id='gl' cx='.32' cy='.2' r='.8'%3E%3Cstop offset='0' stop-color='%23ECFFE2' stop-opacity='.26'/%3E%3Cstop offset='.6' stop-color='%23ECFFE2' stop-opacity='.04'/%3E%3Cstop offset='1' stop-color='%2304140A' stop-opacity='.22'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg clip-path='url(%23r)'%3E%3Crect x='0' y='0' width='8' height='64' fill='%232F7036'/%3E%3Crect x='8' y='0' width='8' height='64' fill='%23367A3C'/%3E%3Crect x='16' y='0' width='8' height='64' fill='%232F7036'/%3E%3Crect x='24' y='0' width='8' height='64' fill='%23367A3C'/%3E%3Crect x='32' y='0' width='8' height='64' fill='%232F7036'/%3E%3Crect x='40' y='0' width='8' height='64' fill='%23367A3C'/%3E%3Crect x='48' y='0' width='8' height='64' fill='%232F7036'/%3E%3Crect x='56' y='0' width='8' height='64' fill='%23367A3C'/%3E%3Cpath d='M3 9 l0.4 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M11 21 l-0.3 -2.4' stroke='%236FAF62' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M19 6 l0.3 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M27 15 l0.2 -2.4' stroke='%236FAF62' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M43 11 l-0.4 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M51 24 l0.3 -2.4' stroke='%236FAF62' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M59 8 l-0.2 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M6 47 l0.3 -2.4' stroke='%236FAF62' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M14 38 l-0.3 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M22 52 l0.2 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M45 49 l0.3 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M53 40 l-0.3 -2.4' stroke='%236FAF62' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M61 51 l0.2 -2.4' stroke='%231C4A22' stroke-width='0.45' opacity='.35'/%3E%3Cpath d='M38 56 l-0.2 -2.4' stroke='%236FAF62' stroke-width='0.45' opacity='.35'/%3E%3Crect width='64' height='64' fill='url(%23gl)'/%3E%3Crect x='0' y='0' width='0.9' height='64' fill='%23F7F8F2' opacity='.6'/%3E%3Crect x='63.1' y='0' width='0.9' height='64' fill='%23F7F8F2' opacity='.6'/%3E%3Crect x='31' y='0' width='2' height='64' fill='%23F7F8F2'/%3E%3Crect x='3.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='7.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='11.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='15.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='19.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='23.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='27.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='35.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='39.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='43.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='47.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='51.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='55.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='59.65' y='53.6' width='0.7' height='3' fill='%23F7F8F2' opacity='.85'/%3E%3Crect x='0' y='56.6' width='64' height='3' fill='%23F7F8F2'/%3E%3Ccircle cx='32' cy='29' r='19.5' fill='%230E1A2A'/%3E%3Ccircle cx='32' cy='29' r='19.5' fill='none' stroke='%23F7F8F2' stroke-width='1.6'/%3E%3Crect x='20.6' y='19.6' width='4.8' height='18.8' rx='0.6' fill='%23FF8A3D'/%3E%3Ccircle cx='37.4' cy='29' r='7.4' fill='none' stroke='%23FF8A3D' stroke-width='4.6'/%3E%3Cpath d='M39.6 32.6 L44.6 38.6' stroke='%23FF8A3D' stroke-width='4.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E" />
+  <!-- Fonts: Fira Sans (Gridiron), Inter + JetBrains Mono (Terminal); Anton is embedded with the Gridiron theme -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: { extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { obsidian: '#07090F', panel: '#0D1320', borderQuant: '#1B253A' }
+        } }
+      };
+    }
+  </script>
+  <style>
+    /* keyboard focus that is visible on the dark theme */
+    :focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; border-radius: 6px; }
+    .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+    body { background-color: #07090F; color: #F3F4F6; font-family: 'Inter', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .panel-glass { background-color: #0D1320; border: 1px solid #1B253A; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #07090F; }
+    ::-webkit-scrollbar-thumb { background: #1B253A; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2D3D5E; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] > summary .chev { transform: rotate(90deg); }
+    input[type=number]::-webkit-inner-spin-button { opacity: .35; }
+    /* Glossary terms: hover / long-press for a definition */
+    .gl { border-bottom: 1px dotted rgba(148,163,184,.45); cursor: help; }
+    .gl:hover { border-bottom-color: #22d3ee; }
+    @media (hover: none) { .gl { border-bottom-color: rgba(148,163,184,.3); } }
+    /* Gold Motor highlight */
+    .gold-motor-name { color: #FFD700 !important; text-shadow: 0 0 8px rgba(212,175,55,.45); }
+    .gold-motor-star { color: #FFD700; margin-left: 3px; font-size: 0.85em; text-shadow: 0 0 6px rgba(255,215,0,.5); }
+    @supports (-webkit-touch-callout: none) {
+      @media (max-width: 820px) {
+        input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+      }
+      button, a, [onclick] { -webkit-tap-highlight-color: rgba(6, 182, 212, .18); }
+    }
+    /* Utilities the NFL pages use that the NBA build's pre-built Tailwind didn't include */
+    .bottom-4{bottom:1rem}.left-1\/2{left:50%}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+    .hover\:bg-cyan-500\/15:hover{background-color:rgb(6 182 212 / .15)}.hover\:bg-emerald-400:hover{background-color:rgb(52 211 153)}
+    .max-h-\[420px\]{max-height:420px}.opacity-60{opacity:.6}.p-6{padding:1.5rem}.w-32{width:8rem}.z-\[60\]{z-index:60}
+    @media (min-width:768px){.md\:col-span-2{grid-column:span 2 / span 2}}
+    @media (min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:max-h-\[calc\(100vh-5rem\)\]{max-height:calc(100vh - 5rem)}}
+    html[data-theme="vangogh"] .hover\:bg-cyan-500\/15:hover{background-color:rgb(237 182 43 / .15)}
+    html[data-theme="vangogh"] .hover\:bg-emerald-400:hover{background-color:#A9D46F}
+
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+
+  <!-- ===================================================================== -->
+  <!-- PERSISTENT TOP TELEMETRY BAR                                          -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#07090F]/95 backdrop-blur-md border-b border-[#1B253A]">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div id="brand-logo" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 via-cyan-500 to-violet-500 flex items-center justify-center shadow-lg shadow-cyan-500/15 shrink-0">
+          <svg class="vg-only w-7 h-7" viewBox="0 0 40 40" aria-hidden="true">
+            <g transform="translate(20 20)">
+              <g fill="#F4C842" stroke="#C98A1C" stroke-width="0.8">
+                <ellipse rx="3.1" ry="8" transform="rotate(0) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(26) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(52) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(78) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(104) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(130) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(156) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(182) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(208) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(234) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(260) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(286) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(312) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(338) translate(0 -9.5)"/>
+              </g>
+              <circle r="7" fill="#6B4423" stroke="#3E2614" stroke-width="0.8"/>
+              <circle r="4.6" fill="#4A2E17"/>
+            </g>
+          </svg>
+          <span class="gi-only gi-monogram" aria-hidden="true">IQ</span>
+          <svg class="vg-hide gi-hide w-6 h-6 text-[#07090F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <ellipse cx="12" cy="12" rx="10" ry="6.2" transform="rotate(-35 12 12)" />
+            <path stroke-linecap="round" d="M8.6 15.4l6.8-6.8M9.96 12.76l1.28 1.28M11.36 11.36l1.28 1.28M12.76 9.96l1.28 1.28" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
+              IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs gi-hide">// NFL EDGE &amp; USAGE TERMINAL</span><span class="gi-only gi-tagline">NFL edge &amp; usage</span>
+            </h1>
+            <span class="gi-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30" id="app-version-badge">NFL v2.1</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+            <span class="gi-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="slate-badge-text">LOADING WEEK…</span>
+            </span>
+            <span id="sync-badge" class="gi-chip inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0D1320] text-gray-400 border border-[#1B253A]">
+              <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span id="sync-text">Starting…</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="gi-scoreboard hidden xl:flex items-center gap-1 bg-[#0D1320] border border-[#1B253A] rounded-xl px-2.5 py-1.5 tabular-nums">
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">A+/A++ Spots</div>
+            <div id="hdr-ev-count" class="text-xs font-mono font-bold text-emerald-400">0</div>
+          </div>
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Paper Bankroll</div>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-mono font-bold text-white">$</span>
+              <input id="bankroll-input" type="number" value="250" min="10" step="10" oninput="updateBankroll(this.value)" class="w-14 bg-transparent text-xs font-mono font-bold text-cyan-300 focus:outline-none border-b border-transparent focus:border-cyan-500" title="Paper bankroll used for Kelly sizing" />
+            </div>
+          </div>
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Paper P&amp;L / ROI</div>
+            <div id="hdr-pnl-roi" class="text-xs font-mono font-bold text-emerald-400">+$0.00 (0%)</div>
+          </div>
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Leg Acc</div>
+            <div id="hdr-leg-acc" class="text-xs font-mono font-bold text-cyan-400">0%</div>
+          </div>
+          <div class="px-2.5 cursor-pointer" onclick="switchTab('history')" title="Graded model picks — the Report Card needs ~300 to judge the model">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Model Picks</div>
+            <div id="hdr-model-n" class="text-xs font-mono font-bold text-violet-300">0/300</div>
+          </div>
+        </div>
+
+        <button id="gold-pill" onclick="openGoldMotorPanel()" title="Players whose share of team targets or carries is surging. Click for thresholds and the full list." class="inline-flex flex-col items-start px-2.5 py-1 rounded-xl bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 border border-[#D4AF37]/40 transition leading-tight">
+          <span id="gold-pill-label" class="text-xs font-bold text-[#FFD700]">★ Gold Motor (0)</span>
+          <span id="gold-pill-sub" class="text-[9px] font-mono text-[#D4AF37]">waiting for box scores</span>
+        </button>
+        <button onclick="openCustomPropModal()" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition">
+          <span>+ Add Prop</span>
+        </button>
+        <button id="brain-chip" type="button" onclick="openBrainConsole()" title="The brain" aria-label="The brain" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-200 text-xs font-bold transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5a3 3 0 00-3 3 3 3 0 00-1.8 5.4A3 3 0 006 18a3 3 0 006 0V7.5a3 3 0 00-3-3zM15 4.5a3 3 0 013 3 3 3 0 011.8 5.4A3 3 0 0118 18a3 3 0 01-6 0"/></svg>
+          <span class="hidden sm:inline">Brain</span>
+          <span id="brain-chip-count" class="text-[10px] font-mono font-bold px-1.5 rounded bg-sky-500/25 text-sky-100">0</span>
+        </button>
+        <button id="theme-toggle" onclick="toggleTheme()" title="Switch to the Terminal theme" aria-label="Switch theme" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-violet-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" /></svg>
+        </button>
+        <button onclick="toggleMobileSlip()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#07090F] text-xs font-extrabold transition shadow-lg shadow-cyan-500/20">
+          <span>Slip</span>
+          <span id="mobile-slip-count" class="px-1.5 py-0.5 rounded bg-[#07090F] text-cyan-400 font-mono text-[11px]">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN 2-COLUMN RESPONSIVE WORKSPACE                                    -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 min-w-0">
+
+      <nav class="panel-glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto">
+        <button onclick="switchTab('board')" id="tab-btn-board" class="tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>1. Week Board</span></button>
+        <button onclick="switchTab('usage')" id="tab-btn-usage" class="tab-btn flex-1 min-w-[140px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>2. Usage &amp; Roles</span></button>
+        <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>3. Defensive Matrix</span></button>
+        <button onclick="switchTab('parlays')" id="tab-btn-parlays" class="tab-btn flex-1 min-w-[135px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>4. Weekly Ladder &amp; Parlays</span></button>
+        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn flex-1 min-w-[155px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>5. History &amp; Report Card</span>
+          <span id="nav-hist-count" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">0</span>
+        </button>
+        <button onclick="switchTab('ai')" id="tab-btn-ai" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>6. Data &amp; Settings</span></button>
+      </nav>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: WEEK SLATE + PROP EDGE BOARD                               -->
+      <!-- ================================================================= -->
+      <div id="tab-board" class="tab-panel space-y-4">
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="slate-week-label">Slate</span> <span id="slate-date-label" class="font-mono text-cyan-300 text-xs"></span>
+                <span id="slate-source-chip" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#07090F] border border-[#1B253A] text-gray-400">ESPN</span>
+              </h2>
+              <p class="text-xs text-gray-400 mt-0.5">Kickoffs, spreads, totals, weather and records load live from ESPN. Open a game for every player's projection, built from this season's ESPN box scores; click a number to price it with your book's line.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="shiftWeek(-1)" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300" title="Previous week">&larr;</button>
+              <button onclick="goToCurrentWeek()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300">This week</button>
+              <button onclick="shiftWeek(1)" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300" title="Next week">&rarr;</button>
+              <button onclick="refreshAll()" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-bold text-cyan-300">Refresh</button>
+            </div>
+          </div>
+          <div id="slate-strip" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2"></div>
+          <div id="model-data-status" class="text-[11px] font-mono text-gray-500"></div>
+          <div id="projection-sheet" class="hidden"></div>
+        </div>
+
+        <div id="candidates-panel" class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>This Week's Candidates <span id="candidates-meta" class="text-[10px] font-mono text-gray-500"></span></h2>
+              <p class="text-xs text-gray-400 mt-0.5">The model scans every player with a real role on the week's slate, auto-tracks the top 30 spots and puts the best 15 on the Prop Board.</p>
+            </div>
+            <button onclick="buildWeekBoard({force:true})" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-cyan-300">Rescan</button>
+          </div>
+          <div id="candidates-body"></div>
+        </div>
+
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Prop Edge Board <span id="board-model-ver" class="text-[10px] font-mono text-violet-300">model nfl-2.0</span></h2>
+              <p class="text-xs text-gray-400 mt-0.5">Win probability from a volume × per-play model fit to this season's box scores, EV at <em>your</em> book price, quarter-Kelly stake, last-5 hit rate and Cold-Game Insulation (0–100). Click a card for the model build, distribution and alt ladder.</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-[#07090F] p-1 rounded-xl border border-[#1B253A] max-w-full overflow-x-auto no-scrollbar">
+              <button onclick="setGradeFilter('ALL')" id="gbtn-ALL" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">All</button>
+              <button onclick="setGradeFilter('IRONCLAD')" id="gbtn-IRONCLAD" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">A++ / A+</button>
+              <button onclick="setGradeFilter('PRICED')" id="gbtn-PRICED" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Priced (EV)</button>
+              <button onclick="setGradeFilter('TRAPS')" id="gbtn-TRAPS" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Red Flags</button>
+              <button onclick="setGradeFilter('UNPRICED')" id="gbtn-UNPRICED" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Model Only</button>
+              <button onclick="setGradeFilter('GOLD')" id="gbtn-GOLD" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">★ Gold Motor</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="market-chips" class="flex flex-wrap gap-1.5"></div>
+            <button id="top30-toggle" onclick="toggleShowAll30()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-[#07090F] border-[#1B253A] text-gray-400">Show all 30</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-[#1B253A]">
+            <div class="sm:col-span-5">
+              <input type="text" id="board-search" oninput="renderBoard()" placeholder="Search player, team, market..." class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div class="sm:col-span-4">
+              <select id="board-game-filter" onchange="renderBoard()" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                <option value="ALL">All games</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <select id="board-sort" onchange="renderBoard()" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                <option value="best">Sort: Best grade, then EV / rank</option>
+                <option value="rank">Sort: Auto rank</option>
+                <option value="ev">Sort: Highest EV%</option>
+                <option value="hitProb">Sort: Highest Win Prob</option>
+                <option value="l5">Sort: Best L5 Hit Rate</option>
+                <option value="insulation">Sort: Highest Insulation</option>
+                <option value="kickoff">Sort: Kickoff time</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="board-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: USAGE & ROLES + VACANCY REDISTRIBUTOR                      -->
+      <!-- ================================================================= -->
+      <div id="tab-usage" class="tab-panel hidden space-y-4">
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Usage &amp; Roles <span class="text-[10px] font-mono text-gray-500">share of team targets / carries</span></h2>
+              <p class="text-xs text-gray-400 mt-0.5">Last 3 games vs his season, from ESPN box scores (ESPN has no snap or route data, so roles are measured by targets and carries). ★ = Gold Motor role surge. Projected shares include teammates who are out or back this week.</p>
+            </div>
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]">
+              <button id="uscope-slate" onclick="setUsageScope('slate')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">This week's slate</button>
+              <button id="uscope-all" onclick="setUsageScope('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">All 32 teams</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
+            <input id="usage-search" type="text" oninput="state.usage.search=this.value; renderUsageTab()" placeholder="Search player..." class="col-span-2 sm:col-span-5 bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+            <select id="usage-pos" onchange="state.usage.pos=this.value; renderUsageTab()" class="sm:col-span-3 bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              <option value="ALL">All positions</option><option value="QB">QB</option><option value="RB">RB</option><option value="WR">WR</option><option value="TE">TE</option>
+            </select>
+            <select id="usage-team" onchange="state.usage.team=this.value; renderUsageTab()" class="sm:col-span-4 bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"><option value="ALL">All teams</option></select>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-[#1B253A]"><table class="w-full text-left text-xs tabular-nums"><thead id="usage-head" class="bg-[#07090F] text-[10px] uppercase tracking-wider text-gray-500"></thead><tbody id="usage-body" class="divide-y divide-[#1B253A]/60"></tbody></table></div>
+        </div>
+
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Vacancy Redistributor</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Mark players out to see where their targets and carries go this week — the same with/without logic the projections use (measured games without him, shrunk toward a position-based split).</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="vac-team" onchange="setVacancyTeam(this.value)" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></select>
+              <button onclick="resetVacancy()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300">Reset</button>
+            </div>
+          </div>
+          <div id="vacancy-body"></div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: DEFENSIVE MATRIX (32 TEAMS)                                -->
+      <!-- ================================================================= -->
+      <div id="tab-matrix" class="tab-panel hidden space-y-4">
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="max-w-3xl">
+              <h2 class="text-sm font-bold text-white">Defensive Matrix</h2>
+              <p id="matrix-blurb" class="text-xs text-gray-400 mt-0.5">What each defense allowed this season.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Matrix view">
+                <button id="mview-pergame" onclick="setMatrixView('pergame')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Per game</button>
+                <button id="mview-position" onclick="setMatrixView('position')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">vs Position</button>
+                <button id="mview-trend" onclick="setMatrixView('trend')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Last 4</button>
+                <button id="mview-index" onclick="setMatrixView('index')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Model index</button>
+              </div>
+              <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Which defenses">
+                <button id="mscope-slate" onclick="setMatrixScope('slate')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">This week's slate</button>
+                <button id="mscope-all" onclick="setMatrixScope('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">All 32</button>
+              </div>
+            </div>
+          </div>
+          <div id="matrix-spotlight" class="hidden"></div>
+          <div class="overflow-x-auto rounded-xl border border-[#1B253A]"><table class="w-full text-left text-xs tabular-nums"><thead id="matrix-head" class="bg-[#07090F] text-[10px] uppercase tracking-wider text-gray-500"></thead><tbody id="matrix-body" class="divide-y divide-[#1B253A]/60"></tbody></table></div>
+          <p class="text-[10px] text-gray-500"><span id="matrix-foot"></span> Tap a team for its game log.</p>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: WEEKLY LADDER, PARLAY LAB & ALT LADDER                     -->
+      <!-- ================================================================= -->
+      <div id="tab-parlays" class="tab-panel hidden space-y-4">
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Weekly Ladder <span id="ladder-meta" class="text-[10px] font-mono text-gray-500"></span></h2>
+              <p class="text-xs text-gray-400 mt-0.5">Two slips a week, each aiming to double the stake. A hit rolls the whole amount into next week's rung; a miss starts over. Legs are milestone alt lines the model AND his history agree are safe. Payouts are estimates (no book feed) — check your book before placing.</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <label class="text-gray-400">Start $<input id="ladder-stake" type="number" min="1" step="1" onchange="setLadderSetting('ladderStake', this.value)" class="w-14 ml-1 bg-[#07090F] border border-[#1B253A] rounded-lg px-2 py-1 font-mono text-white" /></label>
+              <label class="text-gray-400">Margin %<input id="ladder-margin" type="number" min="0" max="25" step="0.5" onchange="setLadderSetting('ladderMarginPct', this.value)" class="w-14 ml-1 bg-[#07090F] border border-[#1B253A] rounded-lg px-2 py-1 font-mono text-white" /></label>
+            </div>
+          </div>
+          <div id="ladder-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <div id="ladder-record"></div>
+        </div>
+
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Parlay Lab</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Three builds from props on the board that you've priced (grade A or better), one leg per game. Same-game correlation is simulated (Gaussian copula).</p>
+          </div>
+          <div id="parlays-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Alt-Line Ladder</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Win %, push %, fair price and EV at every rung for any prop on the board.</p>
+            </div>
+            <select id="ladder-prop-select" onchange="renderStandaloneLadder()" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none max-w-full"></select>
+          </div>
+          <div id="standalone-ladder-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 5: MODEL REPORT CARD + PROP HISTORY + PAPER SLIPS             -->
+      <!-- ================================================================= -->
+      <div id="tab-history" class="tab-panel hidden space-y-4">
+        <div class="panel-glass rounded-2xl p-1.5 flex items-center gap-1">
+          <button id="hsub-model" onclick="setHistSub('model')" class="flex-1 py-2 rounded-xl text-xs font-semibold transition">Model accuracy</button>
+          <button id="hsub-paper" onclick="setHistSub('paper')" class="flex-1 py-2 rounded-xl text-xs font-semibold transition">Your paper slips</button>
+        </div>
+        <div id="hist-model" class="space-y-4">
+          <div class="panel-glass rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">Model Report Card</h2>
+                <p class="text-xs text-gray-400 mt-0.5">How the model's picks actually finished vs what it said. A fair test needs ~300 graded picks.</p>
+              </div>
+              <select id="rc-source" onchange="renderReportCard()" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                <option value="all">All tracked picks</option><option value="live">Live picks only</option><option value="rebuilt">Rebuilt weeks only</option>
+              </select>
+            </div>
+            <div id="report-card"></div>
+          </div>
+          <div class="panel-glass rounded-2xl p-4 space-y-3">
+            <h2 class="text-sm font-bold text-white">What earns an A++</h2>
+            <p class="text-xs text-gray-400">Each checklist item is tested every replayed week against how every clean prop the scan saw actually finished (only earlier weeks count for a pick). An item joins the A++ recipe once proven to help and leaves once proven to hurt.</p>
+            <div id="a2-panel"></div>
+          </div>
+          <div class="panel-glass rounded-2xl p-4 space-y-3">
+            <h2 class="text-sm font-bold text-white">Learning from past results</h2>
+            <p class="text-xs text-gray-400">Per market: a bias (× projection) and a spread scale (× variance) learned from every replayed player-game, switched on only after beating the raw model on games it hadn't seen.</p>
+            <div id="learn-panel"></div>
+          </div>
+          <div class="panel-glass rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white flex items-center gap-2">Player Prop History <span id="ph-status" class="text-[10px] font-mono text-gray-500"></span></h2>
+                <p class="text-xs text-gray-400 mt-0.5">Live: the week's A / A+ / A++ auto picks, locked at kickoff and graded from ESPN box scores. Rebuilt: every finished week replayed with a model that only sees earlier weeks.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="runHistoryRebuild()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-cyan-300">Rebuild missing weeks</button>
+                <button onclick="exportPicksCsv()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300">CSV</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px]" id="ph-filters"></div>
+            <div id="ph-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+            <div id="ph-table"></div>
+          </div>
+          <div class="panel-glass rounded-2xl p-4 space-y-3">
+            <h2 class="text-sm font-bold text-white">Ask the history</h2>
+            <p class="text-xs text-gray-400">Ask about the tracked picks and ladders in plain words — "how did receptions do?", "A++ last 4 weeks", "Puka Nacua", "Chiefs players", "week 12", "best players". Runs in your browser, no API key.</p>
+            <div id="ask-log" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
+            <form onsubmit="event.preventDefault(); askSubmit();" class="flex gap-2">
+              <input id="ask-input" type="text" placeholder="Ask about the picks…" class="flex-1 bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#07090F] text-xs font-extrabold">Ask</button>
+            </form>
+          </div>
+        </div>
+        <div id="hist-paper" class="hidden space-y-4">
+          <div class="panel-glass rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">Your Paper Slips</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Slips you tracked from the Order Slip, settled from ESPN box scores (void legs are dropped like books do).</p>
+              </div>
+              <button id="hist-sync-btn" onclick="syncFinalsNow(true)" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[11px] font-bold text-cyan-300">Sync Finals</button>
+            </div>
+            <div id="paper-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            <div id="paper-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- TAB 6: DATA & SETTINGS                                            -->
+      <!-- ================================================================= -->
+      <div id="tab-ai" class="tab-panel hidden space-y-4">
+        <div id="brain-box" class="panel-glass rounded-2xl p-4 space-y-2">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="max-w-2xl">
+              <h2 class="text-sm font-bold text-white">The brain</h2>
+              <p class="text-xs text-gray-400 mt-0.5">It hunts for spots the model misreads, tests every idea on games it hasn't seen, and only the ones that hold up get to nudge the win chances. You can switch any idea off.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="brain-panel-pause" type="button" onclick="brainTogglePause()" class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300 transition">Pause the brain</button>
+              <button type="button" onclick="openBrainConsole()" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-bold text-sky-200 transition">Open the brain</button>
+            </div>
+          </div>
+          <div id="brain-panel-body" class="text-xs text-gray-300">Waking up…</div>
+        </div>
+        <div id="settings-box" class="panel-glass rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">ESPN data</h2>
+          <div id="net-status" class="text-[11px] font-mono text-gray-400 space-y-1"></div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="refreshAll()" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold">Refresh everything</button>
+            <button onclick="refreshInjuries()" class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-gray-300 text-[11px] font-semibold">Reload rosters &amp; injuries</button>
+            <button onclick="clearBoxCache()" class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-gray-300 text-[11px] font-semibold">Re-download box scores</button>
+          </div>
+          <label class="block text-[11px] text-gray-400">CORS proxy prefix (only if your browser blocks ESPN — leave empty otherwise)
+            <input id="proxy-input" type="text" onchange="setSetting('proxyPrefix', this.value.trim())" placeholder="e.g. https://corsproxy.io/?url={url}" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+          </label>
+        </div>
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Bankroll &amp; sizing</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <label class="text-gray-400">Bankroll $<input id="set-bankroll" type="number" min="10" step="10" onchange="updateBankroll(this.value); syncHeaderBankroll()" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white" /></label>
+            <label class="text-gray-400">Kelly fraction<input id="set-kelly" type="number" min="0.05" max="1" step="0.05" onchange="setSetting('kellyFraction', +this.value)" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white" /></label>
+            <label class="text-gray-400">Max stake % of bankroll<input id="set-kellycap" type="number" min="0.5" max="25" step="0.5" onchange="setSetting('kellyCapPct', +this.value)" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white" /></label>
+            <label class="text-gray-400">Assumed book vig %<input id="set-vig" type="number" min="0" max="15" step="0.5" onchange="setSetting('marketVigPct', +this.value)" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 font-mono text-white" /></label>
+          </div>
+        </div>
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Model</h2>
+          <div class="space-y-2 text-[11px] text-gray-300">
+            <label class="flex items-center gap-2"><input id="set-autotrack" type="checkbox" onchange="setSetting('autoTrack', this.checked)" /> Auto-track the week's A / A+ / A++ picks and build the weekly ladder</label>
+            <label class="flex items-center gap-2"><input id="set-learning" type="checkbox" onchange="setSetting('learning', this.checked)" /> Use learned per-market corrections (only once proven on unseen games)</label>
+          </div>
+        </div>
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Look</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="theme-btn-gridiron" onclick="setTheme('gridiron')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition">Gridiron</button>
+            <button id="theme-btn-terminal" onclick="setTheme('terminal')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition">Terminal</button>
+            <button id="theme-btn-vangogh" onclick="setTheme('vangogh')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition">Van Gogh · Starry Night</button>
+            <label class="flex items-center gap-2 text-[11px] text-gray-300 ml-2"><input id="theme-motion" type="checkbox" onchange="setThemeMotion(this.checked)" /> <span id="theme-motion-label">Twinkling stars</span></label>
+          </div>
+        </div>
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white">Backup &amp; storage</h2>
+          <p class="text-xs text-gray-400">Everything is saved in this browser only. A backup file is the only protection against clearing site data or switching devices (past weeks rebuild themselves from ESPN on any device).</p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportBackup()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">Backup JSON</button>
+            <label class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-gray-300 text-[11px] font-semibold cursor-pointer">Restore JSON<input type="file" accept="application/json,.json" class="hidden" onchange="importBackup(this.files[0]); this.value=''" /></label>
+            <button onclick="clearAllData()" class="px-3 py-1.5 rounded-xl bg-[#07090F] hover:bg-rose-500/20 border border-[#1B253A] text-gray-400 hover:text-rose-300 text-[11px] font-semibold">Erase all NFL data…</button>
+          </div>
+          <div id="storage-meter" class="space-y-1"></div>
+        </div>
+        <div class="panel-glass rounded-2xl p-4 space-y-2">
+          <h2 class="text-sm font-bold text-white">How the model works</h2>
+          <button onclick="openRulebook()" class="px-3 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-violet-200 text-[11px] font-bold">Open the rulebook</button>
+          <p class="text-[10px] font-mono text-gray-500" id="about-line"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- RIGHT STICKY ORDER SLIP & LIVE EV / BUST AUDITOR                      -->
+    <!-- ===================================================================== -->
+    <aside id="order-slip-drawer" class="fixed inset-y-0 right-0 z-40 w-[92vw] max-w-[410px] lg:static lg:w-auto lg:max-w-none lg:col-span-4 xl:col-span-3 panel-glass lg:rounded-2xl flex flex-col max-h-screen lg:max-h-[calc(100vh-5rem)] lg:sticky lg:top-[4.5rem] transform translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-2xl lg:shadow-none">
+      <div class="p-3.5 border-b border-[#1B253A] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h2 class="text-xs font-extrabold tracking-wider text-white uppercase">Order Slip &amp; EV Auditor</h2>
+          <span id="slip-count" class="px-2 py-0.5 rounded-md bg-[#07090F] border border-[#1B253A] text-cyan-400 font-mono text-xs font-bold">0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearSlip()" class="text-[11px] font-semibold text-gray-400 hover:text-rose-400 transition">Clear</button>
+          <button onclick="toggleMobileSlip()" class="lg:hidden p-1 rounded-lg bg-gray-800 text-gray-300">&times;</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+        <div id="slip-legs-list" class="space-y-2.5"></div>
+        <div class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 space-y-2.5 tabular-nums">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[11px] font-semibold text-gray-400">Hypothetical Stake</label>
+            <div class="flex items-center gap-1">
+              <button onclick="addStake(5)" class="px-2 py-0.5 rounded bg-[#0D1320] hover:bg-gray-800 border border-[#1B253A] text-[10px] font-mono text-gray-300">+$5</button>
+              <button onclick="addStake(10)" class="px-2 py-0.5 rounded bg-[#0D1320] hover:bg-gray-800 border border-[#1B253A] text-[10px] font-mono text-gray-300">+$10</button>
+              <button onclick="addStake(25)" class="px-2 py-0.5 rounded bg-[#0D1320] hover:bg-gray-800 border border-[#1B253A] text-[10px] font-mono text-gray-300">+$25</button>
+            </div>
+          </div>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-gray-400 text-sm">$</span>
+            <input type="number" id="slip-stake" value="10" min="1" step="1" oninput="updateSlipMath()" class="w-full bg-[#0D1320] border border-[#1B253A] rounded-lg pl-7 pr-3 py-1.5 font-mono text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#1B253A]">
+            <div>
+              <div class="text-[9px] uppercase tracking-wider text-gray-500">Total Multiplier</div>
+              <div id="slip-mult" class="text-sm font-mono font-bold text-cyan-400">0.00x</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[9px] uppercase tracking-wider text-gray-500">Projected Payout</div>
+              <div id="slip-payout" class="text-sm font-mono font-bold text-emerald-400">$0.00</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-[#1B253A] text-center">
+            <div class="bg-[#0D1320] rounded-lg p-1.5 border border-[#1B253A]"><div class="text-[9px] text-gray-500 uppercase">Book Implied</div><div id="slip-imp-prob" class="text-[11px] font-mono font-bold text-gray-300">0.0%</div></div>
+            <div class="bg-[#0D1320] rounded-lg p-1.5 border border-[#1B253A]"><div class="text-[9px] text-gray-500 uppercase">Model Win</div><div id="slip-mod-prob" class="text-[11px] font-mono font-bold text-cyan-300">—</div></div>
+            <div class="bg-[#0D1320] rounded-lg p-1.5 border border-[#1B253A]"><div class="text-[9px] text-gray-500 uppercase">Parlay EV</div><div id="slip-ev" class="text-[11px] font-mono font-bold text-gray-400">—</div></div>
+          </div>
+          <p id="slip-corr-note" class="text-[10px] text-gray-500 leading-snug"></p>
+        </div>
+        <div class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="slip-tag" class="bg-[#0D1320] border border-[#1B253A] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none">
+              <option value="Ironclad Core">Ironclad Core</option><option value="Volume Floor">Volume Floor</option><option value="Role Surge">Role Surge</option><option value="Alt Floor">Alt Floor</option><option value="Same-Game Stack">Same-Game Stack</option><option value="Experimental">Experimental</option>
+            </select>
+            <select id="slip-book" class="bg-[#0D1320] border border-[#1B253A] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none">
+              <option value="Fliff">Fliff</option><option value="Novig">Novig</option><option value="Underdog">Underdog</option><option value="Sleeper">Sleeper</option><option value="PrizePicks">PrizePicks</option><option value="Paper">Paper</option>
+            </select>
+          </div>
+          <input type="text" id="slip-note" placeholder="Pre-game note (e.g., 'volume floors, no wind games')..." class="w-full bg-[#0D1320] border border-[#1B253A] rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-300">Live Bust-Risk Audit</span>
+            <span id="slip-status-badge" class="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-400">EMPTY</span>
+          </div>
+          <div id="slip-audit-rows" class="space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+      <div class="p-3.5 border-t border-[#1B253A] bg-[#0A0F1A] lg:rounded-b-2xl space-y-2">
+        <button onclick="trackPaperSlip()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-[#07090F] text-xs font-extrabold transition shadow-lg shadow-emerald-500/20">Track Paper Slip (saves the model's numbers)</button>
+      </div>
+    </aside>
+  </main>
+
+  <div id="mobile-backdrop" onclick="toggleMobileSlip()" class="fixed inset-0 bg-black/70 z-30 hidden lg:hidden"></div>
+
+  <!-- MODAL: GOLD MOTOR CONTROL CENTER -->
+  <div id="gold-modal" onclick="if(event.target===this) hideModal('gold-modal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 sm:p-5">
+    <div class="panel-glass rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-[#1B253A] flex items-center justify-between bg-[#0A0F1A]">
+        <div><h3 class="text-sm font-extrabold text-[#FFD700]">★ Gold Motor — role surges</h3><p class="text-[11px] text-gray-400">Share of team targets or carries over his last games vs the rest of his season.</p></div>
+        <button onclick="hideModal('gold-modal')" class="text-gray-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div id="gold-body" class="p-4 sm:p-5 overflow-y-auto space-y-4 tabular-nums"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYER DEEP-DIVE -->
+  <div id="deepdive-modal" onclick="if(event.target===this) closeDeepDive()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 sm:p-5">
+    <div class="panel-glass rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-[#1B253A] flex items-center justify-between bg-[#0A0F1A]">
+        <div class="min-w-0">
+          <h3 id="dd-title" class="text-sm sm:text-base font-extrabold text-white">Player Quant Deep-Dive</h3>
+          <p id="dd-subtitle" class="text-[11px] font-mono text-cyan-400"></p>
+        </div>
+        <button onclick="closeDeepDive()" class="text-gray-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div id="dd-body" class="p-4 sm:p-5 overflow-y-auto space-y-4 tabular-nums"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD PROP -->
+  <div id="custom-prop-modal" onclick="if(event.target===this) closeCustomPropModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 sm:p-5">
+    <div class="panel-glass rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-[#1B253A] flex items-center justify-between bg-[#0A0F1A]">
+        <div><h3 class="text-sm font-extrabold text-white">Add a prop with your book's price</h3><p class="text-[11px] text-gray-400">The model prices it from ESPN box scores; you get win %, EV and a Kelly stake.</p></div>
+        <button onclick="closeCustomPropModal()" class="text-gray-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <form id="cp-form" onsubmit="submitCustomProp(event)" class="p-4 sm:p-5 overflow-y-auto space-y-3 text-[11px]">
+        <label class="block text-gray-400">Game
+          <select id="cp-game" onchange="cpGameChanged()" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></select>
+        </label>
+        <label class="block text-gray-400">Player
+          <select id="cp-player" onchange="cpPlayerChanged()" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></select>
+        </label>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="block text-gray-400 col-span-3 sm:col-span-1">Market
+            <select id="cp-market" onchange="cpUpdatePreview()" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-2 text-xs text-white focus:outline-none"></select>
+          </label>
+          <label class="block text-gray-400">Side
+            <select id="cp-side" onchange="cpUpdatePreview()" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-2 text-xs text-white focus:outline-none"><option>Over</option><option>Under</option></select>
+          </label>
+          <label class="block text-gray-400">Line
+            <input id="cp-line" type="number" step="0.5" min="0" oninput="cpUpdatePreview()" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-2 py-2 text-xs font-mono text-white focus:outline-none" />
+          </label>
+        </div>
+        <label class="block text-gray-400">Price — multiplier (1.87) or American odds (-115, +120)
+          <input id="cp-price" type="text" inputmode="decimal" oninput="cpUpdatePreview()" placeholder="1.87 or -115" class="mt-1 w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-500 focus:outline-none" />
+        </label>
+        <div id="cp-preview" class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 text-[11px] font-mono text-gray-400">Pick a game and player.</div>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07090F] text-xs font-extrabold">Add to board</button>
+          <button type="button" onclick="cpOpenDeepDive()" class="px-3 py-2 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-cyan-300 text-xs font-semibold">Deep-dive</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RULEBOOK -->
+  <div id="rulebook-modal" onclick="if(event.target===this) hideModal('rulebook-modal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 sm:p-5">
+    <div class="panel-glass rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-[#1B253A] flex items-center justify-between bg-[#0A0F1A]">
+        <h3 class="text-sm font-extrabold text-white">Rulebook — how the NFL model works</h3>
+        <button onclick="hideModal('rulebook-modal')" class="text-gray-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div id="rulebook-body" class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs text-gray-300 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- The brain: drive chart of its ideas, lists, controls -->
+  <div id="brain-console" class="hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="brain-title">
+    <div class="absolute inset-0 bg-black/75" onclick="closeBrainConsole()"></div>
+    <div class="relative max-w-6xl mx-auto sm:my-8 h-full sm:h-auto sm:max-h-[calc(100vh-4rem)] overflow-y-auto bg-[#0D1320] border border-[#1B253A] sm:rounded-2xl p-4 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="max-w-3xl">
+          <h2 id="brain-title" class="text-xl font-extrabold text-white">The brain</h2>
+          <p id="brain-sub" class="text-sm text-gray-300 mt-1"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="brain-pause-btn" type="button" onclick="brainTogglePause()" aria-pressed="false" class="px-3 py-2 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-200 transition">Pause the brain</button>
+          <button id="brain-close" type="button" onclick="closeBrainConsole()" aria-label="Close the brain" class="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-gray-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="brain-paused-note"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+        <figure class="lg:col-span-3">
+          <div id="brain-field-wrap" class="relative">
+            <canvas id="brain-field" class="block rounded-xl" role="img" aria-label="Drive chart of the brain's ideas" onmousemove="brainFieldHover(event)" onclick="brainFieldClick(event)" onmouseleave="document.getElementById('brain-tip').classList.add('hidden')"></canvas>
+            <div id="brain-tip" class="hidden absolute pointer-events-none w-56 text-[11px] leading-snug bg-[#07090F]/95 border border-[#2D3D5E] rounded-lg px-2.5 py-2 shadow-xl"></div>
+          </div>
+          <figcaption class="text-xs text-gray-400 mt-2 leading-relaxed">Every drive is an idea the brain came up with by itself; its row shows what kind of idea it is. A drive starts at the goal line on the left and moves downfield as the idea is tested on games the brain hadn't seen. Reaching the end zone means it passed and now nudges the win chances (bigger ball = bigger nudge; + favors Overs, − Unders). A cross is where an idea was stopped; a cross in the end zone went live and was later overturned.</figcaption>
+        </figure>
+        <div class="lg:col-span-2 space-y-4">
+          <div id="brain-help" class="rounded-xl border border-[#1B253A] bg-[#07090F] p-3"></div>
+          <div class="rounded-xl border border-[#1B253A] bg-[#07090F] p-3 text-xs text-gray-300 space-y-1.5">
+            <h3 class="text-sm font-bold text-white">How it keeps itself honest</h3>
+            <p>After every week it searches the last six weeks for spots where props cleared more or less often than the model said. A pattern only becomes an idea if it is strong, common enough to test within about twelve weeks, and unlikely to be luck even after allowing for a player's catches, yards and totals moving together.</p>
+            <p>Each idea then has to repeat on the next 300 props it hasn't seen. Most don't. The ones that do add a shrunken version of their edge (at most 5 points each, 8 in total) and keep getting re-checked; if they fade or flip, they're dropped.</p>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+        <section id="brain-live"></section>
+        <section id="brain-testing"></section>
+        <section id="brain-retired"></section>
+      </div>
+      <details class="rounded-xl border border-[#1B253A] bg-[#07090F] p-3">
+        <summary class="cursor-pointer text-sm font-bold text-white">Diary</summary>
+        <div id="brain-log" class="mt-3 max-h-80 overflow-y-auto pr-1"></div>
+      </details>
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500">
+        <p>Everything here lives in this browser. Pausing keeps every idea; resetting forgets them and re-learns the season.</p>
+        <button type="button" onclick="brainReset()" class="px-3 py-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-semibold transition">Reset the brain</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-4 left-3 right-3 sm:right-auto sm:left-4 z-50 flex flex-col items-start gap-2 pointer-events-none" aria-live="polite"></div>
+
