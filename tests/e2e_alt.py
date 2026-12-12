@@ -1,4 +1,4 @@
-"""End-to-end checks for the Prop Board's tail-checked alt lines (v3.1.2) on the e2e ESPN mocks.
+"""End-to-end checks for the Prop Board's tail-checked alt lines (v3.1.2, retuned in v3.1.3) on the e2e ESPN mocks.
 Usage: python3 tests/e2e_alt.py"""
 import os, sys, json, re
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.evaluate(HELP)
-    check('version 3.1.2, core model v3.0', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.1.2', 'v3.0'])
+    check('version 3.1.3, core model v3.0', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.1.3', 'v3.0'])
 
     # ---- every ESPN-log prop on the board: the posted line and near-center alt lines are unchanged to the bit
     sweep = page.evaluate("""(() => { const S = __ironclad, T = __altT, out = { props: 0, same: 0, checked: 0, bad: [], own: 0 };

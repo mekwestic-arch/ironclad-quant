@@ -1,7 +1,7 @@
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.1.2';
+    const APP_VERSION = '3.1.3';
     const MODEL_VERSION = 'v3.0';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.

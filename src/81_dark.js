@@ -15,8 +15,8 @@
     //    (it said 11.9% where 7.5% happened) while his usual night ran a little low,
     //    so every chance shown here blends the two on the log-odds scale, with the
     //    blend re-fitted each day from the days before it (see darkCheckParams).
-    //  • Alt lines (v3.1.2): the Prop Board's alt lines above the model's center
-    //    get the same check, fading out toward the center (see propLineProbs).
+    //  • Alt lines (v3.1.2, retuned v3.1.3): the Prop Board's alt lines above the
+    //    model's center get the same check, fading out toward the center (propLineProbs).
     // =========================================================================
     const DARK_VERSION = 2;   // 2 = chances are tail-checked (v3.1.1); days recorded as 1 are replayed once
     const DARK_KEY = 'ironclad.v2.dark';
@@ -94,10 +94,12 @@
 
     // ---------------------------------------------------------------- alt lines on the Prop Board (v3.1.2)
     // The board's alt lines (the Alt-Line Ladder, a line typed in the custom-alt box, a slip leg moved off the posted
-    // line) get the same tail check: well above the model's center its raw chances run high. The check is in full where
-    // the raw chance is at or below ALT_TAIL.full and fades out by ALT_TAIL.none, so lines near the model's center keep
-    // the core model's numbers exactly (the posted line itself is never touched).
-    const ALT_TAIL = { full: 0.30, none: 0.45 };
+    // line) get the same tail check: well above the model's center its raw chances run high. The checked chance is
+    // blended in at ALT_TAIL.strength where the raw chance is at or below ALT_TAIL.full, and the blend fades out by
+    // ALT_TAIL.none, so lines near the model's center keep the core model's numbers exactly (the posted line itself is
+    // never touched). v3.1.3: the shape that fit real alt lines best (316,271 lines from 2,118 player-games, Nov 19 -
+    // Dec 11; the v3.1.2 shape {full 0.30, strength 1} over-corrected raw chances of 20-40%).
+    const ALT_TAIL = { full: 0.10, none: 0.45, strength: 0.8 };
     const altUsualMemo = new WeakMap();
     function altUsualFor(profile, market) {
       if (!profile || typeof profile !== 'object') return null;
@@ -107,10 +109,10 @@
       return m.get(market);
     }
     function altFade(s) {
-      if (s <= ALT_TAIL.full) return 1;
+      if (s <= ALT_TAIL.full) return ALT_TAIL.strength;
       if (s >= ALT_TAIL.none) return 0;
       const t = (ALT_TAIL.none - s) / (ALT_TAIL.none - ALT_TAIL.full);
-      return t * t * (3 - 2 * t);
+      return ALT_TAIL.strength * t * t * (3 - 2 * t);
     }
     // [P(X >= K-1), P(X >= K)] after the check, kept non-increasing in K (a lower line is never less likely).
     // Past the check's log-odds floor (both reads under 0.2%) there is nothing to blend, so the raw chance stands.

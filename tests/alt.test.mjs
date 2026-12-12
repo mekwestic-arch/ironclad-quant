@@ -1,4 +1,4 @@
-// Unit tests for the alt-line tail check on the Prop Board (v3.1.2, propLineProbs in src/81_dark.js).
+// Unit tests for the alt-line tail check on the Prop Board (v3.1.2, retuned in v3.1.3; propLineProbs in src/81_dark.js).
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -25,14 +25,18 @@ const S = (k) => 1 - M.distCdf(dist, k - 1);
 const lines = [];
 for (let L = 0.5; L <= 70; L += 0.5) lines.push(L);
 
-t('the fade: full at or below ALT_TAIL.full, none at or above ALT_TAIL.none, smooth and falling between', () => {
-  const { full, none } = M.ALT_TAIL;
+t('the fade: full strength at or below ALT_TAIL.full, none at or above ALT_TAIL.none, smooth and falling between', () => {
+  const { full, none, strength } = M.ALT_TAIL;
   assert.ok(full > 0 && none > full && none < 0.5, 'the check stays above the center');
-  assert.equal(M.altFade(full), 1); assert.equal(M.altFade(full - 0.1), 1);
+  assert.ok(strength > 0 && strength <= 1, 'a blend, never past the check');
+  assert.deepEqual([full, none, strength], [0.10, 0.45, 0.8], 'the v3.1.3 real-data fit');
+  assert.equal(M.altFade(full), strength); assert.equal(M.altFade(full / 2), strength); assert.equal(M.altFade(0), strength);
   assert.equal(M.altFade(none), 0); assert.equal(M.altFade(0.9), 0);
-  let prev = 1;
-  for (let s = full; s <= none; s += 0.005) { const f = M.altFade(s); assert.ok(f <= prev + 1e-12 && f >= 0 && f <= 1); prev = f; }
-  near(M.altFade((full + none) / 2), 0.5, 1e-12, 'midpoint');
+  let prev = strength;
+  for (let s = full; s <= none; s += 0.005) { const f = M.altFade(s); assert.ok(f <= prev + 1e-12 && f >= 0 && f <= strength); prev = f; }
+  near(M.altFade((full + none) / 2), strength / 2, 1e-12, 'midpoint');
+  // the fit's own per-band blend weights (real alt lines): about 0.8 below 14%, 0.6 at 20%, 0.35-0.4 at 24-28%, 0.15-0.2 at 32-36%
+  [[0.12, 0.79], [0.2, 0.64], [0.28, 0.38], [0.36, 0.13]].forEach(([s, w]) => near(M.altFade(s), w, 0.02, `weight at ${s}`));
 });
 t('the posted line keeps the core model exactly, both sides', () => {
   for (const side of ['Over', 'Under']) {
@@ -52,20 +56,32 @@ t('alt lines near or below the center are unchanged, to the bit', () => {
   }
   assert.ok(n > 40, `${n} lines checked`);
 });
-t('far alt lines get the long-shot tail check in full', () => {
-  const cp = M.darkCheckParams('20261207'), u = M.darkUsual(profile, 'PTS');
+t('far alt lines get the long-shot tail check at full strength', () => {
+  const cp = M.darkCheckParams('20261207'), u = M.darkUsual(profile, 'PTS'), w = M.ALT_TAIL.strength;
   let n = 0;
-  for (const L of [33.5, 35.5, 37.5, 40.5]) {
+  for (let L = 30.5; L <= 46.5; L += 1) {
     const k = Math.floor(L) + 1;
-    assert.ok(S(k) <= M.ALT_TAIL.full);
-    const want = M.darkCheckWith(S(k), M.darkTail(u.dist, k), cp);
+    if (S(k) > M.ALT_TAIL.full || S(k) < 0.002) continue;
+    const c = M.darkCheckWith(S(k), M.darkTail(u.dist, k), cp), want = S(k) + w * (c - S(k));
     const o = M.propLineProbs(P(), L, 'Over'), un = M.propLineProbs(P(), L, 'Under');
     near(o.win, want, 1e-12, `Over ${L}`); near(un.win, 1 - want, 1e-12, `Under ${L}`);
     assert.equal(o.push, 0); near(o.raw, S(k), 1e-12, 'raw kept');
-    assert.ok(o.win < o.raw, 'a hot read is pulled back toward his usual night');
+    assert.ok(o.win < o.raw && o.win > c, 'a hot read is pulled back toward his usual night, most of the way to the check');
     assert.equal(o.kind, 'alt line'); n++;
   }
-  assert.equal(n, 4);
+  assert.ok(n >= 4, `${n} far lines`);
+});
+t('between full and none the blend is partial, and lines above none are untouched', () => {
+  const cp = M.darkCheckParams('20261207'), u = M.darkUsual(profile, 'PTS');
+  let partial = 0;
+  for (let L = 20.5; L <= 40.5; L += 1) {
+    const k = Math.floor(L) + 1, s = S(k);
+    if (!(s > M.ALT_TAIL.full && s < M.ALT_TAIL.none)) continue;
+    const c = M.darkCheckWith(s, M.darkTail(u.dist, k), cp), lam = M.altFade(s);
+    near(M.propLineProbs(P(), L, 'Over').win, s + lam * (c - s), 1e-9, `Over ${L}`);
+    assert.ok(lam > 0 && lam < M.ALT_TAIL.strength); partial++;
+  }
+  assert.ok(partial >= 3, `${partial} lines in the fade`);
 });
 t('every line: chances add to 1, pushes only on whole numbers, a higher line is never more likely', () => {
   let prevO = 1, prevU = 0;

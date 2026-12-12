@@ -1,4 +1,5 @@
 // Real-data study for the alt-line tail correction (run in the live site's page via the browser tool).
+// On v3.1.2+ it also records the site's own alt-line price (propLineProbs) at every line, to check the deployed code.
 // Collects, for every played player x 11 markets over the last N game days: the raw model survival S(k) = P(X >= k),
 // his-usual survival U(k), and whether he reached k, at k values spread across the whole distribution.
 // Game logs missing from memory are fetched and parsed with an exact copy of the app's parser (memory only, nothing saved).
@@ -85,7 +86,9 @@ window.__st2 = { phase: 'init', day: 0, days: [], err: null, finished: false, t0
   const dayDiff = (a, b) => Math.round((new Date(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8)) - new Date(+b.slice(0, 4), +b.slice(4, 6) - 1, +b.slice(6, 8))) / 864e5);
   const TARGETS = [0.98, 0.95, 0.92, 0.88, 0.84, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.26, 0.22, 0.18, 0.15, 0.12, 0.09, 0.07, 0.05, 0.035, 0.02];
   const CAP = 1500000;
-  const D = { day: new Uint8Array(CAP), mk: new Uint8Array(CAP), y: new Uint8Array(CAP), s: new Float32Array(CAP), u: new Float32Array(CAP), k: new Uint16Array(CAP), mu: new Float32Array(CAP) };
+  const D = { day: new Uint8Array(CAP), mk: new Uint8Array(CAP), y: new Uint8Array(CAP), s: new Float32Array(CAP), u: new Float32Array(CAP), k: new Uint16Array(CAP), mu: new Float32Array(CAP), p: new Float32Array(CAP) };
+  const SITE_PRICES = typeof S.propLineProbs === 'function';   // v3.1.2+: also record the site's own alt-line price at each line
+  ST.monoBad = 0; ST.identityBad = 0; ST.sumBad = 0;
   ST.data = D;
   const skip = (why) => { ST.skip[why] = (ST.skip[why] || 0) + 1; };
   try {
@@ -139,7 +142,7 @@ window.__st2 = { phase: 'init', day: 0, days: [], err: null, finished: false, t0
             if (!pf || pf.n < 5 || !(pf.ewMin?.avgMin >= 15) || dayDiff(Dk, pf.lastDateKey) > 10) { skip('filter'); continue; }
             const ud = usual(pf, m); if (!ud) { skip('nousual'); continue; }
             if (first) { ST.players++; first = false; }
-            const y = val(r, m), used = new Set();
+            const y = val(r, m), used = new Set(); let prevP = 1;
             for (const t of TARGETS) {
               let best = null;
               for (let k = 1; k <= e.dist.kmax; k++) { const s = surv(e.dist, k), dd = Math.abs(s - t); if (!best || dd < best.dd) best = { k, dd, s }; if (s < t - 0.25) break; }
@@ -147,6 +150,15 @@ window.__st2 = { phase: 'init', day: 0, days: [], err: null, finished: false, t0
               used.add(best.k);
               const i = ST.n; if (i >= CAP) break;
               D.day[i] = di; D.mk[i] = mi; D.y[i] = y >= best.k ? 1 : 0; D.s[i] = best.s; D.u[i] = surv(ud, best.k); D.k[i] = best.k; D.mu[i] = e.proj; ST.n++;
+              if (SITE_PRICES) {
+                const pr = { ...e.linePricing, ownLine: -1 };   // every sampled line priced as an alt line (the study's own prop sits at 0.5)
+                const o = S.propLineProbs(pr, best.k - 0.5, 'Over'), un = S.propLineProbs(pr, best.k - 0.5, 'Under');
+                D.p[i] = o.win;
+                if (o.win > prevP + 1e-9) ST.monoBad++;
+                prevP = o.win;
+                if (best.s > S.ALT_TAIL.none && o.win !== best.s) ST.identityBad++;
+                if (Math.abs(o.win + un.win - 1) > 1e-9) ST.sumBad++;
+              } else D.p[i] = NaN;
             }
           }
         }

@@ -26,7 +26,7 @@ with sync_playwright() as p:
     print(page.evaluate(study))
     t0 = _t.time()
     page.wait_for_function("window.__st2 && window.__st2.finished", timeout=240000, polling=1000)
-    st = page.evaluate("({ n: __st2.n, players: __st2.players, err: __st2.err, skip: __st2.skip, logs: [__st2.logsFetched, __st2.logsFailed], days: __st2.days })")
+    st = page.evaluate("({ n: __st2.n, players: __st2.players, err: __st2.err, skip: __st2.skip, logs: [__st2.logsFetched, __st2.logsFailed], days: __st2.days, bad: [__st2.monoBad, __st2.identityBad, __st2.sumBad], priced: Array.from(__st2.data.p.subarray(0, __st2.n)).filter(x => Number.isFinite(x)).length })")
     print('collected in', round(_t.time() - t0, 1), 's:', json.dumps(st))
     out = json.loads(page.evaluate(analyze))
     print(json.dumps({k: out[k] for k in ['n', 'players', 'days', 'skip', 'logs', 'cpLast']}))
@@ -36,6 +36,7 @@ with sync_playwright() as p:
     for r in out['regions']: print(r)
     check('study ran without errors', not st['err'] and not errors, f"{st['err']} {errors[:3]}")
     check('study collected rows across the whole distribution', st['n'] > 1000 and len(out['bands']) >= 18, f"{st['n']} rows, {len(out['bands'])} bands")
+    check('the site\'s own alt-line prices: recorded for every line, never rising with the line, unchanged near the center, Over + Under = 1', st['priced'] == st['n'] and st['bad'] == [0, 0, 0], f"{st['priced']}/{st['n']} {st['bad']}")
     check('raw survival bands are ordered and in [0,1]', all(0 <= b[3] <= 1 for b in out['bands']) and [b[3] for b in out['bands']] == sorted(b[3] for b in out['bands']))
     browser.close()
 
