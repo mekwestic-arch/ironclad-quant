@@ -613,7 +613,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.1.1</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.1.2</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -1560,7 +1560,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.1.1';
+    const APP_VERSION = '3.1.2';
     const MODEL_VERSION = 'v3.0';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -3379,14 +3379,13 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       }
 
       const dist = buildCountDist(pr.proj, pr.variance);
-      const lp = lineOutcomeProbs(dist, line, side);
+      // The prop's own line keeps the core model; a long shot added from Dancing in the Dark keeps that section's tail check,
+      // so the board agrees with the card. Any other line (a slip leg moved to an alt line) gets the alt-line tail check,
+      // the same numbers the Alt-Line Ladder shows (propLineProbs, 81_dark.js).
+      const linePricing = { dist, profile, source: pr.source, market: prop.market, date: prop.date, ownLine: +prop.line, tailCheck: prop.tailCheck || null };
+      const lp = propLineProbs(linePricing, line, side);
       const rawWin = learn?.active ? clamp(lineOutcomeProbs(buildCountDist(learn.rawProj, learn.rawVar), line, side).win, 0.02, 0.97) : null;
-      // A long shot added from Dancing in the Dark (81_dark.js) keeps that section's tail check, so the board agrees with
-      // the card. Only props carrying tailCheck (same market and milestone) are touched; every other prop is unchanged.
-      const tc = prop.tailCheck;
-      const tailChecked = tc && side === 'Over' && tc.market === prop.market && +tc.k - 0.5 === +line && isNum(+tc.pb)
-        ? darkTailCheck(lp.win, +tc.pb, prop.date || state.todayKey) : null;
-      const win0 = clamp(tailChecked !== null ? tailChecked : lp.win, 0.02, 0.97);   // the model's chance before the brain (68_brain.js)
+      const win0 = clamp(lp.win, 0.02, 0.97);   // the model's chance before the brain (68_brain.js)
       const push0 = Math.min(lp.push, 1 - win0);
 
       let hitL10 = null, hitSeason = null;
@@ -3499,8 +3498,9 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         impliedProb: mult ? 1 / mult : null, evPct, fairMult, qKellyStake, insul, flags, grade, gradeColor, gradeBasis, tsSignal,
         gradeUncapped, oldGrade, stackedBy, ingr: ingr.m, ingrRelaxed: ingr.r, recipeActive: recipe ? recipe.active : null, seasonRate, l10Rate, matchupLift, consistency,
         dataSource: pr.source, nGames: profile?.n || 0, hitL10, hitSeason, build: pr, pf, ftr, threePar, learn, rawWin,
-        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask,
-        tailNote: tailChecked !== null ? { model: clamp(lp.win, 0.02, 0.97), checked: win0, pb: +tc.pb } : null };
+        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing,
+        tailNote: lp.kind === 'long shot' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0, pb: side === 'Under' ? 1 - +prop.tailCheck.pb : +prop.tailCheck.pb } : null,
+        altNote: lp.kind === 'alt line' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0 } : null };
     }
 
     function passesFilters(ev) {
@@ -5687,10 +5687,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (line < 0 || line > 150) return { ev, error: 'Line must be between 0 and 150.' };
       if (Math.abs(line * 2 - Math.round(line * 2)) > 1e-9) return { ev, error: 'Lines move in half-point steps (e.g. 18.5 or 19).' };
       if (side === 'Under' && line === 0) return { ev, error: 'Under 0 can never win.' };
-      const lp = lineOutcomeProbs(ev.dist, line, side);
+      const lp = propLineProbs(ev.linePricing || { dist: ev.dist, ownLine: ev.line }, line, side);
       const win = clamp(lp.win, 0.001, 0.999);
       const push = Math.min(lp.push, 1 - win);
-      return { ev, line, side, px: px > 1 ? px : null, win, push, fair: fairMultiplier(win, push), evPct: px > 1 ? expectedValue(win, push, px) * 100 : null };
+      const raw = isNum(lp.raw) ? clamp(lp.raw, 0.001, 0.999) : null;
+      return { ev, line, side, px: px > 1 ? px : null, win, push, raw, fair: fairMultiplier(win, push), evPct: px > 1 ? expectedValue(win, push, px) * 100 : null };
     }
     function updateCustomAlt(ctx) {
       const out = document.getElementById(`calt-out-${ctx}`);
@@ -5700,7 +5701,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const winCls = r.win >= 0.7 ? 'text-emerald-400' : r.win >= 0.55 ? 'text-cyan-300' : 'text-amber-400';
       const evTxt = isNum(r.evPct) ? `<span class="${r.evPct >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${fmtSigned(r.evPct, 1, '% EV')}</span>` : '<span class="text-gray-500">add price for EV</span>';
       out.className = 'col-span-2 sm:col-span-3 text-[11px] font-mono text-gray-300';
-      out.innerHTML = `<span class="text-white font-bold">${escapeHtml(fmtLine(r.side, r.line, r.ev.market))}</span> · <span class="${winCls} font-bold">${(r.win * 100).toFixed(1)}% win</span>${r.push > 0.005 ? ` · ${(r.push * 100).toFixed(1)}% push` : ''} · fair ${fmtMult(r.fair)} · ${evTxt}`;
+      const rawTxt = isNum(r.raw) && Math.abs(r.raw - r.win) >= 0.0005 ? ` <span class="text-gray-500" title="${ALT_RAW_TITLE}">(tail-checked; raw ${(r.raw * 100).toFixed(1)}%)</span>` : '';
+      out.innerHTML = `<span class="text-white font-bold">${escapeHtml(fmtLine(r.side, r.line, r.ev.market))}</span> · <span class="${winCls} font-bold">${(r.win * 100).toFixed(1)}% win</span>${rawTxt}${r.push > 0.005 ? ` · ${(r.push * 100).toFixed(1)}% push` : ''} · fair ${fmtMult(r.fair)} · ${evTxt}`;
     }
     function addCustomAlt(ctx) {
       const r = readCustomAlt(ctx);
@@ -5709,22 +5711,26 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       addAltToSlip(r.ev.id, r.line, r.px, r.side);
     }
 
+    const ALT_RAW_TITLE = 'Tail-checked: well above the model&#39;s center its raw chances run high, so alt lines out there get the same check as Dancing in the Dark (Tab 4)';
     function ladderHtml(ev, ctx) {
       ladderCtx[ctx] = ev;
       setTimeout(() => paintCustomAltSide(ctx), 0);
       const step = ['3PM', 'REB', 'AST', 'STL', 'BLK', 'S+B'].includes(ev.market) ? 1 : 2;
+      const pricing = ev.linePricing || { dist: ev.dist, ownLine: ev.line };
       return customAltRowHtml(ev, ctx) + [-2 * step, -step, 0, step, 2 * step].map((off, i) => {
         const alt = Math.max(0.5, +(ev.line + off).toFixed(1));
-        const lp = lineOutcomeProbs(ev.dist, alt, ev.side);
+        const lp = propLineProbs(pricing, alt, ev.side);
         const win = clamp(lp.win, 0.02, 0.97);
         const push = Math.min(lp.push, 1 - win);
+        const raw = isNum(lp.raw) ? clamp(lp.raw, 0.02, 0.97) : null;
+        const rawTxt = isNum(raw) && Math.abs(raw - win) >= 0.0005 ? `<div class="text-[9px] font-mono text-gray-500" title="${ALT_RAW_TITLE}">tail-checked · raw ${(raw * 100).toFixed(1)}%</div>` : '';
         const fair = fairMultiplier(win, push);
         const pre = off === 0 && ev.mult ? ev.mult : '';
         const e = pre ? expectedValue(win, push, pre) * 100 : null;
         const inputId = `alt-px-${ctx}-${i}`;
         return `<div class="bg-[#07090F] border ${off === 0 ? 'border-cyan-500/50' : 'border-[#1B253A]'} rounded-xl p-2.5 text-center space-y-1">
           <div class="text-[11px] font-mono font-bold text-white">${fmtLine(ev.side, alt, ev.market)}</div>
-          <div class="text-xs font-mono font-extrabold ${win >= 0.7 ? 'text-emerald-400' : win >= 0.55 ? 'text-cyan-300' : 'text-amber-400'}">${(win * 100).toFixed(1)}% win</div>
+          <div class="text-xs font-mono font-extrabold ${win >= 0.7 ? 'text-emerald-400' : win >= 0.55 ? 'text-cyan-300' : 'text-amber-400'}">${(win * 100).toFixed(1)}% win</div>${rawTxt}
           <div class="text-[10px] font-mono text-gray-500">Fair ${fmtMult(fair)}</div>
           <input id="${inputId}" type="number" step="0.01" min="1.01" value="${pre}" placeholder="book x" data-win="${win}" data-push="${push}" oninput="updateLadderEv(this)" class="w-full bg-[#0D1320] border border-[#1B253A] rounded-lg px-1.5 py-1 text-[11px] font-mono text-white text-center focus:outline-none focus:border-cyan-500" />
           <div class="ladder-ev text-[10px] font-mono ${isNum(e) ? (e >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-gray-500'}">${isNum(e) ? fmtSigned(e, 1, '% EV') : 'enter price'}</div>
@@ -5794,7 +5800,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         ${goldBreakdownHtml(gm)}
         ${oppHtml}
         <div>
-          <div class="text-xs font-bold text-white mb-1">Alt-line ladder <span class="font-normal text-gray-500">— type any alt line, or use the rungs; add your book's multiplier to see EV and load it</span></div>
+          <div class="text-xs font-bold text-white mb-1">Alt-line ladder <span class="font-normal text-gray-500">— type any alt line, or use the rungs; add your book's multiplier to see EV and load it. Lines well above the model's center are tail-checked.</span></div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${ladderHtml(ev, 'dd')}</div>
         </div>
         ${l7GridHtml(usageL7For(ev), ev.ownTeam.id, ev.usgDelta, ev.l7?.auto ? '(ESPN box scores & game logs, games before this date)' : ev.profile ? '(ESPN game logs; usage needs the box scores, still loading)' : '(sample data)')}
@@ -6400,7 +6406,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         let verdict = 'LOCK', cls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
         if (ins < 50) { verdict = 'TAKE OFF'; cls = 'bg-rose-500/15 text-rose-300 border-rose-500/30'; }
         else if (ins < 72) { verdict = 'ALT FLOOR'; cls = 'bg-amber-500/15 text-amber-300 border-amber-500/30'; }
-        const evTxt = ev && isNum(ev.hitProb) ? `${fmtPct(ev.hitProb, 0)} win${isNum(ev.evPct) ? ` · ${fmtSigned(ev.evPct, 1, '%')} EV` : ''}` : '';
+        const evTxt = ev && isNum(ev.hitProb) ? `${fmtPct(ev.hitProb, 0)} win${ev.altNote || ev.tailNote ? ' (tail-checked)' : ''}${isNum(ev.evPct) ? ` · ${fmtSigned(ev.evPct, 1, '%')} EV` : ''}` : '';
         return { player: l.player, ins, fList, verdict, cls, evTxt };
       }).sort((a, b) => a.ins - b.ins);
       const minIns = audited[0].ins;
@@ -8038,7 +8044,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       ['rung', 'Rung', 'One day of the ladder. Rung 3 means two straight wins so far.', { ci: true }],
       // ---- Dancing in the Dark (long-shot odds, Tab 4)
       ['long shot|long shots|long-shot', 'Long shot', 'A big-night milestone with roughly a 4–30% chance after the tail check (fair odds about +230 to +2400). It misses most nights, so the price has to pay for that.', { ci: true }],
-      ['tail check|tail-checked', 'Tail check', 'On real games the model\'s raw chances for big nights ran high and his usual night ran a little low, so the section blends the two (on the log-odds scale) and re-fits the blend every day from how past long shots went. The raw model read is shown when you open a card.', { ci: true }],
+      ['tail check|tail-checked', 'Tail check', 'On real games the model\'s raw chances for big nights ran high and his usual night ran a little low, so long shots blend the two (on the log-odds scale) and re-fit the blend every day from how past long shots went. Alt lines on the Prop Board well above the model\'s center get the same check, fading out toward the center; the posted line keeps the core model. The raw model read is shown next to every checked number.', { ci: true }],
       ['fair odds', 'Fair odds', 'The chance (after the tail check) turned into American odds with no book margin. If your book pays longer (a bigger + number), it\'s value by this read.', { ci: true }],
       ['his usual|his usual night', 'His usual night', 'How often he gets there on a normal night: his season games so far, before tonight\'s minutes, matchup and teammate news.', { ci: true }],
       ['lift', 'Lift', 'Chance ÷ his-usual chance. 2.0× means tonight\'s setup makes the big night twice as likely as his normal night.', { ci: true }],
@@ -9442,6 +9448,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     //    (it said 11.9% where 7.5% happened) while his usual night ran a little low,
     //    so every chance shown here blends the two on the log-odds scale, with the
     //    blend re-fitted each day from the days before it (see darkCheckParams).
+    //  • Alt lines (v3.1.2): the Prop Board's alt lines above the model's center
+    //    get the same check, fading out toward the center (see propLineProbs).
     // =========================================================================
     const DARK_VERSION = 2;   // 2 = chances are tail-checked (v3.1.1); days recorded as 1 are replayed once
     const DARK_KEY = 'ironclad.v2.dark';
@@ -9516,6 +9524,70 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     }
     // Used by the engine (60_engine.js) for long shots added to the board from this section.
     function darkTailCheck(pm, pb, D) { return darkCheckWith(pm, pb, darkCheckParams(D)); }
+
+    // ---------------------------------------------------------------- alt lines on the Prop Board (v3.1.2)
+    // The board's alt lines (the Alt-Line Ladder, a line typed in the custom-alt box, a slip leg moved off the posted
+    // line) get the same tail check: well above the model's center its raw chances run high. The check is in full where
+    // the raw chance is at or below ALT_TAIL.full and fades out by ALT_TAIL.none, so lines near the model's center keep
+    // the core model's numbers exactly (the posted line itself is never touched).
+    const ALT_TAIL = { full: 0.30, none: 0.45 };
+    const altUsualMemo = new WeakMap();
+    function altUsualFor(profile, market) {
+      if (!profile || typeof profile !== 'object') return null;
+      let m = altUsualMemo.get(profile);
+      if (!m) { m = new Map(); altUsualMemo.set(profile, m); }
+      if (!m.has(market)) m.set(market, darkUsual(profile, market));
+      return m.get(market);
+    }
+    function altFade(s) {
+      if (s <= ALT_TAIL.full) return 1;
+      if (s >= ALT_TAIL.none) return 0;
+      const t = (ALT_TAIL.none - s) / (ALT_TAIL.none - ALT_TAIL.full);
+      return t * t * (3 - 2 * t);
+    }
+    // [P(X >= K-1), P(X >= K)] after the check, kept non-increasing in K (a lower line is never less likely).
+    // Past the check's log-odds floor (both reads under 0.2%) there is nothing to blend, so the raw chance stands.
+    function altSurvPair(dist, usualDist, K, cp) {
+      let before = 1, run = 1;
+      for (let j = 1; j <= K; j++) {
+        const s = clamp(1 - distCdf(dist, j - 1), 0, 1);
+        const lam = altFade(s);
+        let v = s;
+        if (lam > 0) {
+          const u = darkTail(usualDist, j);
+          if (s >= 0.002 || u >= 0.002) v = s + lam * (darkCheckWith(s, u, cp) - s);
+        }
+        before = run;
+        run = Math.min(run, v);
+      }
+      return [before, run];
+    }
+    // The model's chance at one line of a prop, before the brain. pr = { dist, profile, source, market, date, ownLine, tailCheck }.
+    // The prop's own line keeps the board's numbers (a long shot from this section keeps its tail check); any other line is an
+    // alt line and is tail-checked as above. Returns lineOutcomeProbs' shape plus { raw } (the unchecked win) when a check applied.
+    function propLineProbs(pr, line, side) {
+      const L = +line;
+      const lp = lineOutcomeProbs(pr.dist, L, side);
+      const own = !isNum(+pr.ownLine) || Math.abs(L - +pr.ownLine) < 1e-9;
+      const tc = pr.tailCheck;
+      if (own) {
+        if (!(tc && tc.market === pr.market && +tc.k - 0.5 === L && isNum(+tc.pb))) return lp;
+        const D = pr.date || state.todayKey;
+        if (side === 'Over') { const c = darkTailCheck(lp.win, +tc.pb, D); return { win: c, push: 0, lose: 1 - c, raw: lp.win, kind: 'long shot' }; }
+        const c = darkTailCheck(lineOutcomeProbs(pr.dist, L, 'Over').win, +tc.pb, D);   // half line: no push
+        return { win: 1 - c, push: 0, lose: c, raw: lp.win, kind: 'long shot' };
+      }
+      const usual = pr.source === 'espn' ? altUsualFor(pr.profile, pr.market) : null;
+      if (!usual || !pr.dist || !(pr.dist.kmax > 0)) return lp;
+      const isInt = Math.abs(L - Math.round(L)) < 1e-9;
+      const K = isInt ? Math.round(L) + 1 : Math.floor(L) + 1;   // the Over wins at K or more
+      if (clamp(1 - distCdf(pr.dist, K - 1), 0, 1) > ALT_TAIL.none) return lp;   // near or below the center: unchanged
+      const [sPush, sWin] = altSurvPair(pr.dist, usual.dist, K, darkCheckParams(pr.date || state.todayKey));
+      let win = side === 'Under' ? 1 - (isInt ? sPush : sWin) : sWin;
+      win = clamp(win, 0, 1);
+      const push = isInt ? clamp(sPush - sWin, 0, 1 - win) : 0;
+      return { win, push, lose: Math.max(0, 1 - win - push), raw: lp.win, kind: 'alt line' };
+    }
     // Decimal payout -> American odds number (+455 / -203)
     function darkAmerican(dec) {
       if (!(dec > 1)) return null;
@@ -11541,7 +11613,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     });
 
     // Debug handle for the browser console (and automated tests).
-    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK };
+    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK, propLineProbs, altSurvPair, altUsualFor, altFade, ALT_TAIL };
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeDeepDive(); closeCustomPropModal(); closeGoldMotorPanel(); }
