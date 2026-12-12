@@ -15,6 +15,8 @@
     //    (it said 11.9% where 7.5% happened) while his usual night ran a little low,
     //    so every chance shown here blends the two on the log-odds scale, with the
     //    blend re-fitted each day from the days before it (see darkCheckParams).
+    //  • Alt lines (v3.1.2): the Prop Board's alt lines above the model's center
+    //    get the same check, fading out toward the center (see propLineProbs).
     // =========================================================================
     const DARK_VERSION = 2;   // 2 = chances are tail-checked (v3.1.1); days recorded as 1 are replayed once
     const DARK_KEY = 'ironclad.v2.dark';
@@ -89,6 +91,70 @@
     }
     // Used by the engine (60_engine.js) for long shots added to the board from this section.
     function darkTailCheck(pm, pb, D) { return darkCheckWith(pm, pb, darkCheckParams(D)); }
+
+    // ---------------------------------------------------------------- alt lines on the Prop Board (v3.1.2)
+    // The board's alt lines (the Alt-Line Ladder, a line typed in the custom-alt box, a slip leg moved off the posted
+    // line) get the same tail check: well above the model's center its raw chances run high. The check is in full where
+    // the raw chance is at or below ALT_TAIL.full and fades out by ALT_TAIL.none, so lines near the model's center keep
+    // the core model's numbers exactly (the posted line itself is never touched).
+    const ALT_TAIL = { full: 0.30, none: 0.45 };
+    const altUsualMemo = new WeakMap();
+    function altUsualFor(profile, market) {
+      if (!profile || typeof profile !== 'object') return null;
+      let m = altUsualMemo.get(profile);
+      if (!m) { m = new Map(); altUsualMemo.set(profile, m); }
+      if (!m.has(market)) m.set(market, darkUsual(profile, market));
+      return m.get(market);
+    }
+    function altFade(s) {
+      if (s <= ALT_TAIL.full) return 1;
+      if (s >= ALT_TAIL.none) return 0;
+      const t = (ALT_TAIL.none - s) / (ALT_TAIL.none - ALT_TAIL.full);
+      return t * t * (3 - 2 * t);
+    }
+    // [P(X >= K-1), P(X >= K)] after the check, kept non-increasing in K (a lower line is never less likely).
+    // Past the check's log-odds floor (both reads under 0.2%) there is nothing to blend, so the raw chance stands.
+    function altSurvPair(dist, usualDist, K, cp) {
+      let before = 1, run = 1;
+      for (let j = 1; j <= K; j++) {
+        const s = clamp(1 - distCdf(dist, j - 1), 0, 1);
+        const lam = altFade(s);
+        let v = s;
+        if (lam > 0) {
+          const u = darkTail(usualDist, j);
+          if (s >= 0.002 || u >= 0.002) v = s + lam * (darkCheckWith(s, u, cp) - s);
+        }
+        before = run;
+        run = Math.min(run, v);
+      }
+      return [before, run];
+    }
+    // The model's chance at one line of a prop, before the brain. pr = { dist, profile, source, market, date, ownLine, tailCheck }.
+    // The prop's own line keeps the board's numbers (a long shot from this section keeps its tail check); any other line is an
+    // alt line and is tail-checked as above. Returns lineOutcomeProbs' shape plus { raw } (the unchecked win) when a check applied.
+    function propLineProbs(pr, line, side) {
+      const L = +line;
+      const lp = lineOutcomeProbs(pr.dist, L, side);
+      const own = !isNum(+pr.ownLine) || Math.abs(L - +pr.ownLine) < 1e-9;
+      const tc = pr.tailCheck;
+      if (own) {
+        if (!(tc && tc.market === pr.market && +tc.k - 0.5 === L && isNum(+tc.pb))) return lp;
+        const D = pr.date || state.todayKey;
+        if (side === 'Over') { const c = darkTailCheck(lp.win, +tc.pb, D); return { win: c, push: 0, lose: 1 - c, raw: lp.win, kind: 'long shot' }; }
+        const c = darkTailCheck(lineOutcomeProbs(pr.dist, L, 'Over').win, +tc.pb, D);   // half line: no push
+        return { win: 1 - c, push: 0, lose: c, raw: lp.win, kind: 'long shot' };
+      }
+      const usual = pr.source === 'espn' ? altUsualFor(pr.profile, pr.market) : null;
+      if (!usual || !pr.dist || !(pr.dist.kmax > 0)) return lp;
+      const isInt = Math.abs(L - Math.round(L)) < 1e-9;
+      const K = isInt ? Math.round(L) + 1 : Math.floor(L) + 1;   // the Over wins at K or more
+      if (clamp(1 - distCdf(pr.dist, K - 1), 0, 1) > ALT_TAIL.none) return lp;   // near or below the center: unchanged
+      const [sPush, sWin] = altSurvPair(pr.dist, usual.dist, K, darkCheckParams(pr.date || state.todayKey));
+      let win = side === 'Under' ? 1 - (isInt ? sPush : sWin) : sWin;
+      win = clamp(win, 0, 1);
+      const push = isInt ? clamp(sPush - sWin, 0, 1 - win) : 0;
+      return { win, push, lose: Math.max(0, 1 - win - push), raw: lp.win, kind: 'alt line' };
+    }
     // Decimal payout -> American odds number (+455 / -203)
     function darkAmerican(dec) {
       if (!(dec > 1)) return null;

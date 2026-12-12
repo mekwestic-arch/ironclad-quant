@@ -44,7 +44,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.wait_for_function("__ironclad.darkState.reads.length > 0", timeout=30000)
-    check('version 3.1.1 with the core model unchanged', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.1.1', 'v3.0'])
+    check('version 3.1.2 with the core model unchanged', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.1.2', 'v3.0'])
 
     # ---- tonight's read
     info = page.evaluate("""(() => { const S = __ironclad, D = S.darkState, Z = S.DARK_CFG;

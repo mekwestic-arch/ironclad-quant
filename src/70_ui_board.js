@@ -599,10 +599,11 @@
       if (line < 0 || line > 150) return { ev, error: 'Line must be between 0 and 150.' };
       if (Math.abs(line * 2 - Math.round(line * 2)) > 1e-9) return { ev, error: 'Lines move in half-point steps (e.g. 18.5 or 19).' };
       if (side === 'Under' && line === 0) return { ev, error: 'Under 0 can never win.' };
-      const lp = lineOutcomeProbs(ev.dist, line, side);
+      const lp = propLineProbs(ev.linePricing || { dist: ev.dist, ownLine: ev.line }, line, side);
       const win = clamp(lp.win, 0.001, 0.999);
       const push = Math.min(lp.push, 1 - win);
-      return { ev, line, side, px: px > 1 ? px : null, win, push, fair: fairMultiplier(win, push), evPct: px > 1 ? expectedValue(win, push, px) * 100 : null };
+      const raw = isNum(lp.raw) ? clamp(lp.raw, 0.001, 0.999) : null;
+      return { ev, line, side, px: px > 1 ? px : null, win, push, raw, fair: fairMultiplier(win, push), evPct: px > 1 ? expectedValue(win, push, px) * 100 : null };
     }
     function updateCustomAlt(ctx) {
       const out = document.getElementById(`calt-out-${ctx}`);
@@ -612,7 +613,8 @@
       const winCls = r.win >= 0.7 ? 'text-emerald-400' : r.win >= 0.55 ? 'text-cyan-300' : 'text-amber-400';
       const evTxt = isNum(r.evPct) ? `<span class="${r.evPct >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${fmtSigned(r.evPct, 1, '% EV')}</span>` : '<span class="text-gray-500">add price for EV</span>';
       out.className = 'col-span-2 sm:col-span-3 text-[11px] font-mono text-gray-300';
-      out.innerHTML = `<span class="text-white font-bold">${escapeHtml(fmtLine(r.side, r.line, r.ev.market))}</span> · <span class="${winCls} font-bold">${(r.win * 100).toFixed(1)}% win</span>${r.push > 0.005 ? ` · ${(r.push * 100).toFixed(1)}% push` : ''} · fair ${fmtMult(r.fair)} · ${evTxt}`;
+      const rawTxt = isNum(r.raw) && Math.abs(r.raw - r.win) >= 0.0005 ? ` <span class="text-gray-500" title="${ALT_RAW_TITLE}">(tail-checked; raw ${(r.raw * 100).toFixed(1)}%)</span>` : '';
+      out.innerHTML = `<span class="text-white font-bold">${escapeHtml(fmtLine(r.side, r.line, r.ev.market))}</span> · <span class="${winCls} font-bold">${(r.win * 100).toFixed(1)}% win</span>${rawTxt}${r.push > 0.005 ? ` · ${(r.push * 100).toFixed(1)}% push` : ''} · fair ${fmtMult(r.fair)} · ${evTxt}`;
     }
     function addCustomAlt(ctx) {
       const r = readCustomAlt(ctx);
@@ -621,22 +623,26 @@
       addAltToSlip(r.ev.id, r.line, r.px, r.side);
     }
 
+    const ALT_RAW_TITLE = 'Tail-checked: well above the model&#39;s center its raw chances run high, so alt lines out there get the same check as Dancing in the Dark (Tab 4)';
     function ladderHtml(ev, ctx) {
       ladderCtx[ctx] = ev;
       setTimeout(() => paintCustomAltSide(ctx), 0);
       const step = ['3PM', 'REB', 'AST', 'STL', 'BLK', 'S+B'].includes(ev.market) ? 1 : 2;
+      const pricing = ev.linePricing || { dist: ev.dist, ownLine: ev.line };
       return customAltRowHtml(ev, ctx) + [-2 * step, -step, 0, step, 2 * step].map((off, i) => {
         const alt = Math.max(0.5, +(ev.line + off).toFixed(1));
-        const lp = lineOutcomeProbs(ev.dist, alt, ev.side);
+        const lp = propLineProbs(pricing, alt, ev.side);
         const win = clamp(lp.win, 0.02, 0.97);
         const push = Math.min(lp.push, 1 - win);
+        const raw = isNum(lp.raw) ? clamp(lp.raw, 0.02, 0.97) : null;
+        const rawTxt = isNum(raw) && Math.abs(raw - win) >= 0.0005 ? `<div class="text-[9px] font-mono text-gray-500" title="${ALT_RAW_TITLE}">tail-checked · raw ${(raw * 100).toFixed(1)}%</div>` : '';
         const fair = fairMultiplier(win, push);
         const pre = off === 0 && ev.mult ? ev.mult : '';
         const e = pre ? expectedValue(win, push, pre) * 100 : null;
         const inputId = `alt-px-${ctx}-${i}`;
         return `<div class="bg-[#07090F] border ${off === 0 ? 'border-cyan-500/50' : 'border-[#1B253A]'} rounded-xl p-2.5 text-center space-y-1">
           <div class="text-[11px] font-mono font-bold text-white">${fmtLine(ev.side, alt, ev.market)}</div>
-          <div class="text-xs font-mono font-extrabold ${win >= 0.7 ? 'text-emerald-400' : win >= 0.55 ? 'text-cyan-300' : 'text-amber-400'}">${(win * 100).toFixed(1)}% win</div>
+          <div class="text-xs font-mono font-extrabold ${win >= 0.7 ? 'text-emerald-400' : win >= 0.55 ? 'text-cyan-300' : 'text-amber-400'}">${(win * 100).toFixed(1)}% win</div>${rawTxt}
           <div class="text-[10px] font-mono text-gray-500">Fair ${fmtMult(fair)}</div>
           <input id="${inputId}" type="number" step="0.01" min="1.01" value="${pre}" placeholder="book x" data-win="${win}" data-push="${push}" oninput="updateLadderEv(this)" class="w-full bg-[#0D1320] border border-[#1B253A] rounded-lg px-1.5 py-1 text-[11px] font-mono text-white text-center focus:outline-none focus:border-cyan-500" />
           <div class="ladder-ev text-[10px] font-mono ${isNum(e) ? (e >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-gray-500'}">${isNum(e) ? fmtSigned(e, 1, '% EV') : 'enter price'}</div>
@@ -706,7 +712,7 @@
         ${goldBreakdownHtml(gm)}
         ${oppHtml}
         <div>
-          <div class="text-xs font-bold text-white mb-1">Alt-line ladder <span class="font-normal text-gray-500">— type any alt line, or use the rungs; add your book's multiplier to see EV and load it</span></div>
+          <div class="text-xs font-bold text-white mb-1">Alt-line ladder <span class="font-normal text-gray-500">— type any alt line, or use the rungs; add your book's multiplier to see EV and load it. Lines well above the model's center are tail-checked.</span></div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${ladderHtml(ev, 'dd')}</div>
         </div>
         ${l7GridHtml(usageL7For(ev), ev.ownTeam.id, ev.usgDelta, ev.l7?.auto ? '(ESPN box scores & game logs, games before this date)' : ev.profile ? '(ESPN game logs; usage needs the box scores, still loading)' : '(sample data)')}

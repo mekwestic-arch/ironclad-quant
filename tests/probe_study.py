@@ -1,0 +1,45 @@
+"""Dry run of the alt-line real-data study scripts (tests/study/study_alt*.js) on the e2e ESPN mocks.
+Only checks that the scripts run end to end and return sane numbers; the real study runs on the live site.
+Usage: python3 tests/probe_study.py"""
+import os, sys, json, time as _t
+HERE = os.path.dirname(os.path.abspath(__file__))
+__file__ = os.path.join(HERE, 'e2e.py')
+_src = open(os.path.join(HERE, 'e2e.py')).read()
+exec(_src.split('with sync_playwright() as p:')[0])   # mocks, fixtures, handler, check()
+PAGE = os.environ.get('NBA_PAGE', PAGE)
+RES = os.path.join(HERE, 'study')   # the real-data study scripts (run in the live site's page)
+study = open(os.path.join(RES, 'study_alt.js')).read().replace('const NDAYS = 21;', 'const NDAYS = 4;')
+analyze = open(os.path.join(RES, 'study_alt_analyze.js')).read()
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
+    ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else handler(route))
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+    page.add_init_script("window.__IRONCLAD_NO_AUTO_HISTORY = true; window.__IRONCLAD_NO_LIVE_POLL = true")
+    page.clock.set_fixed_time('2026-12-07T19:00:00Z')
+    page.goto(PAGE)
+    page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
+    page.evaluate("['20261201','20261202','20261203','20261204','20261205','20261206'].forEach(d => { __ironclad.state.histMeta.processed[d] = { games: 4 }; })")
+    print(page.evaluate(study))
+    t0 = _t.time()
+    page.wait_for_function("window.__st2 && window.__st2.finished", timeout=240000, polling=1000)
+    st = page.evaluate("({ n: __st2.n, players: __st2.players, err: __st2.err, skip: __st2.skip, logs: [__st2.logsFetched, __st2.logsFailed], days: __st2.days })")
+    print('collected in', round(_t.time() - t0, 1), 's:', json.dumps(st))
+    out = json.loads(page.evaluate(analyze))
+    print(json.dumps({k: out[k] for k in ['n', 'players', 'days', 'skip', 'logs', 'cpLast']}))
+    for b in out['bands']: print(b)
+    print('fades', out['fadesTop'][:4], out['checkEverywhereBelow07'])
+    print('near', out['near'])
+    for r in out['regions']: print(r)
+    check('study ran without errors', not st['err'] and not errors, f"{st['err']} {errors[:3]}")
+    check('study collected rows across the whole distribution', st['n'] > 1000 and len(out['bands']) >= 18, f"{st['n']} rows, {len(out['bands'])} bands")
+    check('raw survival bands are ordered and in [0,1]', all(0 <= b[3] <= 1 for b in out['bands']) and [b[3] for b in out['bands']] == sorted(b[3] for b in out['bands']))
+    browser.close()
+
+ok = sum(1 for c in checks if c[1])
+for name, passed, detail in checks: print(('PASS ' if passed else 'FAIL ') + name + (f' — {detail}' if detail and not passed else ''))
+print(f'{ok}/{len(checks)} passed')
+sys.exit(0 if ok == len(checks) else 1)

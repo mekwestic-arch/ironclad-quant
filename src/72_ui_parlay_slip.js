@@ -183,7 +183,7 @@
         let verdict = 'LOCK', cls = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
         if (ins < 50) { verdict = 'TAKE OFF'; cls = 'bg-rose-500/15 text-rose-300 border-rose-500/30'; }
         else if (ins < 72) { verdict = 'ALT FLOOR'; cls = 'bg-amber-500/15 text-amber-300 border-amber-500/30'; }
-        const evTxt = ev && isNum(ev.hitProb) ? `${fmtPct(ev.hitProb, 0)} win${isNum(ev.evPct) ? ` · ${fmtSigned(ev.evPct, 1, '%')} EV` : ''}` : '';
+        const evTxt = ev && isNum(ev.hitProb) ? `${fmtPct(ev.hitProb, 0)} win${ev.altNote || ev.tailNote ? ' (tail-checked)' : ''}${isNum(ev.evPct) ? ` · ${fmtSigned(ev.evPct, 1, '%')} EV` : ''}` : '';
         return { player: l.player, ins, fList, verdict, cls, evTxt };
       }).sort((a, b) => a.ins - b.ins);
       const minIns = audited[0].ins;

@@ -130,7 +130,7 @@
       ['rung', 'Rung', 'One day of the ladder. Rung 3 means two straight wins so far.', { ci: true }],
       // ---- Dancing in the Dark (long-shot odds, Tab 4)
       ['long shot|long shots|long-shot', 'Long shot', 'A big-night milestone with roughly a 4–30% chance after the tail check (fair odds about +230 to +2400). It misses most nights, so the price has to pay for that.', { ci: true }],
-      ['tail check|tail-checked', 'Tail check', 'On real games the model\'s raw chances for big nights ran high and his usual night ran a little low, so the section blends the two (on the log-odds scale) and re-fits the blend every day from how past long shots went. The raw model read is shown when you open a card.', { ci: true }],
+      ['tail check|tail-checked', 'Tail check', 'On real games the model\'s raw chances for big nights ran high and his usual night ran a little low, so long shots blend the two (on the log-odds scale) and re-fit the blend every day from how past long shots went. Alt lines on the Prop Board well above the model\'s center get the same check, fading out toward the center; the posted line keeps the core model. The raw model read is shown next to every checked number.', { ci: true }],
       ['fair odds', 'Fair odds', 'The chance (after the tail check) turned into American odds with no book margin. If your book pays longer (a bigger + number), it\'s value by this read.', { ci: true }],
       ['his usual|his usual night', 'His usual night', 'How often he gets there on a normal night: his season games so far, before tonight\'s minutes, matchup and teammate news.', { ci: true }],
       ['lift', 'Lift', 'Chance ÷ his-usual chance. 2.0× means tonight\'s setup makes the big night twice as likely as his normal night.', { ci: true }],
