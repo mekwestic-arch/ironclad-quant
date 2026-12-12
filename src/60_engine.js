@@ -208,7 +208,12 @@
       const dist = buildCountDist(pr.proj, pr.variance);
       const lp = lineOutcomeProbs(dist, line, side);
       const rawWin = learn?.active ? clamp(lineOutcomeProbs(buildCountDist(learn.rawProj, learn.rawVar), line, side).win, 0.02, 0.97) : null;
-      const win0 = clamp(lp.win, 0.02, 0.97);   // the model's chance before the brain (68_brain.js)
+      // A long shot added from Dancing in the Dark (81_dark.js) keeps that section's tail check, so the board agrees with
+      // the card. Only props carrying tailCheck (same market and milestone) are touched; every other prop is unchanged.
+      const tc = prop.tailCheck;
+      const tailChecked = tc && side === 'Over' && tc.market === prop.market && +tc.k - 0.5 === +line && isNum(+tc.pb)
+        ? darkTailCheck(lp.win, +tc.pb, prop.date || state.todayKey) : null;
+      const win0 = clamp(tailChecked !== null ? tailChecked : lp.win, 0.02, 0.97);   // the model's chance before the brain (68_brain.js)
       const push0 = Math.min(lp.push, 1 - win0);
 
       let hitL10 = null, hitSeason = null;
@@ -321,7 +326,8 @@
         impliedProb: mult ? 1 / mult : null, evPct, fairMult, qKellyStake, insul, flags, grade, gradeColor, gradeBasis, tsSignal,
         gradeUncapped, oldGrade, stackedBy, ingr: ingr.m, ingrRelaxed: ingr.r, recipeActive: recipe ? recipe.active : null, seasonRate, l10Rate, matchupLift, consistency,
         dataSource: pr.source, nGames: profile?.n || 0, hitL10, hitSeason, build: pr, pf, ftr, threePar, learn, rawWin,
-        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask };
+        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask,
+        tailNote: tailChecked !== null ? { model: clamp(lp.win, 0.02, 0.97), checked: win0, pb: +tc.pb } : null };
     }
 
     function passesFilters(ev) {

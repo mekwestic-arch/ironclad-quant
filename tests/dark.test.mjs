@@ -8,7 +8,8 @@ const shim = `const state = { todayKey: '20261207' }; function marketValue(g, m)
 const code = [src('20_utils.js'), src('30_model.js'), src('35_parsers.js'), src('42_storage.js'), shim, src('81_dark.js')].join('\n');
 const names = ['buildCountDist', 'distCdf', 'darkTail', 'darkKL', 'darkAmerican', 'fmtAmerican', 'darkFair', 'parseBookOdds', 'darkLastName', 'darkBand', 'darkUsual', 'darkBoom',
   'darkLiveProject', 'darkLiveChance', 'darkLiveAdj', 'darkClockAt', 'darkParseDetail', 'darkGameClock', 'darkPick', 'darkPlaysFrom', 'darkTopList', 'darkRank', 'darkRecord', 'darkGrade',
-  'darkCalibEmpty', 'darkCalibAdd', 'darkCalibRound', 'darkCalibSum', 'packDarkLog', 'unpackDarkLog', 'darkContainers', 'darkStore', 'parseScoreboardSlate', 'DARK_CFG', 'DARK_RUNGS', 'DARK_BANDS', 'DARK_LIVE'];
+  'darkCalibEmpty', 'darkCalibAdd', 'darkCalibRound', 'darkCalibSum', 'packDarkLog', 'unpackDarkLog', 'darkContainers', 'darkStore', 'parseScoreboardSlate', 'DARK_CFG', 'DARK_RUNGS', 'DARK_BANDS', 'DARK_LIVE',
+  'darkCheckWith', 'darkCheckParams', 'darkFitAdd', 'darkTailCheck', 'darkLogit', 'DARK_CHECK', 'DARK_VERSION'];
 const M = new Function(code + `\nreturn { ${names.join(', ')} };`)();
 
 let passed = 0;
@@ -167,22 +168,76 @@ t('records grade at the milestone (hit = reached it)', () => {
 });
 
 // ---------- calibration & storage
-t('calibration: bands, markets and log loss vs his usual', () => {
+t('calibration: bands by the checked chance; log loss and fit sums on the raw-or-usual long-shot set', () => {
   const acc = M.darkCalibEmpty();
-  M.darkCalibAdd(acc, 'PTS', 0.05, 0.03, 0);
-  M.darkCalibAdd(acc, 'PTS', 0.20, 0.10, 1);
-  M.darkCalibAdd(acc, 'AST', 0.50, 0.25, 1);   // model outside the zone, his usual inside: log loss only
-  M.darkCalibAdd(acc, 'AST', 0.01, 0.02, 0);   // neither: ignored
+  M.darkCalibAdd(acc, 'PTS', 0.05, 0.03, 0, 0.06);
+  M.darkCalibAdd(acc, 'PTS', 0.20, 0.10, 1, 0.26);
+  M.darkCalibAdd(acc, 'AST', 0.02, 0.25, 1, 0.02);   // checked chance outside the zone, his usual inside: log loss / fit only
+  M.darkCalibAdd(acc, 'AST', 0.33, 0.35, 0, 0.36);   // nobody in the zone: ignored
   assert.equal(acc.n, 2); assert.equal(acc.b[0][0], 1); assert.equal(acc.b[4][3], 1);
   assert.deepEqual(acc.m.PTS.map(x => +x.toFixed(4)), [2, 0.25, 1]);
-  assert.equal(acc.ll[0], 3);
-  near(acc.ll[1], -Math.log(0.95) - Math.log(0.20) - Math.log(0.50), 1e-9);
+  assert.equal(acc.ll.length, 4); assert.equal(acc.ll[0], 3); assert.equal(acc.t[0], 3);
+  near(acc.ll[1], -Math.log(0.95) - Math.log(0.20) - Math.log(0.02), 1e-9);
   near(acc.ll[2], -Math.log(0.97) - Math.log(0.10) - Math.log(0.25), 1e-9);
+  near(acc.ll[3], -Math.log(0.94) - Math.log(0.26) - Math.log(0.02), 1e-9);
   const r = M.darkCalibRound(acc);
-  M.darkStore.days = { '20261205': r, '20261206': r, '20261201': { v: 1, n: 0 } };
+  M.darkStore.days = { '20261205': r, '20261206': r, '20261201': { v: M.DARK_VERSION, n: 0 }, '20261130': { ...r, v: 1 } };
   const s = M.darkCalibSum();
-  assert.equal(s.n, 4); assert.equal(s.days, 2); assert.equal(s.b[4][0], 2);
+  assert.equal(s.n, 4, 'old-version days are left out'); assert.equal(s.days, 2); assert.equal(s.b[4][0], 2); assert.equal(s.t[0], 6);
   assert.equal(M.darkCalibSum('20261206').n, 2);
+  M.darkStore.days = {};
+});
+// ---------- tail check
+t('tail check: w = 1 is the model, w = 0 is his usual night, a shifts the level', () => {
+  near(M.darkCheckWith(0.12, 0.05, { w: 1, a: 0 }), 0.12, 1e-12);
+  near(M.darkCheckWith(0.12, 0.05, { w: 0, a: 0 }), 0.05, 1e-12);
+  const half = M.darkCheckWith(0.12, 0.05, { w: 0.5, a: 0 });
+  assert.ok(half > 0.05 && half < 0.12);
+  assert.ok(M.darkCheckWith(0.12, 0.05, { w: 0.5, a: -0.2 }) < half);
+  assert.ok(M.darkCheckWith(0.20, 0.05, { w: 0.4, a: 0 }) > M.darkCheckWith(0.12, 0.05, { w: 0.4, a: 0 }), 'still rises with the model');
+});
+t('tail check starts at the values fitted on this season\'s real games', () => {
+  M.darkStore.days = {}; M.darkStore.rev++;
+  const cp = M.darkCheckParams('20261210');
+  assert.equal(cp.w, M.DARK_CHECK.w0); assert.equal(cp.a, M.DARK_CHECK.a0); assert.equal(cp.n, 0);
+});
+let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const simDays = (wTrue, aTrue, days, perDay, startKey = 20261101) => {
+  const out = {};
+  for (let d = 0; d < days; d++) {
+    const t = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < perDay; i++) {
+      const pb = 0.02 + rnd() * 0.25, pm = Math.min(0.6, pb * (0.7 + rnd() * 3));
+      const z = M.darkLogit(pb) + aTrue + wTrue * (M.darkLogit(pm) - M.darkLogit(pb));
+      M.darkFitAdd(t, pm, pb, rnd() < 1 / (1 + Math.exp(-z)) ? 1 : 0);
+    }
+    out[String(startKey + d)] = { v: M.DARK_VERSION, n: perDay, t };
+  }
+  return out;
+};
+t('tail check recovers a known blend from simulated outcomes (one Newton step)', () => {
+  M.darkStore.days = simDays(0.65, -0.25, 25, 1200); M.darkStore.rev++;
+  const cp = M.darkCheckParams('20261201');
+  near(cp.w, 0.65, 0.08, 'w'); near(cp.a, -0.25, 0.08, 'a');
+  assert.equal(cp.n, 25 * 1200);
+});
+t('tail check: a day only learns from the days before it', () => {
+  M.darkStore.days = simDays(0.4, -0.08, 10, 1000, 20261101); M.darkStore.rev++;
+  const before = M.darkCheckParams('20261111');
+  Object.assign(M.darkStore.days, simDays(1.0, 0.4, 10, 3000, 20261111)); M.darkStore.rev++;
+  const same = M.darkCheckParams('20261111'), later = M.darkCheckParams('20261130');
+  assert.deepEqual(same, before, 'days on/after the date are ignored');
+  assert.ok(later.w > before.w + 0.2, `later days move it: ${later.w} vs ${before.w}`);
+});
+t('tail check: thin data stays near the start; extreme data stays in bounds', () => {
+  M.darkStore.days = simDays(1.0, 0.4, 1, 40); M.darkStore.rev++;
+  const cp = M.darkCheckParams('20261130');
+  assert.ok(Math.abs(cp.w - M.DARK_CHECK.w0) < 0.15 && Math.abs(cp.a - M.DARK_CHECK.a0) < 0.15, JSON.stringify(cp));
+  M.darkStore.days = simDays(3.0, 2.0, 30, 3000); M.darkStore.rev++;
+  const ex = M.darkCheckParams('20261231');
+  assert.ok(ex.w <= M.DARK_CHECK.wMax && ex.w >= M.DARK_CHECK.wMin && ex.a <= M.DARK_CHECK.aMax && ex.a >= M.DARK_CHECK.aMin, JSON.stringify(ex));
+  assert.equal(M.darkTailCheck(0.12, 0.05, '20261231'), M.darkCheckWith(0.12, 0.05, ex));
+  M.darkStore.days = {}; M.darkStore.rev++;
 });
 t('record storage round-trips (settled packed, pending whole)', () => {
   const settled = { id: '20261206|42|PTS|35', date: '20261206', player: 'Franz Wagner', athleteId: '42', team: 'ORL', opp: 'NYK', market: 'PTS', k: 35, p: 0.11, pb: 0.05, proj: 24.1, src: 'live', status: 'Hit', actualStat: 37, lockedAt: '2026-12-07T00:10:00Z', line: 34.5, side: 'Over', locked: true };

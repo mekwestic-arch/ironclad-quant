@@ -44,7 +44,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.wait_for_function("__ironclad.darkState.reads.length > 0", timeout=30000)
-    check('version 3.1 with the model unchanged', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.1.0', 'v3.0'])
+    check('version 3.1.1 with the core model unchanged', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.1.1', 'v3.0'])
 
     # ---- tonight's read
     info = page.evaluate("""(() => { const S = __ironclad, D = S.darkState, Z = S.DARK_CFG;
@@ -64,8 +64,9 @@ with sync_playwright() as p:
     tail = page.evaluate("""(() => { const S = __ironclad; return S.darkState.plays.slice(0, 60).map(pl => { const r = pl.read;
         const ev = S.evaluateQuantProp({ athleteId: r.athleteId, player: r.player, team: r.team, opp: r.opp, gameId: r.gameId, eventId: r.eventId, tipISO: r.tipISO, market: pl.market,
           side: 'Over', line: pl.k - 0.5, mult: null, newsAdj: 0, l7: {}, date: r.date, status: 'Active' });
-        return [pl.p, 1 - ev.dist.cdf[pl.k - 1], ev.preBrainProb]; }); })()""")
-    check("a play's chance is the model's own distribution at the milestone (same as the board at line k-0.5)", tail and all(abs(a - b) < 1e-9 and abs(a - c) < 1e-9 for a, b, c in tail), str([x for x in tail if abs(x[0] - x[1]) > 1e-9][:3]))
+        return [pl.pm, 1 - ev.dist.cdf[pl.k - 1], ev.preBrainProb, pl.p, S.darkCheckWith(pl.pm, pl.pb, S.darkCheckParams(r.date))]; }); })()""")
+    check("a play's raw read is the model's own distribution at the milestone (same as the board at line k-0.5)", tail and all(abs(a - b) < 1e-9 and abs(a - c) < 1e-9 for a, b, c, d, e in tail), str([x for x in tail if abs(x[0] - x[1]) > 1e-9][:3]))
+    check("the chance shown is the tail check of that read and his usual night", all(abs(d - e) < 1e-12 for a, b, c, d, e in tail))
     usual = page.evaluate("""(() => { const S = __ironclad; const T = S.state.todayKey; return S.darkTopList(S.darkState.plays, 60).map(pl => {
         const vals = pl.read.profile.games.map(g => { const s = { pts: g.pts, reb: g.reb, ast: g.ast, tpm: g.tpm }; return pl.market === 'PRA' ? s.pts + s.reb + s.ast : pl.market === '3PM' ? s.tpm : s[pl.market.toLowerCase()]; });
         return [pl.pb, vals.filter(v => v >= pl.k).length / vals.length, vals.length, pl.read.profile.games.every(g => g.dateKey < T)]; }); })()""")
@@ -97,9 +98,14 @@ with sync_playwright() as p:
           and 'Did it' in first and 'TRACKED' in first.upper(), first[:300])
     terms = page.evaluate("[...document.querySelectorAll('#dark-panel .gl')].map(g => g.textContent.toLowerCase())")
     check('glossary explains fair odds, his usual and lift', all(any(t == w for t in terms) for w in ['fair odds', 'lift']) and any('his usual' in t for t in terms), str(sorted(set(terms))[:20]))
-    page.click('#dkm-PTS'); page.wait_for_timeout(200)
+    mk0 = top[0][1]   # a market that has a setup tonight
+    page.click(f'#dkm-{mk0}'); page.wait_for_timeout(200)
     pts_view = page.evaluate("__ironclad.darkState.view.map(p => p.market)")
-    check('market chips filter the list', pts_view and all(m == 'PTS' for m in pts_view), str(pts_view))
+    check('market chips filter the list', pts_view and all(m == mk0 for m in pts_view), f'{mk0}: {pts_view}')
+    empty_mk = page.evaluate("(() => { const S = __ironclad; const have = new Set(S.darkTopList(S.darkState.plays, 99).map(p => p.market)); return ['PTS', '3PM', 'REB', 'AST', 'PRA'].find(m => !have.has(m)) || null; })()")
+    if empty_mk:
+        page.click(f'#dkm-{empty_mk}'); page.wait_for_timeout(200)
+        check('a market with no setup tonight says so instead of showing nothing', 'No setups' in page.inner_text('#dark-cards'), empty_mk)
     page.click('#dkm-ALL'); page.select_option('#dark-sort', 'likely'); page.wait_for_timeout(200)
     lk = page.evaluate("__ironclad.darkState.view.map(p => p.p)")
     check('"Most likely" sorts by the model\'s chance', lk and all(lk[i] >= lk[i + 1] for i in range(len(lk) - 1)))
@@ -125,11 +131,14 @@ with sync_playwright() as p:
     added = page.evaluate("__ironclad.state.customProps[0]")
     ev_b = page.evaluate("(() => { const p = __ironclad.state.customProps[0]; return __ironclad.evaluateQuantProp(p); })()")
     check('"Add to board" puts the long shot on the Prop Board at the book\'s price', page.evaluate("__ironclad.state.customProps.length") == n_props + 1 and added['player'] == pl0['player']
-          and added['market'] == pl0['market'] and added['line'] == pl0['k'] - 0.5 and added['side'] == 'Over' and abs(added['mult'] - 10) < 1e-9
-          and abs(ev_b['preBrainProb'] - pl0['p']) < 1e-9, json.dumps({k: added.get(k) for k in ('player', 'market', 'line', 'mult')}))
+          and added['market'] == pl0['market'] and added['line'] == pl0['k'] - 0.5 and added['side'] == 'Over' and abs(added['mult'] - 10) < 1e-9, json.dumps({k: added.get(k) for k in ('player', 'market', 'line', 'mult')}))
+    check('…and the board uses the same tail-checked chance as the card (deep-dive says so)', abs(ev_b['preBrainProb'] - pl0['p']) < 1e-9 and ev_b.get('tailNote') and abs(ev_b['tailNote']['checked'] - pl0['p']) < 1e-9,
+          json.dumps({'board': ev_b['preBrainProb'], 'card': pl0['p'], 'note': ev_b.get('tailNote')}))
+    plain = page.evaluate("""(() => { const p = { ...__ironclad.state.customProps[0] }; delete p.tailCheck; const a = __ironclad.evaluateQuantProp(p); const q = { ...p, line: p.line + 1, tailCheck: __ironclad.state.customProps[0].tailCheck }; const b = __ironclad.evaluateQuantProp(q); const qq = { ...q }; delete qq.tailCheck; const c = __ironclad.evaluateQuantProp(qq);
+        return [a.tailNote, a.preBrainProb, 1 - a.dist.cdf[Math.floor(p.line)], b.tailNote, b.preBrainProb, c.preBrainProb]; })()""")
+    check('props without the tail check (or at another line) are scored exactly as before', plain[0] is None and abs(plain[1] - max(0.02, min(0.97, plain[2]))) < 1e-12 and plain[3] is None and plain[4] == plain[5], str(plain))
     page.evaluate(f"deleteCustomProp('{added['id']}')")
-    page.click('#dark-cards > details >> nth=1 >> summary'); page.wait_for_timeout(100)
-    page.fill('#dk-odds-1', 'abc'); page.click('#dark-cards > details >> nth=1 >> button:has-text("Add to board")'); page.wait_for_timeout(200)
+    page.fill('#dk-odds-0', 'abc'); page.click('#dark-cards > details >> nth=0 >> button:has-text("Add to board")'); page.wait_for_timeout(200)
     check('no odds, no add (asks for the book\'s price)', page.evaluate("__ironclad.state.customProps.length") == n_props and "book's odds" in page.inner_text('#toast-container'))
     page.screenshot(path=os.path.join(SHOTS, '11a_dark_cards.png'))
     page.locator('#dark-panel').screenshot(path=os.path.join(SHOTS, '11b_dark_panel.png'))
@@ -228,12 +237,22 @@ with sync_playwright() as p:
     check('rebuilt long shots are graded from the real box scores', not rbad, str(rbad[:3]))
     cal = page.evaluate("__ironclad.darkCalibSum()")
     bands_n = sum(b[0] for b in cal['b'])
-    check('calibration counts every milestone in the zone (bands and markets add up)', cal['n'] > 500 and abs(bands_n - cal['n']) < 1e-6 and abs(sum(m[0] for m in cal['m'].values()) - cal['n']) < 1e-6 and cal['ll'][0] >= cal['n'], json.dumps({'n': cal['n'], 'll': cal['ll'][:1]}))
+    check('calibration counts every milestone in the zone (bands and markets add up; fit sums cover the log-loss set)', cal['n'] > 500 and abs(bands_n - cal['n']) < 1e-6 and abs(sum(m[0] for m in cal['m'].values()) - cal['n']) < 1e-6 and abs(cal['t'][0] - cal['ll'][0]) < 1e-6 and len(cal['ll']) == 4, json.dumps({'n': cal['n'], 'll': cal['ll'][:1], 't': cal['t'][:1]}))
     said = sum(b[1] for b in cal['b']); hit = sum(b[3] for b in cal['b'])
     check('model and reality are in the same range on the synthetic season', 0.5 < hit / said < 2.0, f'hits {hit} vs said {said:.1f}')
-    print(f"INFO calibration: {cal['n']} milestones, said {said:.1f}, hit {hit:.0f}; log loss model {cal['ll'][1] / cal['ll'][0]:.4f} vs usual {cal['ll'][2] / cal['ll'][0]:.4f}")
+    print(f"INFO calibration: {cal['n']} milestones, said {said:.1f}, hit {hit:.0f}; log loss checked {cal['ll'][1] / cal['ll'][0]:.4f} vs usual {cal['ll'][2] / cal['ll'][0]:.4f} vs raw {cal['ll'][3] / cal['ll'][0]:.4f}")
+    # the tail check in force on a day is one Newton step (from the start values, with the prior) on the days before it
+    Dm = sorted(d for d in per_day)[len(per_day) // 2]
+    wf_chk = page.evaluate(f"""(() => {{ const S = __ironclad, C = S.DARK_CHECK; const t = [0, 0, 0, 0, 0, 0];
+        Object.entries(S.darkStore.days).forEach(([d, x]) => {{ if (d < '{Dm}' && x.v === S.DARK_VERSION && x.t) x.t.forEach((v, i) => {{ t[i] += v; }}); }});
+        return {{ t, cp: S.darkCheckParams('{Dm}'), C }}; }})()""")
+    tt, C = wf_chk['t'], wf_chk['C']
+    haa, haw, hww = tt[3] + C['prior'], tt[4], tt[5] + C['prior']; det = haa * hww - haw * haw
+    a_ = C['a0'] - (hww * tt[1] - haw * tt[2]) / det if tt[0] else C['a0']; w_ = C['w0'] - (haa * tt[2] - haw * tt[1]) / det if tt[0] else C['w0']
+    a_ = min(C['aMax'], max(C['aMin'], a_)); w_ = min(C['wMax'], max(C['wMin'], w_))
+    check('the tail check on a past day is fitted only from the days before it', abs(wf_chk['cp']['a'] - a_) < 1e-9 and abs(wf_chk['cp']['w'] - w_) < 1e-9 and tt[0] > 0, json.dumps({'page': wf_chk['cp'], 'py': [a_, w_], 'n': tt[0]}))
     rec_txt = page.inner_text('#dark-record')
-    check('the record shows hits vs what the model said, the band table and recent hits', 'top plays hit' in rec_txt and 'model said' in rec_txt.lower() and 'Happened' in rec_txt.replace('HAPPENED', 'Happened') and ('Recent hits' in rec_txt or hit == 0), rec_txt[:300])
+    check('the record shows hits vs the chances shown, the band table, the tail check in force and recent hits', 'top plays hit' in rec_txt and 'said' in rec_txt.lower() and 'Happened' in rec_txt.replace('HAPPENED', 'Happened') and 'Tail check today' in rec_txt and ('Recent hits' in rec_txt or hit == 0), rec_txt[:300])
     page.locator('#dark-panel').screenshot(path=os.path.join(SHOTS, '11d_dark_record.png'))
 
     # walk-forward: changing games on/after a day must not move that day's read; changing an earlier game must
@@ -257,15 +276,18 @@ with sync_playwright() as p:
     page.evaluate("__ironclad.Persist.saveNow()")
     page.wait_for_timeout(900)
     n_log = page.evaluate("__ironclad.darkStore.log.length"); n_days = page.evaluate("Object.keys(__ironclad.darkStore.days).length")
+    kept_js = "__ironclad.darkStore.log.filter(r => r.src === 'rebuilt' || r.locked).map(r => r.id + r.status).sort().join(',')"
+    kept = page.evaluate(kept_js)
     page.reload()
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('the long-shot record survives a reload and no day needs replaying', page.evaluate("__ironclad.darkStore.log.length") == n_log and page.evaluate("Object.keys(__ironclad.darkStore.days).length") == n_days
+    page.wait_for_timeout(500)   # let the post-scan long-shot run settle (today's open plays may legitimately re-rank)
+    check('the long-shot record survives a reload and no day needs replaying', page.evaluate(kept_js) == kept and page.evaluate("Object.keys(__ironclad.darkStore.days).length") == n_days
           and page.evaluate("__ironclad.datesToRebuild().length") == 0, f"{page.evaluate('__ironclad.darkStore.log.length')} vs {n_log}")
     bk = page.evaluate("(() => { let out = null; const orig = window.URL.createObjectURL; return out; })()")
     exp = page.evaluate("""(() => { let body = null; const o = Blob; window.Blob = function (parts, opts) { body = parts.join(''); return new o(parts, opts); };
-        try { exportHistoryJSON(); } finally { window.Blob = o; } const j = JSON.parse(body); return { n: (j.darkLog || []).length }; })()""")
-    check('Backup JSON includes the long-shot record', exp['n'] == n_log, json.dumps(exp))
+        try { exportHistoryJSON(); } finally { window.Blob = o; } const j = JSON.parse(body); return { n: (j.darkLog || []).length, ids: (j.darkLog || []).map(r => r.id).sort().join(','), cur: __ironclad.darkStore.log.map(r => r.id).sort().join(','), curN: __ironclad.darkStore.log.length }; })()""")
+    check('Backup JSON includes the long-shot record', exp['n'] == exp['curN'] and exp['ids'] == exp['cur'] and exp['n'] > 0, json.dumps({'n': exp['n'], 'cur': exp['curN']}))
 
     # upgrade from v3.0: no long-shot record yet -> only the long shots are replayed; picks, ladders, learning and the brain stay as they were
     sig_js = """JSON.stringify([__ironclad.state.autoTracked.map(r => [r.id, r.grade, r.status, r.modelProb]).sort(), __ironclad.state.ladderLog.map(l => [l.id, l.jointProb, l.legs.map(x => x.status).join('')]).sort(),
@@ -279,6 +301,17 @@ with sync_playwright() as p:
     page.wait_for_function("!__ironclad.histState.running", timeout=600000)
     print(f'TIMING v3.0 -> v3.1 long-shot replay: {_t.time() - t0:.1f}s')
     check('upgrading from v3.0 replays every past day once for the long shots', todo >= len(hist['days']) and page.evaluate("__ironclad.datesToRebuild().length") == 0, f'todo {todo}')
+    check('…and leaves every pick, ladder, learning day and brain idea untouched', page.evaluate(sig_js) == before)
+    check('…and rebuilds the same long-shot record', sorted(page.evaluate("__ironclad.darkStore.log.filter(r => r.src === 'rebuilt').map(r => r.id + r.status)")) == reb_ids)
+
+    # upgrade from v3.1.0: a version-1 long-shot record (no tail check) is replayed once; nothing else moves
+    before = page.evaluate(sig_js)
+    page.evaluate("(() => { const S = __ironclad; Object.values(S.darkStore.days).forEach(d => { d.v = 1; delete d.t; d.ll = (d.ll || []).slice(0, 3); }); S.darkStore.rev++; })()")
+    todo = page.evaluate("__ironclad.datesToRebuild().length")
+    page.evaluate("__ironclad.runHistoryRebuild()"); page.wait_for_timeout(50)
+    page.wait_for_function("!__ironclad.histState.running", timeout=600000)
+    check('upgrading from v3.1.0 replays the long-shot record once with the tail check', todo >= len(hist['days']) and page.evaluate("__ironclad.datesToRebuild().length") == 0
+          and page.evaluate("Object.values(__ironclad.darkStore.days).every(d => d.v === __ironclad.DARK_VERSION)"), f'todo {todo}')
     check('…and leaves every pick, ladder, learning day and brain idea untouched', page.evaluate(sig_js) == before)
     check('…and rebuilds the same long-shot record', sorted(page.evaluate("__ironclad.darkStore.log.filter(r => r.src === 'rebuilt').map(r => r.id + r.status)")) == reb_ids)
 

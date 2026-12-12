@@ -315,6 +315,7 @@
         const ratingsMoved = tdApplyToday();
         if (ratingsMoved || brain.version !== brainV0) Promise.resolve(buildCandidates()).catch(e => console.warn('Candidate rescan after ratings/brain update failed:', e));
         if (typeof renderTeamDataPanel === 'function') renderTeamDataPanel();
+        try { runDark({ force: true }); } catch (e) { console.error('Long-shot error:', e); }   // today's chances use the tail check the replay just re-fitted
         renderPropHistory(); renderReportCard(); renderHistory(); renderLearningPanel(); renderLadderPanel(); renderDarkPanel();
         if (typeof renderGradeRecipePanel === 'function') renderGradeRecipePanel();
         if (added || ratingsMoved) renderAllDataViews();

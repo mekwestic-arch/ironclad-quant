@@ -474,6 +474,7 @@
       }
       const brainRow = brainDeepDiveRow(ev);
       if (brainRow) rows.push(brainRow);
+      if (ev.tailNote) rows.push(['Tail check', `<span class="text-fuchsia-200">From Dancing in the Dark</span>: model read ${fmtPct(ev.tailNote.model, 1)}, his usual night ${fmtPct(ev.tailNote.pb, 1)} → checked ${fmtPct(ev.tailNote.checked, 1)} (how long shots have actually gone)`]);
       rows.push(['Projection', `<strong class="text-white">${ev.proj}</strong> · SD ${ev.stdDev} · ${ev.dist.type === 'nb' ? 'negative binomial' : ev.dist.type} count distribution`]);
       if (b.source === 'espn' && isNum(b.histMean)) rows.push(['History', `last ${b.nV} games: mean ${b.histMean.toFixed(1)}, SD ${b.histSd.toFixed(1)}`]);
       if (ev.gradeBasis === 'model' && isNum(ev.recipeActive) && ['A++', 'A+', 'A'].includes(ev.gradeUncapped)) {
