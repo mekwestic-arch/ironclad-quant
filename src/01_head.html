@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>try { var t = localStorage.getItem('ironclad.v2.theme'); if (!localStorage.getItem('ironclad.v2.themeV3')) t = 'courtside'; document.documentElement.setAttribute('data-theme', t === 'vangogh' || t === 'terminal' ? t : 'courtside'); } catch (e) { document.documentElement.setAttribute('data-theme', 'courtside'); }
+  // Home-screen icon + app manifest: only when served from a web address (the files sit next to index.html there)
+  try { if (/^https?:$/.test(location.protocol)) { [['apple-touch-icon', 'apple-touch-icon.png'], ['manifest', 'manifest.webmanifest']].forEach(function (x) { var l = document.createElement('link'); l.rel = x[0]; l.href = x[1]; document.head.appendChild(l); }); } } catch (e) { }</script>
+  <title>IRONCLAD QUANT // NBA Edge &amp; Usage Terminal v2</title>
+  <meta name="theme-color" content="#0C121E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Ironclad" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CclipPath id='r'%3E%3Crect x='2' y='2' width='60' height='60' rx='14'/%3E%3C/clipPath%3E%3CradialGradient id='gl' cx='.3' cy='.22' r='.75'%3E%3Cstop offset='0' stop-color='%23FFF7E6' stop-opacity='.42'/%3E%3Cstop offset='.6' stop-color='%23FFF7E6' stop-opacity='.08'/%3E%3Cstop offset='1' stop-color='%233A200A' stop-opacity='.18'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg clip-path='url(%23r)'%3E%3Crect x='0' y='0' width='8' height='64' fill='%23E0B577'/%3E%3Crect x='8' y='0' width='8' height='64' fill='%23D6A762'/%3E%3Crect x='16' y='0' width='8' height='64' fill='%23E6BF86'/%3E%3Crect x='24' y='0' width='8' height='64' fill='%23D9AB69'/%3E%3Crect x='32' y='0' width='8' height='64' fill='%23E2B87C'/%3E%3Crect x='40' y='0' width='8' height='64' fill='%23D3A15C'/%3E%3Crect x='48' y='0' width='8' height='64' fill='%23E7C08A'/%3E%3Crect x='56' y='0' width='8' height='64' fill='%23DAAD6C'/%3E%3Cpath d='M3 0 Q4.2 20 2.4 40 T3.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M5.5 0 Q6.7 20 4.9 40 T6.0 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M11 0 Q12.2 20 10.4 40 T11.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M13.5 0 Q14.7 20 12.9 40 T14.0 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M19 0 Q20.2 20 18.4 40 T19.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M21.5 0 Q22.7 20 20.9 40 T22.0 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M27 0 Q28.2 20 26.4 40 T27.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M30 0 Q31.2 20 29.4 40 T30.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M35 0 Q36.2 20 34.4 40 T35.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M37.5 0 Q38.7 20 36.9 40 T38.0 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M43 0 Q44.2 20 42.4 40 T43.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M46 0 Q47.2 20 45.4 40 T46.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M51 0 Q52.2 20 50.4 40 T51.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M53.5 0 Q54.7 20 52.9 40 T54.0 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M59 0 Q60.2 20 58.4 40 T59.5 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Cpath d='M61.5 0 Q62.7 20 60.9 40 T62.0 64' stroke='%239A672F' stroke-width='0.3' fill='none' opacity='.22'/%3E%3Crect x='8' y='0' width='0.35' height='64' fill='%236A431E' opacity='.35'/%3E%3Crect x='16' y='0' width='0.35' height='64' fill='%236A431E' opacity='.35'/%3E%3Crect x='24' y='0' width='0.35' height='64' fill='%236A431E' opacity='.35'/%3E%3Crect x='32' y='0' width='0.35' height='64' fill='%236A431E' opacity='.35'/%3E%3Crect x='40' y='0' width='0.35' height='64' fill='%236A431E' opacity='.35'/%3E%3Crect x='48' y='0' width='0.35' height='64' fill='%236A431E' opacity='.35'/%3E%3Crect x='56' y='0' width='0.35' height='64' fill='%236A431E' opacity='.35'/%3E%3Crect x='0' y='13' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect x='8' y='41' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect x='16' y='7' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect x='24' y='52' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect x='32' y='23' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect x='40' y='58' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect x='48' y='16' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect x='56' y='37' width='8' height='0.35' fill='%236A431E' opacity='.3'/%3E%3Crect width='64' height='64' fill='url(%23gl)'/%3E%3Crect x='0' y='31' width='64' height='2' fill='%23F7F1E8'/%3E%3Ccircle cx='32' cy='32' r='26.5' fill='none' stroke='%23F7F1E8' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='19.5' fill='%2316284A'/%3E%3Ccircle cx='32' cy='32' r='19.5' fill='none' stroke='%23F7F1E8' stroke-width='1.4'/%3E%3Crect x='20.6' y='22.6' width='4.8' height='18.8' rx='0.6' fill='%23E7B864'/%3E%3Ccircle cx='37.4' cy='32' r='7.4' fill='none' stroke='%23E7B864' stroke-width='4.6'/%3E%3Cpath d='M39.6 35.6 L44.6 41.6' stroke='%23E7B864' stroke-width='4.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E" />
+  <!-- Fonts: Fira Sans (Courtside), Inter + JetBrains Mono (Terminal); Anton is embedded with the Courtside theme -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: { extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { obsidian: '#07090F', panel: '#0D1320', borderQuant: '#1B253A' }
+        } }
+      };
+    }
+  </script>
+  <style>
+    /* keyboard focus that is visible on the dark theme */
+    :focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; border-radius: 6px; }
+    .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+    body { background-color: #07090F; color: #F3F4F6; font-family: 'Inter', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .panel-glass { background-color: #0D1320; border: 1px solid #1B253A; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #07090F; }
+    ::-webkit-scrollbar-thumb { background: #1B253A; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2D3D5E; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] > summary .chev { transform: rotate(90deg); }
+    details[open] > summary .dk-chev { transform: rotate(180deg); }
+    .dk-card > summary:focus-visible { outline: 2px solid rgba(232, 121, 249, 0.6); outline-offset: 2px; border-radius: 1rem; }
+    input[type=number]::-webkit-inner-spin-button { opacity: .35; }
+    /* Glossary terms: hover / long-press for a definition */
+    .gl { border-bottom: 1px dotted rgba(148,163,184,.45); cursor: help; }
+    .gl:hover { border-bottom-color: #22d3ee; }
+    @media (hover: none) { .gl { border-bottom-color: rgba(148,163,184,.3); } }
+    /* Gold Motor highlight */
+    .gold-motor-name { color: #FFD700 !important; text-shadow: 0 0 8px rgba(212,175,55,.45); }
+    .gold-motor-star { color: #FFD700; margin-left: 3px; font-size: 0.85em; text-shadow: 0 0 6px rgba(255,215,0,.5); }
+    /* Markdown styling (rich text blocks) */
+    .md-content h1, .md-content h2, .md-content h3 { font-weight: 700; color: #F9FAFB; margin-top: 1rem; margin-bottom: 0.45rem; }
+    .md-content h2 { font-size: 1rem; border-bottom: 1px solid #1B253A; padding-bottom: 0.35rem; }
+    .md-content h3 { font-size: 0.9rem; color: #06B6D4; }
+    .md-content p { margin-bottom: 0.6rem; line-height: 1.6; color: #D1D5DB; font-size: 0.85rem; }
+    .md-content ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.7rem; color: #D1D5DB; font-size: 0.85rem; }
+    .md-content li { margin-bottom: 0.3rem; line-height: 1.5; }
+    .md-content strong { color: #F9FAFB; font-weight: 600; }
+    .md-content table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.78rem; }
+    .md-content th { background: #07090F; color: #9CA3AF; text-align: left; padding: 0.45rem 0.5rem; border: 1px solid #1B253A; font-weight: 600; }
+    .md-content td { padding: 0.45rem 0.5rem; border: 1px solid #1B253A; color: #E5E7EB; }
+    .md-content code { font-family: 'JetBrains Mono', monospace; background: #1B253A; padding: 0.1rem 0.35rem; border-radius: 0.25rem; font-size: 0.78rem; color: #06B6D4; }
+    @supports (-webkit-touch-callout: none) {
+      @media (max-width: 820px) {
+        input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+      }
+      button, a, [onclick] { -webkit-tap-highlight-color: rgba(6, 182, 212, .18); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+
+  <!-- ===================================================================== -->
+  <!-- PERSISTENT TOP TELEMETRY BAR                                          -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#07090F]/95 backdrop-blur-md border-b border-[#1B253A]">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div id="brand-logo" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 via-cyan-500 to-violet-500 flex items-center justify-center shadow-lg shadow-cyan-500/15 shrink-0">
+          <svg class="vg-only w-7 h-7" viewBox="0 0 40 40" aria-hidden="true">
+            <g transform="translate(20 20)">
+              <g fill="#F4C842" stroke="#C98A1C" stroke-width="0.8">
+                <ellipse rx="3.1" ry="8" transform="rotate(0) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(26) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(52) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(78) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(104) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(130) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(156) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(182) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(208) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(234) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(260) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(286) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(312) translate(0 -9.5)"/><ellipse rx="3.1" ry="8" transform="rotate(338) translate(0 -9.5)"/>
+              </g>
+              <g fill="#F8DD76" opacity="0.8"><ellipse rx="1.4" ry="5" transform="rotate(13) translate(0 -9)"/><ellipse rx="1.4" ry="5" transform="rotate(65) translate(0 -9)"/><ellipse rx="1.4" ry="5" transform="rotate(117) translate(0 -9)"/><ellipse rx="1.4" ry="5" transform="rotate(169) translate(0 -9)"/><ellipse rx="1.4" ry="5" transform="rotate(221) translate(0 -9)"/><ellipse rx="1.4" ry="5" transform="rotate(273) translate(0 -9)"/><ellipse rx="1.4" ry="5" transform="rotate(325) translate(0 -9)"/></g>
+              <circle r="7" fill="#6B4423" stroke="#3E2614" stroke-width="0.8"/>
+              <circle r="4.6" fill="#4A2E17"/>
+              <g fill="#8A5A2B"><circle cx="-2" cy="-2.4" r="0.9"/><circle cx="2.2" cy="-1.6" r="0.9"/><circle cx="0.3" cy="2.4" r="0.9"/><circle cx="-2.8" cy="1.4" r="0.8"/><circle cx="3" cy="2" r="0.7"/><circle cx="0" cy="-0.2" r="0.8"/></g>
+            </g>
+          </svg>
+          <span class="ct-only ct-monogram" aria-hidden="true">IQ</span>
+          <svg class="vg-hide ct-hide w-5 h-5 text-[#07090F]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
+              IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span>
+            </h1>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.1</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+            <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="slate-badge-text">LOADING SLATE…</span>
+            </span>
+            <span id="sync-badge" class="ct-chip inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0D1320] text-gray-400 border border-[#1B253A]">
+              <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span id="sync-text">Starting…</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="ct-scoreboard hidden xl:flex items-center gap-1 bg-[#0D1320] border border-[#1B253A] rounded-xl px-2.5 py-1.5 tabular-nums">
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">+EV A+/A++</div>
+            <div id="hdr-ev-count" class="text-xs font-mono font-bold text-emerald-400">0 Plays</div>
+          </div>
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Paper Bankroll</div>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-mono font-bold text-white">$</span>
+              <input id="bankroll-input" type="number" value="250" min="10" step="10" oninput="updateBankroll(this.value)" class="w-14 bg-transparent text-xs font-mono font-bold text-cyan-300 focus:outline-none border-b border-transparent focus:border-cyan-500" title="Paper bankroll used for Kelly sizing" />
+            </div>
+          </div>
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Paper P&amp;L / ROI</div>
+            <div id="hdr-pnl-roi" class="text-xs font-mono font-bold text-emerald-400">+$0.00 (0%)</div>
+          </div>
+          <div class="px-2.5 border-r border-[#1B253A]">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Leg Acc</div>
+            <div id="hdr-leg-acc" class="text-xs font-mono font-bold text-cyan-400">0%</div>
+          </div>
+          <div class="px-2.5 cursor-pointer" onclick="switchTab('history')" title="Graded legs with a saved model probability — the Report Card needs ~300 to judge the model">
+            <div class="text-[9px] uppercase tracking-wider text-gray-500">Model Legs</div>
+            <div id="hdr-model-n" class="text-xs font-mono font-bold text-violet-300">0/300</div>
+          </div>
+        </div>
+
+        <button id="gold-pill" onclick="openGoldMotorPanel()" title="Players whose recent box scores show extra effort. Click for thresholds and the full list." class="inline-flex flex-col items-start px-2.5 py-1 rounded-xl bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 border border-[#D4AF37]/40 transition leading-tight">
+          <span id="gold-pill-label" class="text-xs font-bold text-[#FFD700]">★ Gold Motor (0)</span>
+          <span id="gold-pill-sub" class="text-[9px] font-mono text-[#D4AF37]">waiting for game logs</span>
+        </button>
+        <button onclick="openCustomPropModal()" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition">
+          <span>+ Add Prop</span>
+        </button>
+        <button id="brain-chip" type="button" onclick="openBrainConsole()" title="The brain" aria-label="The brain" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-200 text-xs font-bold transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M3 12h18M12 3v18M5.7 5.7c3.1 3.2 3.1 9.4 0 12.6M18.3 5.7c-3.1 3.2-3.1 9.4 0 12.6"/></svg>
+          <span class="hidden sm:inline">Brain</span>
+          <span id="brain-chip-count" class="text-[10px] font-mono font-bold px-1.5 rounded bg-sky-500/25 text-sky-100">0</span>
+        </button>
+        <button onclick="switchTab('ai'); document.getElementById('injury-wire-box').scrollIntoView({behavior:'smooth'});" title="Today's injury changes (ESPN)" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+          <span class="hidden sm:inline">Injury Wire</span>
+          <span id="inj-header-count" class="hidden text-[10px] font-mono font-bold px-1.5 rounded bg-rose-500/30 text-rose-100">0</span>
+        </button>
+        <button id="theme-toggle" onclick="toggleTheme()" title="Switch to the Van Gogh theme" aria-label="Switch theme" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-violet-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" /></svg>
+        </button>
+        <button onclick="toggleMobileSlip()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#07090F] text-xs font-extrabold transition shadow-lg shadow-cyan-500/20">
+          <span>Slip</span>
+          <span id="mobile-slip-count" class="px-1.5 py-0.5 rounded bg-[#07090F] text-cyan-400 font-mono text-[11px]">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN 2-COLUMN RESPONSIVE WORKSPACE                                    -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 min-w-0">
+
+      <!-- 6-TAB NAVIGATION BAR -->
+      <nav class="panel-glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto">
+        <button onclick="switchTab('board')" id="tab-btn-board" class="tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>1. Today's Board</span></button>
+        <button onclick="switchTab('usage')" id="tab-btn-usage" class="tab-btn flex-1 min-w-[140px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>2. L7 Usage &amp; Adv</span></button>
+        <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>3. Defensive Matrix</span></button>
+        <button onclick="switchTab('parlays')" id="tab-btn-parlays" class="tab-btn flex-1 min-w-[135px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>4. Ladder &amp; Long Shots</span></button>
+        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn flex-1 min-w-[155px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>5. History &amp; Report Card</span>
+          <span id="nav-hist-count" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">0</span>
+        </button>
+        <button onclick="switchTab('ai')" id="tab-btn-ai" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>6. Data, News &amp; Settings</span></button>
+      </nav>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: TODAY'S SLATE + PROP EDGE BOARD                            -->
+      <!-- ================================================================= -->
+      <div id="tab-board" class="tab-panel space-y-4">
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                Slate <span id="slate-date-label" class="font-mono text-cyan-300 text-xs"></span>
+                <span id="slate-source-chip" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#07090F] border border-[#1B253A] text-gray-400">ESPN</span>
+              </h2>
+              <p class="text-xs text-gray-400 mt-0.5">Tip times, spreads, totals and records load live from ESPN. Open a game to see projections built from real game logs, then click a projection to price it with your book's line.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="shiftSlateDate(-1)" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300" title="Previous day">&larr;</button>
+              <button onclick="goToTodaySlate()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300">Today</button>
+              <button onclick="shiftSlateDate(1)" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-xs font-semibold text-gray-300" title="Next day">&rarr;</button>
+              <button onclick="refreshSlateAndData()" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-bold text-cyan-300">Refresh</button>
+            </div>
+          </div>
+          <div id="slate-strip" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2"></div>
+          <div id="model-data-status" class="text-[11px] font-mono text-gray-500"></div>
+          <div id="projection-sheet" class="hidden"></div>
+        </div>
+
+        <div id="candidates-panel" class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>Today's Candidates <span id="candidates-meta" class="text-[10px] font-mono text-gray-500"></span></h2>
+              <p class="text-xs text-gray-400 mt-0.5">Every morning the model scans each rotation player on the slate, auto-tracks the top 30 spots and puts the best 15 on the Prop Board.</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="buildCandidates({force:true})" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-cyan-300">Rescan</button>
+            </div>
+          </div>
+          <div id="candidates-body"></div>
+        </div>
+
+        <div class="panel-glass rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Prop Edge Board <span class="text-[10px] font-mono text-violet-300">model v2.12</span></h2>
+              <p class="text-xs text-gray-400 mt-0.5">Win probability from a count distribution fit to real game logs, EV at <em>your</em> book price, quarter-Kelly stake, last-10 hit rate and Cold-Night Insulation (0–100). Click a card for the model build, distribution and alt ladder.</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-[#07090F] p-1 rounded-xl border border-[#1B253A] max-w-full overflow-x-auto no-scrollbar">
+              <button onclick="setGradeFilter('ALL')" id="gbtn-ALL" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">All</button>
+              <button onclick="setGradeFilter('IRONCLAD')" id="gbtn-IRONCLAD" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">A++ / A+</button>
+              <button onclick="setGradeFilter('SPIKE')" id="gbtn-SPIKE" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Role Spikes</button>
+              <button onclick="setGradeFilter('TRAPS')" id="gbtn-TRAPS" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Red Flags</button>
+              <button onclick="setGradeFilter('UNPRICED')" id="gbtn-UNPRICED" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Model Only</button>
+              <button onclick="setGradeFilter('GOLD')" id="gbtn-GOLD" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">★ Gold Motor</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="filter-toggles-bar" class="flex flex-wrap gap-2"></div>
+            <button id="top30-toggle" onclick="toggleShowAll30()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-[#07090F] border-[#1B253A] text-gray-400">Show all 30</button>
+            <button id="past-toggle" onclick="togglePastProps()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-[#07090F] border-[#1B253A] text-gray-400">Show past &amp; sample props</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-[#1B253A]">
+            <div class="sm:col-span-5">
+              <input type="text" id="board-search" oninput="renderBoard()" placeholder="Search player, team, archetype, market..." class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div class="sm:col-span-4">
+              <select id="board-game-filter" onchange="renderBoard()" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                <option value="ALL">All games</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <select id="board-sort" onchange="renderBoard()" class="w-full bg-[#07090F] border border-[#1B253A] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                <option value="best">Sort: Best grade, then win %</option>
+                <option value="ev">Sort: Highest EV%</option>
+                <option value="hitProb">Sort: Highest Win Prob</option>
+                <option value="l10">Sort: Best L10 Hit Rate</option>
+                <option value="insulation">Sort: Highest Insulation</option>
+                <option value="usgDelta">Sort: Role / Usage Spike</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="board-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>

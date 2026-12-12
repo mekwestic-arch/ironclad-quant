@@ -1,0 +1,64 @@
+/* ===== Courtside: handwritten layer (the palette swap above is generated) =====
+   Arena navy with the house lights down; the floor is the only ornament (header strip + the brain's
+   half-court, painted on canvases); maple is the accent, rim orange the warning; Anton (embedded)
+   for what a broadcast would show — names, titles, grades, the scoreboard — and Fira Sans for the rest. */
+@font-face { font-family: 'Anton'; src: url(data:font/woff;base64,/*ANTON_WOFF*/) format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+.ct-only { display: none !important; }
+html[data-theme="courtside"] .ct-only { display: inline-flex !important; }
+html[data-theme="courtside"] .ct-hide { display: none !important; }
+
+html[data-theme="courtside"] body { background-color: #0C121E; color: #F2ECE2; font-family: 'Fira Sans', 'Inter', system-ui, sans-serif; font-synthesis: none; }
+html[data-theme="courtside"] .font-mono { font-family: 'Fira Sans', 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+html[data-theme="courtside"] .uppercase { text-transform: none; letter-spacing: 0; }
+html[data-theme="courtside"] .panel-glass { background-color: #121A29; border-color: rgba(231,184,100,0.13); }
+html[data-theme="courtside"] :focus-visible { outline-color: #E7B864; }
+html[data-theme="courtside"] ::-webkit-scrollbar-track { background: #0C121E; }
+html[data-theme="courtside"] ::-webkit-scrollbar-thumb { background: #2A3550; }
+html[data-theme="courtside"] .gl:hover { border-bottom-color: #E7B864; }
+html[data-theme="courtside"] .md-content h3 { color: #E7B864; }
+html[data-theme="courtside"] .md-content code { font-family: 'Fira Sans', sans-serif; background: #1A2438; color: #E7B864; }
+html[data-theme="courtside"] .gold-motor-name { text-shadow: none; }
+html[data-theme="courtside"] .gold-motor-star { text-shadow: none; }
+
+/* type: the broadcast face for names, titles, grades and the tabs */
+html[data-theme="courtside"] h1, html[data-theme="courtside"] h2, html[data-theme="courtside"] h3,
+html[data-theme="courtside"] .tab-btn, html[data-theme="courtside"] .grade-chip { font-family: 'Anton', 'Fira Sans', sans-serif; font-weight: 400; letter-spacing: 0.015em; }
+html[data-theme="courtside"] h3.text-sm { font-size: 1.0625rem; line-height: 1.3rem; }
+html[data-theme="courtside"] h3.text-xs { font-size: 0.95rem; line-height: 1.2rem; }
+html[data-theme="courtside"] h2.text-sm, html[data-theme="courtside"] h2.text-base { font-size: 1.15rem; line-height: 1.4rem; }
+html[data-theme="courtside"] .grade-chip { font-size: 15px; line-height: 1.15; padding: 2px 8px 1px; }
+html[data-theme="courtside"] .card-statline .font-mono { font-family: 'Anton', 'Fira Sans', sans-serif; font-weight: 400; font-size: 17px; line-height: 1.15; letter-spacing: 0.02em; }
+html[data-theme="courtside"] .card-statline .text-\[9px\] { font-size: 10.5px; }
+
+/* tabs: the active one gets a painted line, not a pill */
+html[data-theme="courtside"] .tab-btn { font-size: 0.95rem; letter-spacing: 0.025em; color: #9FA6B4; }
+html[data-theme="courtside"] .tab-btn:hover { color: #F2ECE2; background-color: rgba(231,184,100,0.06) !important; }
+html[data-theme="courtside"] .tab-btn.font-bold { color: #F7F1E8 !important; background-color: transparent !important; border-color: transparent !important; border-radius: 0.5rem 0.5rem 0 0; box-shadow: inset 0 -3px 0 #E7B864; }
+
+/* ---------- the header is the floor ---------- */
+html[data-theme="courtside"] header { background-color: #D9AA67 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-bottom: 0 !important; isolation: isolate; }
+html[data-theme="courtside"] #ct-floor { position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: filter 1.4s cubic-bezier(.22,.7,.2,1); }
+html[data-theme="courtside"] #ct-floor.ct-dim { filter: brightness(.28) saturate(.6); transition: none; }
+html[data-theme="courtside"] header h1 { color: #16284A !important; font-size: 1.5rem; line-height: 1.05; letter-spacing: 0.035em; mix-blend-mode: multiply; }
+html[data-theme="courtside"] .ct-tagline { font-family: 'Fira Sans', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; margin-left: 0.55rem; opacity: 0.8; vertical-align: 0.2em; }
+html[data-theme="courtside"] #brand-logo { background-image: none !important; background-color: #16284A !important; border-radius: 9999px; box-shadow: 0 0 0 2px #F7F1E8, 0 0 0 4px #16284A !important; }
+html[data-theme="courtside"] .ct-monogram { font-family: 'Anton', sans-serif; font-size: 15px; line-height: 1; letter-spacing: 0.04em; color: #E7B864; }
+html[data-theme="courtside"] .ct-chip { background-color: rgba(16,24,40,0.88) !important; border-color: transparent !important; color: #EFE8DC !important; }
+html[data-theme="courtside"] header button:not([onclick^="toggleMobileSlip"]) { background-color: rgba(16,24,40,0.92) !important; border-color: transparent !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 5px rgba(60,32,8,0.35); }
+html[data-theme="courtside"] header button:not([onclick^="toggleMobileSlip"]):hover { background-color: rgba(30,44,70,0.96) !important; }
+html[data-theme="courtside"] header button[onclick^="toggleMobileSlip"] { box-shadow: 0 2px 5px rgba(60,32,8,0.35); }
+html[data-theme="courtside"] .ct-scoreboard { background-color: #0F1724 !important; border-color: #0A0F18 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 8px rgba(60,32,8,0.4); }
+html[data-theme="courtside"] .ct-scoreboard [id^="hdr-"], html[data-theme="courtside"] .ct-scoreboard #bankroll-input,
+html[data-theme="courtside"] .ct-scoreboard .font-mono { font-family: 'Anton', 'Fira Sans', sans-serif; font-weight: 400; font-size: 15px; letter-spacing: 0.03em; }
+html[data-theme="courtside"] .ct-scoreboard .text-\[9px\] { font-size: 10px; color: #A9AFBC; }
+
+/* the paper-slip button: one solid paint color instead of a gradient */
+html[data-theme="courtside"] .bg-gradient-to-r.from-emerald-500 { background-image: none !important; background-color: #E7B864 !important; color: #16110A !important; box-shadow: none !important; }
+html[data-theme="courtside"] .bg-gradient-to-r.from-emerald-500:hover { background-color: #F0C77C !important; }
+
+/* the brain */
+html[data-theme="courtside"] #brain-console h2 { font-size: 1.9rem; line-height: 1.1; letter-spacing: 0.02em; }
+#brain-court { touch-action: manipulation; }
+.brain-row-flash { box-shadow: 0 0 0 2px #F26A2E; }
+html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
+@media (max-width: 639px) { html[data-theme="courtside"] .ct-tagline { display: none !important; } html[data-theme="courtside"] header h1 { font-size: 1.3rem; } }
