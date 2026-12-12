@@ -16,4 +16,4 @@ settle themselves when games go final, the weekly ladder, and its own brain that
 by default (Terminal and Van Gogh in Settings). Open it at `/nfl/`.
 
 Hosted with GitHub Pages (Settings → Pages → Deploy from branch → `main` / root).
-Restore points: `restore-v3.0` (main before v3.1) and `restore-v2.17`; sources on the `source-*` branches.
+Restore points: `restore-v3.1.0`, `restore-v3.0` (main before v3.1) and `restore-v2.17`; sources on the `source-*` branches.

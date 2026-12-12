@@ -613,7 +613,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.1</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.1.1</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -913,7 +913,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="max-w-3xl">
               <h2 class="text-sm font-bold text-white flex flex-wrap items-baseline gap-x-2"><span class="w-2 h-2 rounded-full bg-fuchsia-400 self-center"></span>Dancing in the Dark <span class="text-[11px] font-semibold text-fuchsia-200">long-shot odds</span></h2>
-              <p class="text-xs text-gray-400 mt-0.5">Big nights the model still gives a real chance: 35+ points, 6+ threes, 12+ assists. Each card puts the model's chance and its fair odds next to how often he gets there on his usual night, and says what's different tonight. If your book pays longer than the fair odds, the model calls it value: type the book's odds to see the EV, or add it to the board.</p>
+              <p class="text-xs text-gray-400 mt-0.5">Big nights the model still gives a real chance: 35+ points, 6+ threes, 12+ assists. Each card puts the chance and its fair odds next to how often he gets there on his usual night, and says what's different tonight. Chances are tail-checked against how real long shots have gone. If your book pays longer than the fair odds, the model calls it value: type the book's odds to see the EV, or add it to the board.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="dark-sort" onchange="setDarkSort(this.value)" aria-label="Sort long shots" class="bg-[#07090F] border border-[#1B253A] rounded-lg px-2 py-1 text-[11px] font-semibold text-fuchsia-200 focus:outline-none focus:border-fuchsia-400">
@@ -1560,7 +1560,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.1.0';
+    const APP_VERSION = '3.1.1';
     const MODEL_VERSION = 'v3.0';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -3381,7 +3381,12 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const dist = buildCountDist(pr.proj, pr.variance);
       const lp = lineOutcomeProbs(dist, line, side);
       const rawWin = learn?.active ? clamp(lineOutcomeProbs(buildCountDist(learn.rawProj, learn.rawVar), line, side).win, 0.02, 0.97) : null;
-      const win0 = clamp(lp.win, 0.02, 0.97);   // the model's chance before the brain (68_brain.js)
+      // A long shot added from Dancing in the Dark (81_dark.js) keeps that section's tail check, so the board agrees with
+      // the card. Only props carrying tailCheck (same market and milestone) are touched; every other prop is unchanged.
+      const tc = prop.tailCheck;
+      const tailChecked = tc && side === 'Over' && tc.market === prop.market && +tc.k - 0.5 === +line && isNum(+tc.pb)
+        ? darkTailCheck(lp.win, +tc.pb, prop.date || state.todayKey) : null;
+      const win0 = clamp(tailChecked !== null ? tailChecked : lp.win, 0.02, 0.97);   // the model's chance before the brain (68_brain.js)
       const push0 = Math.min(lp.push, 1 - win0);
 
       let hitL10 = null, hitSeason = null;
@@ -3494,7 +3499,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         impliedProb: mult ? 1 / mult : null, evPct, fairMult, qKellyStake, insul, flags, grade, gradeColor, gradeBasis, tsSignal,
         gradeUncapped, oldGrade, stackedBy, ingr: ingr.m, ingrRelaxed: ingr.r, recipeActive: recipe ? recipe.active : null, seasonRate, l10Rate, matchupLift, consistency,
         dataSource: pr.source, nGames: profile?.n || 0, hitL10, hitSeason, build: pr, pf, ftr, threePar, learn, rawWin,
-        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask };
+        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask,
+        tailNote: tailChecked !== null ? { model: clamp(lp.win, 0.02, 0.97), checked: win0, pb: +tc.pb } : null };
     }
 
     function passesFilters(ev) {
@@ -5556,6 +5562,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       }
       const brainRow = brainDeepDiveRow(ev);
       if (brainRow) rows.push(brainRow);
+      if (ev.tailNote) rows.push(['Tail check', `<span class="text-fuchsia-200">From Dancing in the Dark</span>: model read ${fmtPct(ev.tailNote.model, 1)}, his usual night ${fmtPct(ev.tailNote.pb, 1)} → checked ${fmtPct(ev.tailNote.checked, 1)} (how long shots have actually gone)`]);
       rows.push(['Projection', `<strong class="text-white">${ev.proj}</strong> · SD ${ev.stdDev} · ${ev.dist.type === 'nb' ? 'negative binomial' : ev.dist.type} count distribution`]);
       if (b.source === 'espn' && isNum(b.histMean)) rows.push(['History', `last ${b.nV} games: mean ${b.histMean.toFixed(1)}, SD ${b.histSd.toFixed(1)}`]);
       if (ev.gradeBasis === 'model' && isNum(ev.recipeActive) && ['A++', 'A+', 'A'].includes(ev.gradeUncapped)) {
@@ -7657,6 +7664,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         const ratingsMoved = tdApplyToday();
         if (ratingsMoved || brain.version !== brainV0) Promise.resolve(buildCandidates()).catch(e => console.warn('Candidate rescan after ratings/brain update failed:', e));
         if (typeof renderTeamDataPanel === 'function') renderTeamDataPanel();
+        try { runDark({ force: true }); } catch (e) { console.error('Long-shot error:', e); }   // today's chances use the tail check the replay just re-fitted
         renderPropHistory(); renderReportCard(); renderHistory(); renderLearningPanel(); renderLadderPanel(); renderDarkPanel();
         if (typeof renderGradeRecipePanel === 'function') renderGradeRecipePanel();
         if (added || ratingsMoved) renderAllDataViews();
@@ -8029,10 +8037,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       ['all legs hit', 'All legs hit', 'The model\'s chance every leg wins, including the link between legs from the same game.', { ci: true }],
       ['rung', 'Rung', 'One day of the ladder. Rung 3 means two straight wins so far.', { ci: true }],
       // ---- Dancing in the Dark (long-shot odds, Tab 4)
-      ['long shot|long shots|long-shot', 'Long shot', 'A big-night milestone the model gives roughly a 4–30% chance (fair odds about +230 to +2400). It misses most nights, so the price has to pay for that.', { ci: true }],
-      ['fair odds', 'Fair odds', 'The model\'s chance turned into American odds with no book margin. If your book pays longer (a bigger + number), the model calls it value.', { ci: true }],
+      ['long shot|long shots|long-shot', 'Long shot', 'A big-night milestone with roughly a 4–30% chance after the tail check (fair odds about +230 to +2400). It misses most nights, so the price has to pay for that.', { ci: true }],
+      ['tail check|tail-checked', 'Tail check', 'On real games the model\'s raw chances for big nights ran high and his usual night ran a little low, so the section blends the two (on the log-odds scale) and re-fits the blend every day from how past long shots went. The raw model read is shown when you open a card.', { ci: true }],
+      ['fair odds', 'Fair odds', 'The chance (after the tail check) turned into American odds with no book margin. If your book pays longer (a bigger + number), it\'s value by this read.', { ci: true }],
       ['his usual|his usual night', 'His usual night', 'How often he gets there on a normal night: his season games so far, before tonight\'s minutes, matchup and teammate news.', { ci: true }],
-      ['lift', 'Lift', 'Model chance ÷ his-usual chance. 2.0× means tonight\'s setup makes the big night twice as likely as his normal night.', { ci: true }],
+      ['lift', 'Lift', 'Chance ÷ his-usual chance. 2.0× means tonight\'s setup makes the big night twice as likely as his normal night.', { ci: true }],
       ['setup|setups|best setups', 'Setup', 'A long shot where tonight\'s read is at least 15% above his usual night: teammates out, more minutes, a fast or soft matchup, a hot stretch.', { ci: true }],
       ['worth it at', 'Worth it at', 'The price that leaves a 10% cushion over the fair odds, for model error. At that price the model sees about +10% EV.', { ci: true }],
       ['raw pace', 'Raw pace', 'The straight tick rate: his stat so far stretched over 48 minutes. 18 points in the first quarter reads as 72, which almost never happens.', { ci: true }],
@@ -9429,8 +9438,12 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     //  • Record: every play shown at tip is graded from the box score. Past days
     //    are replayed walk-forward (77_history.js), and every milestone the scan
     //    saw is scored, to check the model's long-shot chances against what happened.
+    //  • Tail check (v3.1.1): on real games the model's raw tail chances ran high
+    //    (it said 11.9% where 7.5% happened) while his usual night ran a little low,
+    //    so every chance shown here blends the two on the log-odds scale, with the
+    //    blend re-fitted each day from the days before it (see darkCheckParams).
     // =========================================================================
-    const DARK_VERSION = 1;
+    const DARK_VERSION = 2;   // 2 = chances are tail-checked (v3.1.1); days recorded as 1 are replayed once
     const DARK_KEY = 'ironclad.v2.dark';
     const DARK_MARKETS = ['PTS', '3PM', 'REB', 'AST', 'PRA'];
     const DARK_RUNGS = {
@@ -9448,7 +9461,13 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // game's minutes starts from the projection and is worth 24 game-minutes.
     const DARK_LIVE = { pollMs: 45000, idleMs: 5 * 60000, shareW: 24, kf: { PTS: 2.0, REB: 2.0, AST: 2.0, '3PM': 3.0, PRA: 2.0 } };
     const DARK_NAMES = { PTS: 'points', '3PM': 'threes', REB: 'rebounds', AST: 'assists', PRA: 'pts+reb+ast' };
-    const DARK_LOG_FIELDS = ['date', 'player', 'athleteId', 'team', 'opp', 'market', 'k', 'p', 'pb', 'proj', 'src', 'status', 'actualStat', 'lockedAt'];
+    const DARK_LOG_FIELDS = ['date', 'player', 'athleteId', 'team', 'opp', 'market', 'k', 'p', 'pb', 'proj', 'src', 'status', 'actualStat', 'lockedAt', 'pm'];
+    // Tail check: checked = σ( logit(his usual) + a + w·(logit(model) − logit(his usual)) ).
+    // w = how much of tonight's read to trust over his usual night, a = an overall level shift. Both start where they fit
+    // the 2026-27 season's real games (w 0.4, a −0.08; fitted on Nov 1–20, tested on Nov 21–Dec 10) and are re-fitted
+    // every day from the days before it: one Newton step from that start on the stored per-day sums, with a prior worth
+    // roughly 2,000 milestones so a few days can't swing it.
+    const DARK_CHECK = { w0: 0.4, a0: -0.08, prior: 300, wMin: 0, wMax: 1, aMin: -0.6, aMax: 0.4 };
 
     const darkStore = { days: {}, log: [], rev: 0 };
     const darkState = { reads: [], plays: [], builtFrom: null, lastRun: 0, dateKey: '', market: 'ALL', sort: 'setup', all: false, view: [], open: new Set() };
@@ -9470,6 +9489,33 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (!(p > q) || !(q > 0) || !(p < 1)) return 0;
       return p * Math.log(p / q) + (1 - p) * Math.log((1 - p) / (1 - q));
     }
+    const darkLogit = (x) => { const c = clamp(x, 0.002, 0.998); return Math.log(c / (1 - c)); };
+    const darkSigmoid = (z) => 1 / (1 + Math.exp(-z));
+    function darkCheckWith(pm, pb, cp) { return darkSigmoid(darkLogit(pb) + cp.a + cp.w * (darkLogit(pm) - darkLogit(pb))); }
+    // One milestone's share of the day's fit sums at the start point: [n, grad a, grad w, H aa, H aw, H ww] of the log loss
+    function darkFitAdd(t, pm, pb, y) {
+      const x2 = darkLogit(pb), d = darkLogit(pm) - x2;
+      const p0 = darkSigmoid(x2 + DARK_CHECK.a0 + DARK_CHECK.w0 * d), r = p0 - y, h = p0 * (1 - p0);
+      t[0]++; t[1] += r; t[2] += r * d; t[3] += h; t[4] += h * d; t[5] += h * d * d;
+    }
+    // The tail check in force on day D: fitted from the days before D only (walk-forward).
+    const darkCheckMemo = new Map();
+    function darkCheckParams(D) {
+      const key = `${D}|${darkStore.rev}`;
+      const hit = darkCheckMemo.get(D);
+      if (hit && hit.key === key) return hit.cp;
+      const t = [0, 0, 0, 0, 0, 0];
+      Object.entries(darkStore.days).forEach(([d, x]) => { if (d < D && x && x.v === DARK_VERSION && Array.isArray(x.t)) x.t.forEach((v, i) => { t[i] += +v || 0; }); });
+      const P = DARK_CHECK.prior, haa = t[3] + P, haw = t[4], hww = t[5] + P, det = haa * hww - haw * haw;
+      let a = DARK_CHECK.a0, w = DARK_CHECK.w0;
+      if (t[0] > 0 && det > 0) { a -= (hww * t[1] - haw * t[2]) / det; w -= (haa * t[2] - haw * t[1]) / det; }
+      const cp = { a: clamp(a, DARK_CHECK.aMin, DARK_CHECK.aMax), w: clamp(w, DARK_CHECK.wMin, DARK_CHECK.wMax), n: t[0] };
+      if (darkCheckMemo.size > 400) darkCheckMemo.clear();
+      darkCheckMemo.set(D, { key, cp });
+      return cp;
+    }
+    // Used by the engine (60_engine.js) for long shots added to the board from this section.
+    function darkTailCheck(pm, pb, D) { return darkCheckWith(pm, pb, darkCheckParams(D)); }
     // Decimal payout -> American odds number (+455 / -203)
     function darkAmerican(dec) {
       if (!(dec > 1)) return null;
@@ -9601,8 +9647,9 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (!probe.dist || !probe.build || probe.build.source !== 'espn') return null;
       if (probe.build.minutes < (live ? DARK_CFG.liveMinMinutes : DARK_CFG.minMinutes)) return null;
       if (!live && probe.flags.some(f => f.code === 'OUT' || f.code === 'INJ' || f.code === 'ROSTER')) return null;
+      const cp = darkCheckParams(dateKey);
       const read = { athleteId: String(base.athleteId), player: base.player, team: base.team, opp: base.opp, gameId: base.gameId, eventId: base.eventId, tipISO: base.tipISO,
-        date: dateKey, minutes: probe.build.minutes, spread: probe.spread, dataThrough: profile.lastDateKey, profile, markets: {} };
+        date: dateKey, minutes: probe.build.minutes, spread: probe.spread, dataThrough: profile.lastDateKey, profile, check: cp, markets: {} };
       DARK_MARKETS.forEach(market => {
         const ev = market === 'PTS' ? probe : evOf(market);
         if (!ev.dist || !ev.build || ev.build.source !== 'espn') return;
@@ -9610,7 +9657,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (!usual) return;
         read.markets[market] = {
           proj: ev.proj, var: ev.dist.variance, minutes: ev.build.minutes, usualMu: usual.mu, tags: darkTags(ev, profile, market),
-          rungs: DARK_RUNGS[market].map(k => ({ k, p: darkTail(ev.dist, k), pb: darkTail(usual.dist, k) }))
+          // p = the tail-checked chance (what the section shows and ranks), pm = the model's raw read, pb = his usual night
+          rungs: DARK_RUNGS[market].map(k => { const pm = darkTail(ev.dist, k), pb = darkTail(usual.dist, k); return { k, p: darkCheckWith(pm, pb, cp), pm, pb }; })
         };
       });
       return Object.keys(read.markets).length ? read : null;
@@ -9654,7 +9702,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (r.p < DARK_CFG.minP || r.p > DARK_CFG.maxP) return;
         const score = darkKL(r.p, Math.max(r.pb, r.p / DARK_CFG.liftCap));
         const lift = r.pb > 1e-6 ? r.p / r.pb : DARK_CFG.liftCap * 10;
-        if (!best || score > best.score + 1e-12 || (Math.abs(score - best.score) <= 1e-12 && r.p > best.p)) best = { k: r.k, p: r.p, pb: r.pb, lift, score };
+        if (!best || score > best.score + 1e-12 || (Math.abs(score - best.score) <= 1e-12 && r.p > best.p)) best = { k: r.k, p: r.p, pm: r.pm, pb: r.pb, lift, score };
       });
       return best;
     }
@@ -9685,7 +9733,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     function darkRecord(play, src) {
       const r = play.read;
       return { id: play.id, date: r.date, player: r.player, athleteId: String(r.athleteId), team: r.team, opp: r.opp, gameId: r.gameId, eventId: r.eventId, tipISO: r.tipISO,
-        market: play.market, k: play.k, line: play.k - 0.5, side: 'Over', sport: 'NBA', p: +play.p.toFixed(4), pb: +play.pb.toFixed(4), proj: +r.markets[play.market].proj.toFixed(1),
+        market: play.market, k: play.k, line: play.k - 0.5, side: 'Over', sport: 'NBA', p: +play.p.toFixed(4), pm: isNum(play.pm) ? +play.pm.toFixed(4) : null, pb: +play.pb.toFixed(4), proj: +r.markets[play.market].proj.toFixed(1),
         score: +play.score.toFixed(5), src, locked: src === 'rebuilt', lockedAt: src === 'rebuilt' ? (r.tipISO || null) : null, status: 'Pending', actualStat: '', autoSettled: '' };
     }
     function darkGrade(rec, row) {
@@ -9697,12 +9745,13 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     }
 
     // ---------------------------------------------------------------- calibration (every milestone the scan saw)
-    // b[i] = [milestones, sum model chance, sum his-usual chance, hits] per chance band; m[market] = [n, sum chance, hits];
-    // ll = [n, model log loss, his-usual log loss] on milestones where either read called it a long shot.
+    // b[i] = [milestones, sum checked chance, sum his-usual chance, hits] per band of the checked chance; m[market] = [n, sum chance, hits];
+    // ll = [n, checked, his-usual, raw-model log loss] and t = the tail check's fit sums, both on milestones where the raw
+    // model or his usual night called it a long shot (a set that doesn't depend on the tail check itself).
     function darkCalibEmpty() {
-      return { v: DARK_VERSION, n: 0, b: DARK_BANDS.slice(1).map(() => [0, 0, 0, 0]), m: Object.fromEntries(DARK_MARKETS.map(x => [x, [0, 0, 0]])), ll: [0, 0, 0] };
+      return { v: DARK_VERSION, n: 0, b: DARK_BANDS.slice(1).map(() => [0, 0, 0, 0]), m: Object.fromEntries(DARK_MARKETS.map(x => [x, [0, 0, 0]])), ll: [0, 0, 0, 0], t: [0, 0, 0, 0, 0, 0] };
     }
-    function darkCalibAdd(acc, market, p, pb, y) {
+    function darkCalibAdd(acc, market, p, pb, y, pm = p) {
       const zone = (x) => x >= DARK_CFG.minP && x <= DARK_CFG.maxP;
       if (zone(p)) {
         const i = darkBand(p);
@@ -9711,25 +9760,27 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (mm) { mm[0]++; mm[1] += p; mm[2] += y; }
         acc.n++;
       }
-      if (zone(p) || zone(pb)) {
+      if (zone(pm) || zone(pb)) {
         const ll = (q) => { const c = clamp(q, 0.002, 0.998); return -(y ? Math.log(c) : Math.log(1 - c)); };
-        acc.ll[0]++; acc.ll[1] += ll(p); acc.ll[2] += ll(pb);
+        acc.ll[0]++; acc.ll[1] += ll(p); acc.ll[2] += ll(pb); acc.ll[3] += ll(pm);
+        darkFitAdd(acc.t, pm, pb, y);
       }
     }
     function darkCalibRound(acc) {
-      const r = (x) => Math.round(x * 1000) / 1000;
-      return { v: acc.v, n: acc.n, b: acc.b.map(x => x.map(r)), m: Object.fromEntries(Object.entries(acc.m).map(([k, x]) => [k, x.map(r)])), ll: acc.ll.map(r) };
+      const r = (x) => Math.round(x * 1000) / 1000, r4 = (x) => Math.round(x * 10000) / 10000;
+      return { v: acc.v, n: acc.n, b: acc.b.map(x => x.map(r)), m: Object.fromEntries(Object.entries(acc.m).map(([k, x]) => [k, x.map(r)])), ll: acc.ll.map(r), t: acc.t.map(r4) };
     }
     function darkCalibSum(fromKey = '') {
       const tot = darkCalibEmpty();
       let days = 0;
       Object.entries(darkStore.days).forEach(([D, d]) => {
-        if (!d || !d.b || (fromKey && D < fromKey)) return;
+        if (!d || !d.b || d.v !== DARK_VERSION || (fromKey && D < fromKey)) return;
         days++;
         tot.n += d.n || 0;
         d.b.forEach((x, i) => { if (tot.b[i]) x.forEach((v, j) => { tot.b[i][j] += v; }); });
         Object.entries(d.m || {}).forEach(([k, x]) => { if (tot.m[k]) x.forEach((v, j) => { tot.m[k][j] += v; }); });
-        (d.ll || []).forEach((v, j) => { tot.ll[j] += v; });
+        (d.ll || []).forEach((v, j) => { if (j < tot.ll.length) tot.ll[j] += v; });
+        (d.t || []).forEach((v, j) => { if (j < tot.t.length) tot.t[j] += v; });
       });
       return { ...tot, days };
     }
@@ -9753,7 +9804,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             reads.push(read);
             Object.entries(read.markets).forEach(([market, m]) => {
               const v = computeMarketStat(e.row.stats, market);
-              if (isNum(v)) m.rungs.forEach(r => darkCalibAdd(acc, market, r.p, r.pb, v >= r.k ? 1 : 0));
+              if (isNum(v)) m.rungs.forEach(r => darkCalibAdd(acc, market, r.p, r.pb, v >= r.k ? 1 : 0, r.pm));
             });
           }
         }
@@ -9909,7 +9960,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       need.forEach(({ row, g }) => {
         const opp = g.away === row.team ? g.home : g.away;
         const read = darkPlayerRead({ athleteId: row.athleteId, player: row.fullName, team: row.team, opp, gameId: g.id, eventId: g.eventId, tipISO: g.tipISO, status: 'Active', pos: row.pos }, today, { live: true });
-        darkLive.pre.set(String(row.athleteId), read || null);
+        // remember "no read" only when his log is in (too few games or minutes); a failed download gets another try next update
+        if (read || gameLogState.byAthlete.get(String(row.athleteId))?.status === 'ok') darkLive.pre.set(String(row.athleteId), read || null);
       });
     }
     async function darkLivePoll() {
@@ -9966,12 +10018,10 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             const post = g.state === 'post';
             const adj = post ? 0 : darkLiveAdj(m.minutes, margin, clock.R, +row.stats.pf || 0, clock.G);
             const L = darkLiveProject({ mean: m.proj, var: m.var, minutes: m.minutes }, s, row.min, clock.G, post ? 0 : clock.R, market, adj);
-            const preDist = buildCountDist(m.proj, m.var);
             entry.markets[market] = { s, L };
-            // the biggest milestone that was a long shot before tip and is now live (25%+), or already cleared
+            // the biggest milestone that was a long shot before tip (tail-checked chance) and is now live (25%+), or already cleared
             let head = null, done = null;
-            DARK_RUNGS[market].forEach(k => {
-              const pPre = darkTail(preDist, k);
+            m.rungs.forEach(({ k, p: pPre }) => {
               if (pPre > 0.35) return;
               if (s >= k) { done = { k, pPre }; return; }
               const pNow = darkLiveChance(L, s, k);
@@ -10019,6 +10069,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         gameId: r.gameId, eventId: r.eventId, tipISO: r.tipISO, date: r.date, side: 'Over', market: pl.market, line: pl.k - 0.5, mult: +dec.toFixed(3),
         baseAvg: null, newsAdj: 0, pfOverride: null, spread: teamSpreadFromGame(findSlateGameById(r.gameId), r.team) ?? 0, archetype: '',
         status: 'Active', tankingVetBig: false, secondaryPlaymaker: false, l7: {},
+        tailCheck: { market: pl.market, k: pl.k, pb: pl.pb },   // the board applies the same tail check (60_engine.js)
         note: `From Dancing in the Dark: ${pl.k}+ ${pl.market} @ ${fmtAmerican(dec)}`, createdAt: new Date().toISOString()
       };
       state.customProps.unshift(np);
@@ -10069,7 +10120,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             </div>
           </div>
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[11px]">
-            <span class="text-gray-400">Model <span class="font-mono font-bold text-white">${fmtPct(pl.p, pl.p < 0.1 ? 1 : 0)}</span></span>
+            <span class="text-gray-400">Chance <span class="font-mono font-bold text-white">${fmtPct(pl.p, pl.p < 0.1 ? 1 : 0)}</span></span>
             <span class="text-gray-400">His usual <span class="font-mono font-bold text-gray-300">${fmtPct(pl.pb, pl.pb < 0.1 ? 1 : 0)}</span></span>
             <span class="text-gray-400">Lift <span class="font-mono font-bold ${pl.lift >= DARK_CFG.minLift ? 'text-fuchsia-200' : 'text-gray-400'}">${lift}</span></span>
           </div>
@@ -10077,6 +10128,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         </summary>
         <div class="px-3 pb-3 space-y-2 border-t border-[#1B253A]/60 pt-2">
           <div class="text-[10px] text-gray-400">Projection ${m.proj.toFixed(1)} (his usual ${m.usualMu.toFixed(1)})${hist ? ` · ${hist}` : ''}</div>
+          ${isNum(pl.pm) ? `<div class="text-[10px] text-gray-500">Raw model read ${fmtPct(pl.pm, 1)}; the tail check (${Math.round((r.check?.w ?? DARK_CHECK.w0) * 100)}% tonight's read, the rest his usual night) makes it ${fmtPct(pl.p, 1)}.</div>` : ''}
           <div class="text-[10px] font-mono text-gray-500" data-no-gloss>${ladder}</div>
           <div class="flex flex-wrap items-center gap-2">
             <input id="dk-odds-${i}" type="text" inputmode="decimal" placeholder="Book odds" aria-label="Your book's odds" oninput="darkOddsPreview(${i})" class="w-24 bg-[#0D1320] border border-[#1B253A] rounded-lg px-2 py-1 text-[11px] font-mono text-white focus:outline-none focus:border-fuchsia-400">
@@ -10128,24 +10180,28 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const said = settled.reduce((a, r) => a + (+r.p || 0), 0);
       const cal = darkCalibSum();
       const bands = cal.b.map((x, i) => ({ lo: DARK_BANDS[i], hi: Math.min(0.30, DARK_BANDS[i + 1]), n: x[0], said: x[0] ? x[1] / x[0] : null, usual: x[0] ? x[2] / x[0] : null, hit: x[0] ? x[3] / x[0] : null }));
-      const llM = cal.ll[0] ? cal.ll[1] / cal.ll[0] : null, llB = cal.ll[0] ? cal.ll[2] / cal.ll[0] : null;
+      const llM = cal.ll[0] ? cal.ll[1] / cal.ll[0] : null, llB = cal.ll[0] ? cal.ll[2] / cal.ll[0] : null, llR = cal.ll[0] && cal.ll[3] ? cal.ll[3] / cal.ll[0] : null;
       const better = isNum(llM) && isNum(llB) && llB > 0 ? (llB - llM) / llB : null;
+      const cpNow = darkCheckParams(state.todayKey);
       const recentHits = [...hits].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.p - b.p)).slice(0, 8);
       const top = settled.length
-        ? `<span class="font-bold text-white">${hits.length} of ${settled.length}</span> top plays hit (${fmtPct(hits.length / settled.length, 1)}) · model said ${said.toFixed(1)} (${fmtPct(said / settled.length, 1)})`
+        ? `<span class="font-bold text-white">${hits.length} of ${settled.length}</span> top plays hit (${fmtPct(hits.length / settled.length, 1)}) · the chances shown said ${said.toFixed(1)} (${fmtPct(said / settled.length, 1)})`
         : 'No graded plays yet: the record fills in as days finish (past days are replayed in the background).';
+      const raw = isNum(llR) ? ` The raw model alone: ${llR.toFixed(3)}.` : '';
       const verdict = better === null ? '' : (better >= 0.002
-        ? `On ${cal.ll[0].toLocaleString()} big-night milestones, the model's chances beat "his usual" by ${fmtPct(better, 1)} (log loss ${llM.toFixed(3)} vs ${llB.toFixed(3)}).`
-        : better <= -0.002 ? `On ${cal.ll[0].toLocaleString()} big-night milestones, "his usual" beat the model by ${fmtPct(-better, 1)} (log loss ${llB.toFixed(3)} vs ${llM.toFixed(3)}): treat the lifts with care.`
-          : `On ${cal.ll[0].toLocaleString()} big-night milestones, the model and "his usual" called them about equally well.`);
+        ? `On ${cal.ll[0].toLocaleString()} big-night milestones, the tail-checked chances beat "his usual" by ${fmtPct(better, 1)} (log loss ${llM.toFixed(3)} vs ${llB.toFixed(3)}).${raw}`
+        : better <= -0.002 ? `On ${cal.ll[0].toLocaleString()} big-night milestones, "his usual" beat the tail-checked chances by ${fmtPct(-better, 1)} (log loss ${llB.toFixed(3)} vs ${llM.toFixed(3)}): treat the lifts with care.${raw}`
+          : `On ${cal.ll[0].toLocaleString()} big-night milestones, the tail-checked chances and "his usual" called them about equally well (log loss ${llM.toFixed(3)} vs ${llB.toFixed(3)}).${raw}`);
+      const checkLine = `Tail check today: ${Math.round(cpNow.w * 100)}% tonight's read, ${100 - Math.round(cpNow.w * 100)}% his usual night, level ${cpNow.a >= 0 ? '+' : '−'}${Math.abs(cpNow.a).toFixed(2)}${cpNow.n ? `, fitted on ${Math.round(cpNow.n).toLocaleString()} past milestones` : ' (starting values)'}.`;
       const byM = DARK_MARKETS.map(k => { const x = cal.m[k]; return x[0] ? `${k} ${fmtPct(x[2] / x[0], 1)} vs ${fmtPct(x[1] / x[0], 1)} said` : ''; }).filter(Boolean).join(' · ');
       return `<div class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 space-y-2.5">
         <div class="text-xs text-gray-300">${top}</div>
-        ${cal.n ? `<div class="overflow-x-auto"><table class="w-full text-[11px] tabular-nums"><thead><tr class="text-[9px] font-mono uppercase text-gray-500"><th class="text-left py-1">Model chance</th><th class="text-right">Milestones</th><th class="text-right">Model said</th><th class="text-right hidden sm:table-cell">His usual said</th><th class="text-right">Happened</th></tr></thead><tbody>
+        ${cal.n ? `<div class="overflow-x-auto"><table class="w-full text-[11px] tabular-nums"><thead><tr class="text-[9px] font-mono uppercase text-gray-500"><th class="text-left py-1">Chance shown</th><th class="text-right">Milestones</th><th class="text-right">Said</th><th class="text-right hidden sm:table-cell">His usual said</th><th class="text-right">Happened</th></tr></thead><tbody>
           ${bands.map(b => `<tr class="border-t border-[#1B253A]/60"><td class="py-1 font-mono text-gray-300">${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%</td><td class="text-right font-mono text-gray-400">${b.n.toLocaleString()}</td><td class="text-right font-mono text-white">${fmtPct(b.said, 1)}</td><td class="text-right font-mono text-gray-400 hidden sm:table-cell">${fmtPct(b.usual, 1)}</td><td class="text-right font-mono ${isNum(b.hit) && isNum(b.said) ? (Math.abs(b.hit - b.said) <= Math.max(0.015, 0.15 * b.said) ? 'text-emerald-400' : 'text-amber-300') : 'text-gray-500'}">${fmtPct(b.hit, 1)}</td></tr>`).join('')}
         </tbody></table></div>` : ''}
         ${cal.n ? `<div class="text-[10px] text-gray-400">${verdict}${byM ? ` By stat (happened vs said): ${byM}.` : ''} Every milestone the scan saw over ${cal.days} day${cal.days === 1 ? '' : 's'} counts here, not only the top plays.</div>` : ''}
-        ${recentHits.length ? `<div class="space-y-1"><div class="text-[10px] font-bold text-gray-300">Recent hits</div>${recentHits.map(r => `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] border-t border-[#1B253A]/60 pt-1"><span><span class="text-gray-500 font-mono">${escapeHtml(formatDateKey(r.date, { month: 'short', day: 'numeric' }))}</span> <span class="text-white font-semibold">${escapeHtml(r.player)}</span> <span class="text-fuchsia-200">${r.k}+ ${escapeHtml(r.market)}</span></span><span class="font-mono text-gray-400">model ${fmtPct(r.p, 0)} (${darkFair(r.p)}) · <span class="text-emerald-300 font-bold">${escapeHtml(String(r.actualStat))}</span>${r.src === 'rebuilt' ? ' <span class="text-gray-600">rebuilt</span>' : ''}</span></div>`).join('')}</div>` : ''}
+        <div class="text-[10px] text-gray-400">${checkLine}</div>
+        ${recentHits.length ? `<div class="space-y-1"><div class="text-[10px] font-bold text-gray-300">Recent hits</div>${recentHits.map(r => `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] border-t border-[#1B253A]/60 pt-1"><span><span class="text-gray-500 font-mono">${escapeHtml(formatDateKey(r.date, { month: 'short', day: 'numeric' }))}</span> <span class="text-white font-semibold">${escapeHtml(r.player)}</span> <span class="text-fuchsia-200">${r.k}+ ${escapeHtml(r.market)}</span></span><span class="font-mono text-gray-400">said ${fmtPct(r.p, 0)} (${darkFair(r.p)}) · <span class="text-emerald-300 font-bold">${escapeHtml(String(r.actualStat))}</span>${r.src === 'rebuilt' ? ' <span class="text-gray-600">rebuilt</span>' : ''}</span></div>`).join('')}</div>` : ''}
       </div>`;
     }
     function renderDarkPanel() {
@@ -10185,9 +10241,14 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           : `<div class="text-xs text-gray-500">${darkState.sort === 'setup' ? 'No setups in the long-shot zone for this filter tonight: nobody\'s ceiling is clearly above his usual night. Try "Most likely" to see the biggest ceilings anyway.' : 'Nothing in the long-shot zone for this filter.'}</div>`;
       } else {
         const todays = [...recs.values()];
-        const why = state.slate.dateKey !== today ? 'Long shots are built for today\'s slate.' : !candState.builtAt ? 'Waiting for today\'s player scan…' : (getSlateGames().some(g => g.state === 'pre') ? 'Reading every player\'s ceiling…' : 'Tonight\'s games have all started: long shots are built before tip.');
+        const sg = state.slate.dateKey === today ? getSlateGames() : [];
+        const why = state.slate.dateKey !== today ? 'Long shots are built for today\'s slate.'
+          : state.slate.loading ? 'Loading today\'s slate…'
+          : !sg.length ? 'No NBA games today. The record below keeps every past day.'
+          : !sg.some(g => g.state === 'pre') ? 'Tonight\'s games have all started: long shots are built before tip. The record below updates as games go final.'
+          : !candState.builtAt ? 'Waiting for today\'s player scan…' : 'Reading every player\'s ceiling…';
         html = todays.length
-          ? todays.sort((a, b) => (b.score || 0) - (a.score || 0)).map(r => `<div class="bg-[#07090F] border border-fuchsia-500/30 rounded-2xl p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-white">${escapeHtml(r.player)}</div><div class="text-[10px] font-mono text-gray-500">${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</div><div class="mt-1 text-sm font-extrabold text-fuchsia-200">${r.k}+ ${escapeHtml(DARK_NAMES[r.market] || r.market)}</div></div><div class="text-right"><div class="text-2xl leading-none font-mono font-extrabold text-white">${darkFair(r.p)}</div><div class="text-[10px] text-gray-500 mt-1">fair · model ${fmtPct(r.p, 0)}</div></div></div><div>${darkStatusChip(r, isNum(r.liveStat) ? `${r.liveStat} now` : '')}</div></div>`).join('')
+          ? todays.sort((a, b) => (b.score || 0) - (a.score || 0)).map(r => `<div class="bg-[#07090F] border border-fuchsia-500/30 rounded-2xl p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-white">${escapeHtml(r.player)}</div><div class="text-[10px] font-mono text-gray-500">${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</div><div class="mt-1 text-sm font-extrabold text-fuchsia-200">${r.k}+ ${escapeHtml(DARK_NAMES[r.market] || r.market)}</div></div><div class="text-right"><div class="text-2xl leading-none font-mono font-extrabold text-white">${darkFair(r.p)}</div><div class="text-[10px] text-gray-500 mt-1">fair · chance ${fmtPct(r.p, 0)}</div></div></div><div>${darkStatusChip(r, isNum(r.liveStat) ? `${r.liveStat} now` : '')}</div></div>`).join('')
           : `<div class="text-xs text-gray-500">${why}</div>`;
       }
       if (!cardsSame) {
@@ -10213,7 +10274,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             <div class="text-xs font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-pulse"></span>Catching fire</div>
             <div class="flex items-center gap-2 text-[10px] font-mono text-gray-500">${escapeHtml(darkLive.error || upd)}<button onclick="darkRefreshLive()" class="px-2 py-0.5 rounded-md bg-[#1B253A] text-fuchsia-200 hover:bg-fuchsia-500 hover:text-[#07090F] font-bold transition">Refresh</button></div>
           </div>
-          <p class="text-[10px] text-gray-400">"Raw pace" is the straight tick rate: points so far stretched over 48 minutes, the way 18 in a first quarter reads as 72. The honest projection starts from what the model expected before tip, moves toward what he's doing tonight as his minutes pile up, and trims for the clock, the score and fouls.</p>
+          <p class="text-[10px] text-gray-400">"Raw pace" is the straight tick rate: points so far stretched over 48 minutes, the way 18 in a first quarter reads as 72. The honest projection starts from what the model expected before tip, moves toward what he's doing tonight as his minutes pile up, and trims for the clock, the score and fouls. Before-tip chances are tail-checked; live chances come straight from the honest projection.</p>
           ${darkLive.view.length ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${darkLive.view.map(darkFireHtml).join('')}</div>` : '<div class="text-[11px] text-gray-500">Nobody is running hot enough yet to turn a long shot live.</div>'}` : '';
       }
       const recEl = document.getElementById('dark-record');
@@ -11480,7 +11541,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     });
 
     // Debug handle for the browser console (and automated tests).
-    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION };
+    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK };
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeDeepDive(); closeCustomPropModal(); closeGoldMotorPanel(); }
