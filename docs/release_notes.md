@@ -1,6 +1,6 @@
 # IRONCLAD QUANT — release notes (updated Dec 11, 2026 · v3.1)
 
-**File:** `claude/ironclad_quant_terminal_v2.html` (single file, ~840 KB). **Restore points:** v3.0 on GitHub branches `restore-v3.0` (site) and `source-v3.0` (source); v2.17 (safeword "blue") on `restore-v2.17` (site) and `source-v2.17` (source); v1 = `ironclad_quant_nba_edge_usage_terminal (4).html` (unchanged).
+**Live site:** https://mekwestic-arch.github.io/ironclad-quant/ (GitHub `main`; a single ~930 KB file). The Project copy `claude/ironclad_quant_terminal_v2.html` can lag behind the live site. **Restore points:** v3.0 on GitHub branches `restore-v3.0` (site) and `source-v3.0` (source); v2.17 (safeword "blue") on `restore-v2.17` (site) and `source-v2.17` (source); v1 = `ironclad_quant_nba_edge_usage_terminal (4).html` (unchanged).
 **Deploy:** drag the file onto Netlify Drop, or upload to GitHub Pages as `index.html`. It also runs by double-clicking it locally. (The claude.ai preview pane blocks outside requests, so live ESPN data only loads once hosted or opened in a normal browser tab.)
 
 ## Why v2
