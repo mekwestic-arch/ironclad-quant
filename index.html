@@ -613,7 +613,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.1.3</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.2.0</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -1025,6 +1025,19 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           <div id="learn-recency"></div>
           <div id="learn-body" class="overflow-x-auto"></div>
           <p id="learn-effect" class="text-[11px] text-gray-400"></p>
+          <div id="calib-panel" class="border-t border-[#1B253A] pt-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="max-w-3xl">
+                <h4 class="text-xs font-bold text-white">Calibration (v3.2)</h4>
+                <p class="text-[11px] text-gray-400 mt-0.5">The last step: for every stat, how often a line the model gives a certain chance really hit on earlier days, and every chance on the curve moved to match (recent days count more; players with fewer than 10 games get their own, shared curve; a higher line is never more likely than a lower one).</p>
+              </div>
+              <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]">
+                <button id="calib-mode-auto" onclick="setCalibrationMode('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Calibration on</button>
+                <button id="calib-mode-off" onclick="setCalibrationMode('off')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Off</button>
+              </div>
+            </div>
+            <div id="calib-body" class="overflow-x-auto mt-2"></div>
+          </div>
         </div>
 
         <!-- PLAYER PROP HISTORY (every A / A+ / A++ pick, live + rebuilt days) -->
@@ -1532,7 +1545,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           <div class="rounded-xl border border-[#1B253A] bg-[#07090F] p-3 text-xs text-gray-300 space-y-1.5">
             <h3 class="text-sm font-bold text-white">How it keeps itself honest</h3>
             <p>Once a week it searches recent games for spots where props cleared more or less often than the model said. A pattern only becomes an idea if it is strong and common (about 1 in 100 odds of being luck).</p>
-            <p>Each idea then has to repeat on the next 400 props it hasn't seen. Most don't. The ones that do add a shrunken version of their edge (at most 5 points each, 8 in total) and keep getting re-checked; if they fade or flip, they're dropped.</p>
+            <p>Each idea then has to repeat on props it hasn't seen. The evidence keeps building: a first verdict at 400 new props, then another every 200 up to 2,000, with a stricter bar because it looks more than once. Most ideas don't make it. The ones that do add a shrunken version of their edge (at most 5 points each, 8 in total) and keep getting re-checked; if they fade or flip, they're dropped.</p>
           </div>
         </div>
       </div>
@@ -1560,8 +1573,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.1.3';
-    const MODEL_VERSION = 'v3.0';
+    const APP_VERSION = '3.2.0';
+    const MODEL_VERSION = 'v3.2';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
     const ESPN_COMMON_HOSTS = [
@@ -2047,7 +2060,17 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (l.gameKey) return l.gameKey;
       return `${[String(l.team || ''), String(l.opp || '')].sort().join('|')}|${l.date || ''}`;
     }
-    function legCorrelation(a, b) {
+    // The correlation the slip math uses: measured from shared games when both game logs are loaded (69_corr.js),
+    // otherwise the rule below.
+    function legCorrelation(a, b) { return legCorrelationInfo(a, b).rho; }
+    function legCorrelationInfo(a, b) {
+      const prior = legCorrelationRule(a, b);
+      if (!prior) return { rho: 0, n: 0, prior: 0, source: 'rule' };
+      const opp = a.team && b.team && a.team !== b.team && normalizeStr(a.player) !== normalizeStr(b.player);
+      const L = !opp && typeof learnedLegCorrelation === 'function' ? learnedLegCorrelation(a, b, prior) : null;
+      return L || { rho: prior, n: 0, prior, source: 'rule' };
+    }
+    function legCorrelationRule(a, b) {
       if (!a || !b) return 0;
       const ca = MARKET_DEFS[a.market]?.comps || [];
       const cb = MARKET_DEFS[b.market]?.comps || [];
@@ -2362,6 +2385,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             pos: entry?.athlete?.position?.abbreviation || '',
             team: teamAbbr, opp: (eventMeta.teams || []).find(t => t !== teamAbbr) || '',
             didNotPlay: dnp || (eventMeta.state === 'post' && minVal === 0 && pts === 0 && reb === 0 && ast === 0),
+            espnDnp: Boolean(entry?.didNotPlay), dnpReason: String(entry?.reason || ''),   // ESPN's own DNP flag and reason ("COACH'S DECISION", …)
             min: minVal, stats: { pts, reb, ast, stl, blk, pf, tpm },
             box: { fgm, fga, tpa, ftm, fta, oreb: numAt(iOreb), dreb: numAt(iDreb), tov: numAt(iTo) },   // for team totals (63_teamdata.js)
             lineSummary: `${pts}P / ${reb}R / ${ast}A`,
@@ -2478,6 +2502,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (saved.histMeta && typeof saved.histMeta.processed === 'object') {
         state.histMeta = { processed: { ...saved.histMeta.processed } };
         if (typeof saved.histMeta.seasonStart === 'string') state.histMeta.seasonStart = saved.histMeta.seasonStart;
+        if (saved.histMeta.lineups && typeof saved.histMeta.lineups === 'object') state.histMeta.lineups = { ...saved.histMeta.lineups };   // v3.2 pre-tip absences
       }
       if (saved.gradeAudit && saved.gradeAudit.v === 1 && saved.gradeAudit.days && typeof saved.gradeAudit.days === 'object') state.gradeAudit = { v: 1, rev: 1, days: { ...saved.gradeAudit.days } };
     }
@@ -3378,7 +3403,9 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           grade: '—', gradeColor: 'gray', tsSignal: '', dataSource: 'none', nGames: 0, hitL10: null, hitSeason: null, build: null, pf: null, ftr: null, threePar: null };
       }
 
-      const dist = buildCountDist(pr.proj, pr.variance);
+      // The model's curve, then the calibration learned from past days (67_calib.js) for ESPN-log projections.
+      const distModel = buildCountDist(pr.proj, pr.variance);
+      const dist = pr.source === 'espn' && !prop.noCalib ? calibrateDist(distModel, prop.market, profile?.n, asOf) : distModel;
       // The prop's own line keeps the core model; a long shot added from Dancing in the Dark keeps that section's tail check,
       // so the board agrees with the card. Any other line (a slip leg moved to an alt line) gets the alt-line tail check,
       // the same numbers the Alt-Line Ladder shows (propLineProbs, 81_dark.js).
@@ -3446,7 +3473,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const recipe = gradeBasis === 'model' ? gradeRecipeFor(asOf) : null;
 
       // ---- The brain: this prop's facts, and the ideas that were live before its date
-      const fGrade = redCount >= 2 || insul < 45 ? 'FLAG' : redCount === 1 || insul < 65 ? 'B' : modelGradeFrom(ingr, (recipe || gradeRecipeFor(asOf)).active);
+      const fGrade = redCount >= 2 || insul < 45 ? 'FLAG' : redCount === 1 || insul < 65 ? 'B' : chanceGrade(win0 / Math.max(1e-6, 1 - push0));
       const Lg = opp.lg || LEAGUE;
       const brainMask = brainFeatures({
         market: prop.market, home: game ? game.home === prop.team : null,
@@ -3469,8 +3496,10 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       else if (gradeBasis === 'ev' && evPct >= 6.0 && insul >= 78) { grade = 'A++'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'ev' && evPct >= 1.5 && insul >= 68) { grade = 'A+'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'model') {
-        grade = modelGradeFrom(ingr, recipe.active);
-        oldGrade = oldModelGrade({ insul, consistency, l10Rate, matchupLift });
+        // v3.2: the grade is the calibrated chance (after the brain), so a higher grade means a likelier hit.
+        // The old checklist recipe is kept alongside as `oldGrade` for the Report Card's comparison.
+        grade = chanceGrade(win / Math.max(1e-6, 1 - push));
+        oldGrade = modelGradeFrom(ingr, recipe.active);
         if (grade !== 'A') gradeColor = 'emerald';
       }
       // A big model-vs-history gap can't earn A++ (manual baselines are labeled, not capped).
@@ -3498,7 +3527,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         impliedProb: mult ? 1 / mult : null, evPct, fairMult, qKellyStake, insul, flags, grade, gradeColor, gradeBasis, tsSignal,
         gradeUncapped, oldGrade, stackedBy, ingr: ingr.m, ingrRelaxed: ingr.r, recipeActive: recipe ? recipe.active : null, seasonRate, l10Rate, matchupLift, consistency,
         dataSource: pr.source, nGames: profile?.n || 0, hitL10, hitSeason, build: pr, pf, ftr, threePar, learn, rawWin,
-        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing,
+        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing, distModel,
         tailNote: lp.kind === 'long shot' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0, pb: side === 'Under' ? 1 - +prop.tailCheck.pb : +prop.tailCheck.pb } : null,
         altNote: lp.kind === 'alt line' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0 } : null };
     }
@@ -4021,7 +4050,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // out of the recipe and come back only if the results prove they help.
     // One A++ per player per game, so one bad night can't count three times.
     // =========================================================================
-    const GRADE_VERSION = 2;           // stored on each tracked pick (absent = the old recipe)
+    const GRADE_VERSION = 3;           // stored on each tracked pick (absent = the old recipe; 2 = checklist; 3 = calibrated chance, v3.2)
     const GRADE_AUDIT_VERSION = 1;     // bump to re-collect the per-day evidence
     const GRADE_INGS = [
       { key: 'steady', bit: 1, label: 'Steady projection', strict: 'projection at least 3.6× its spread', relaxed: '3.0×', defaultOn: true },
@@ -4051,6 +4080,9 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (insul >= 68 && consistency >= 3.0 && isNum(l10Rate) && l10Rate >= 0.6) return 'A+';
       return 'A';
     }
+    // v3.2: model-line grades come straight from the calibrated chance of a hit (pushes left out).
+    const CHANCE_GRADE = { 'A++': 0.60, 'A+': 0.56 };
+    function chanceGrade(p) { return !isNum(p) ? 'A' : p >= CHANCE_GRADE['A++'] ? 'A++' : p >= CHANCE_GRADE['A+'] ? 'A+' : 'A'; }
     function modelGradeFrom(ingr, active) {
       if (!active) return 'A';
       if ((ingr.m & active) === active) return 'A++';
@@ -4429,7 +4461,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // Fits are variance-weighted (each player-game standardized by the model's own
     // SD) and ridge-shrunk toward "no change".
     // =========================================================================
-    const LEARN_VERSION = 2;
+    const LEARN_VERSION = 3;   // 3 = replayed with pre-tip absences (v3.2); older data is re-collected
     const LEARN_K = 300;          // pseudo-observations of "no change" for the spread scale
     // Prior SD of each weight around 1 ("no change"), in the standardized fit: base is held tight,
     // matchup weights may move about ±0.35 before the data has to argue harder.
@@ -4634,6 +4666,14 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       // mark past days as "learning not collected" so the history rebuild gathers it again.
       Object.values((state.histMeta && state.histMeta.processed) || {}).forEach(x => { if (x && x.lv === LEARN_VERSION) x.lv = 0; });
     }
+    // Weeks that end before this day are kept as weekly totals (see compactLearnDays).
+    function learnFoldCutoff() { return keyOfDayIndex(dayIndexOf(state.todayKey || localDateKey()) - LEARN_DAILY_KEEP); }
+    // Store one replayed day. In a week already folded into a weekly total the day is added to that total
+    // (writing it under its own date could overwrite the total when the date is the week's last day).
+    function learnStoreDay(D, learnedDay) {
+      const wk = weekEndKey(D), into = wk < learnFoldCutoff() ? state.learn.days[wk] : null;
+      if (into) addLearnDay(into, learnedDay); else state.learn.days[D] = learnedDay;
+    }
     let learnSaveTimer = null;
     function saveLearn() {
       clearTimeout(learnSaveTimer);
@@ -4662,6 +4702,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
 
     // ---------------------------------------------------------------- panel (Tab 5)
     function renderLearningPanel() {
+      try { renderCalibPanel(); } catch (e) { console.warn('Calibration panel:', e); }
       const el = document.getElementById('learn-body');
       if (!el) return;
       const on = learnEnabled();
@@ -4734,9 +4775,260 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (both.length >= 10) {
           const br = (k) => mean(both.map(r => ((r[k] / Math.max(1e-6, 1 - (+r.pushProb || 0))) - (r.status === 'Hit' ? 1 : 0)) ** 2));
           const bRaw = br('rawProb'), bL = br('modelProb');
-          eff.innerHTML = `On ${both.length} graded picks made with learning on: Brier <span class="font-mono text-white">${bRaw.toFixed(3)}</span> original → <span class="font-mono ${bL <= bRaw ? 'text-emerald-400' : 'text-rose-300'}">${bL.toFixed(3)}</span> learned (lower is better).`;
+          eff.innerHTML = `On ${both.length} graded picks made with learning on: Brier <span class="font-mono text-white">${bRaw.toFixed(3)}</span> original → <span class="font-mono ${bL <= bRaw ? 'text-emerald-400' : 'text-rose-300'}">${bL.toFixed(3)}</span> as shown (learning${state.settings.calibration !== 'off' ? ', calibration' : ''} and the brain; lower is better).`;
         } else eff.textContent = both.length ? `${both.length} graded pick${both.length === 1 ? '' : 's'} made with learning on so far — the original-vs-learned comparison appears at 10.` : '';
       }
+    }
+
+    // =========================================================================
+    // 12C. CALIBRATION (v3.2) — the model's whole probability curve, per stat
+    // =========================================================================
+    // On real games the model's chances were off in a steady pattern: Overs near its center and in the
+    // 60s–80s hit 2–3 points more often than it said, very low lines a bit less, and players with few
+    // games were too sure. This layer learns, for every stat, how often a line the model gives s% really
+    // hit, and moves every chance on the curve accordingly (one map per stat, one shared map for players
+    // with fewer than 10 games). It is fitted only on days before the prop's date, weighting recent days
+    // more (half-life 10 days), shrunk toward "no change", and kept monotone, so a higher line is never
+    // more likely than a lower one. Everything downstream (board, alt lines, ladders, long shots, picks,
+    // grades, the brain) reads the calibrated curve.
+    //
+    // Data: every replayed day, for every player who played (3+ games, 15+ minutes) and every stat, the
+    // model's raw curve (before this layer) is read at ~26 lines spread from 98% to 2% and scored against
+    // the box score. Stored per day as counts in 24 chance bands (own storage key, ~4 KB a day; days older
+    // than 45 days are folded into weekly totals).
+    const CALIB_VERSION = 1;
+    const CALIB_KEY = 'ironclad.v2.calib';
+    const CALIB_EDGES = [0, 0.02, 0.04, 0.07, 0.1, 0.14, 0.18, 0.22, 0.26, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.94, 0.97, 1.0001];
+    const CALIB_NB = CALIB_EDGES.length - 1;
+    const CALIB_TARGETS = [0.98, 0.95, 0.92, 0.88, 0.84, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.26, 0.22, 0.18, 0.15, 0.12, 0.09, 0.07, 0.05, 0.035, 0.02];
+    const CALIB_CFG = { k: 500, halfLife: 10, thinGames: 10, minGames: 3, minRows: 3000 };
+    const calibStore = { v: CALIB_VERSION, days: {}, rev: 1 };
+    const calibMemo = new Map();
+
+    function calibBand(s) { let b = 0; while (b < CALIB_NB - 1 && s >= CALIB_EDGES[b + 1]) b++; return b; }
+    function calibEmpty() { return new Array(3 * CALIB_NB).fill(0); }   // [n per band, hits per band, sum of chances per band]
+    // One player-stat: read the raw curve at lines spread across it and score each against the result y.
+    function calibAddObs(arr, dist, y) {
+      if (!dist || !(dist.kmax > 0) || !isNum(y)) return 0;
+      const used = new Set();
+      let added = 0;
+      CALIB_TARGETS.forEach(t => {
+        let best = null;
+        for (let k = 1; k <= dist.kmax; k++) {
+          const s = 1 - distCdf(dist, k - 1), d = Math.abs(s - t);
+          if (!best || d < best.d) best = { k, d, s };
+          if (s < t - 0.25) break;
+        }
+        if (!best || used.has(best.k) || best.d > 0.05) return;
+        used.add(best.k);
+        const b = calibBand(best.s);
+        arr[b] += 1; arr[CALIB_NB + b] += y >= best.k ? 1 : 0; arr[2 * CALIB_NB + b] += best.s;
+        added++;
+      });
+      return added;
+    }
+    // obs: [{ market, games, dist (raw curve), y }] for one day
+    function calibCollectDay(D, obs) {
+      const day = { m: {}, t: calibEmpty() };
+      let rows = 0;
+      obs.forEach(o => {
+        const arr = o.games < CALIB_CFG.thinGames ? day.t : (day.m[o.market] || (day.m[o.market] = calibEmpty()));
+        rows += calibAddObs(arr, o.dist, o.y);
+      });
+      const r = (a) => a.map((x, i) => (i < 2 * CALIB_NB ? Math.round(x) : Math.round(x * 100) / 100));
+      Object.keys(day.m).forEach(m => { day.m[m] = r(day.m[m]); });
+      day.t = r(day.t);
+      const b = calibWeekBucket(D);
+      if (b) { if (calibInBucket(b, D)) return 0; calibMerge(b, day); b.ds.push(D); }   // a folded week: each day is added once
+      else calibStore.days[D] = rows ? day : { e: 1 };
+      calibStore.rev++;
+      calibMemo.clear();
+      saveCalib();
+      return rows;
+    }
+    // Days older than ~6 weeks live in weekly totals ({ f: 1, m, t, ds: [the days in it] }) under the week's last date.
+    function calibWeekBucket(D) { const x = calibStore.days[weekEndKey(D)]; return x && x.f ? x : null; }
+    function calibInBucket(b, D) { if (!Array.isArray(b.ds)) b.ds = []; return b.ds.includes(D); }
+    function calibMerge(into, x) {
+      if (!x || x.e) return into;
+      Object.entries(x.m || {}).forEach(([m, a]) => { const t = into.m[m] || (into.m[m] = calibEmpty()); a.forEach((v, i) => { t[i] += v; }); });
+      (x.t || []).forEach((v, i) => { into.t[i] += v; });
+      return into;
+    }
+    function calibMarkEmpty(D) {
+      if (calibDayDone(D)) return;
+      const b = calibWeekBucket(D);
+      if (b) b.ds.push(D); else calibStore.days[D] = { e: 1 };
+      calibStore.rev++; saveCalib();
+    }
+    function calibDayDone(D) {
+      const x = calibStore.days[D];
+      if (x && !x.f) return true;
+      const b = calibWeekBucket(D);
+      return !!b && calibInBucket(b, D);
+    }
+
+    // Pool adjacent violators: the best non-decreasing fit (keeps the curve monotone).
+    function calibPav(ys, ws) {
+      const st = [];
+      for (let j = 0; j < ys.length; j++) {
+        st.push({ v: ys[j], w: ws[j], n: 1 });
+        while (st.length > 1 && st[st.length - 2].v > st[st.length - 1].v) {
+          const b = st.pop(), a = st.pop();
+          st.push({ v: (a.v * a.w + b.v * b.w) / (a.w + b.w), w: a.w + b.w, n: a.n + b.n });
+        }
+      }
+      const out = [];
+      st.forEach(g => { for (let i = 0; i < g.n; i++) out.push(g.v); });
+      return out;
+    }
+    // A map from counts: in each band, how often the line hit, shrunk toward `prior` (or toward no change) by k lines.
+    function calibMapFrom(arr, prior, k = CALIB_CFG.k) {
+      const xs = [], ys = [], ws = [];
+      let n = 0;
+      for (let b = 0; b < CALIB_NB; b++) {
+        const nb = arr[b], mid = (CALIB_EDGES[b] + Math.min(1, CALIB_EDGES[b + 1])) / 2;
+        const x = nb > 0 ? arr[2 * CALIB_NB + b] / nb : mid;
+        xs.push(x);
+        ys.push((arr[CALIB_NB + b] + k * (prior ? calibApply(prior, x) : x)) / (nb + k));
+        ws.push(nb + k);
+        n += nb;
+      }
+      return { xs, ys: calibPav(ys, ws), n };
+    }
+    // The calibrated chance for a raw chance s (straight line to 0 below the first band and to 1 above the last).
+    function calibApply(map, s) {
+      if (!map) return s;
+      const { xs, ys } = map, L = xs.length - 1;
+      if (s <= 0) return 0;
+      if (s >= 1) return 1;
+      if (s <= xs[0]) return ys[0] * s / Math.max(1e-9, xs[0]);
+      if (s >= xs[L]) return ys[L] + (1 - ys[L]) * (s - xs[L]) / Math.max(1e-9, 1 - xs[L]);
+      let lo = 0, hi = L;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (xs[mid] <= s) lo = mid; else hi = mid; }
+      const span = xs[hi] - xs[lo];
+      return span > 1e-12 ? ys[lo] + (ys[hi] - ys[lo]) * (s - xs[lo]) / span : ys[lo];
+    }
+    // The maps in force on date D: days before D only, recent days weighted more.
+    function calibMapsFor(D) {
+      if (!D) return null;
+      const key = `${D}|${calibStore.rev}`;
+      if (calibMemo.has(key)) return calibMemo.get(key);
+      const iD = dayIndexOf(D), dec = Math.log(2) / CALIB_CFG.halfLife;
+      const byM = {}, thin = calibEmpty(), pooled = calibEmpty();
+      let rows = 0;
+      Object.entries(calibStore.days).forEach(([d, x]) => {
+        if (d >= D || !x || x.e) return;
+        const w = Math.exp(-dec * Math.max(0, iD - dayIndexOf(d)));
+        Object.entries(x.m || {}).forEach(([m, a]) => {
+          const t = byM[m] || (byM[m] = calibEmpty());
+          for (let i = 0; i < a.length; i++) { t[i] += w * a[i]; pooled[i] += w * a[i]; }
+          for (let b = 0; b < CALIB_NB; b++) rows += a[b];
+        });
+        if (x.t) for (let i = 0; i < x.t.length; i++) thin[i] += w * x.t[i];
+      });
+      let out = null;
+      if (rows >= CALIB_CFG.minRows) {
+        const pooledMap = calibMapFrom(pooled, null);
+        out = { byMarket: Object.fromEntries(Object.entries(byM).map(([m, a]) => [m, calibMapFrom(a, pooledMap)])), pooled: pooledMap, thin: calibMapFrom(thin, null), rows };
+      }
+      if (calibMemo.size > 400) calibMemo.clear();
+      calibMemo.set(key, out);
+      return out;
+    }
+    // The calibrated version of a count distribution (same shape of object as buildCountDist).
+    function calibrateDist(dist, market, games, D) {
+      if (!dist || dist.type === 'point' || !(dist.kmax > 0) || state.settings?.calibration === 'off') return dist;
+      const maps = calibMapsFor(D);
+      if (!maps) return dist;
+      const map = isNum(games) && games < CALIB_CFG.thinGames ? maps.thin : (maps.byMarket[market] || maps.pooled);
+      const K = dist.kmax, Sc = new Array(K + 2);
+      Sc[0] = 1;
+      for (let k = 1; k <= K; k++) Sc[k] = Math.min(Sc[k - 1], clamp(calibApply(map, 1 - dist.cdf[k - 1]), 0, 1));
+      Sc[K + 1] = 0;
+      const pmf = new Array(K + 1), cdf = new Array(K + 1);
+      let mean = 0, m2 = 0;
+      for (let k = 0; k <= K; k++) { pmf[k] = Math.max(0, Sc[k] - Sc[k + 1]); cdf[k] = 1 - Sc[k + 1]; mean += k * pmf[k]; m2 += k * k * pmf[k]; }
+      cdf[K] = 1;
+      const variance = Math.max(0, m2 - mean * mean);
+      return { type: dist.type, mean, variance, sd: Math.sqrt(variance), pmf, cdf, kmax: K, calibrated: true, raw: dist };
+    }
+    // For the Learning panel: what the map does at a few chances, per stat.
+    function calibSummary(D) {
+      const maps = calibMapsFor(D || state.todayKey);
+      if (!maps) return null;
+      const at = [0.05, 0.15, 0.3, 0.5, 0.7, 0.85, 0.95];
+      const row = (map) => at.map(s => +calibApply(map, s).toFixed(3));
+      return { rows: Math.round(maps.rows), at, pooled: row(maps.pooled), thin: row(maps.thin), byMarket: Object.fromEntries(Object.entries(maps.byMarket).map(([m, mp]) => [m, row(mp)])) };
+    }
+
+    // ---------------------------------------------------------------- storage (own key)
+    function compactCalibDays(days, todayKey) {
+      const cutoff = keyOfDayIndex(dayIndexOf(todayKey) - LEARN_DAILY_KEEP);
+      const out = {};
+      let changed = false;
+      Object.keys(days).sort().forEach(k => {
+        const x = days[k];
+        const wk = weekEndKey(k);
+        if (wk >= cutoff) { out[k] = x; return; }   // a week is only folded once it lies entirely before the cutoff
+        const isTotal = !!(x && x.f);
+        if (!isTotal || k !== wk) changed = true;
+        const into = out[wk] || (out[wk] = { f: 1, m: {}, t: calibEmpty(), ds: [] });
+        calibMerge(into, x);
+        (isTotal ? (Array.isArray(x.ds) ? x.ds : []) : [k]).forEach(d => { if (!into.ds.includes(d)) into.ds.push(d); });
+      });
+      return { days: out, changed };
+    }
+    function loadCalib() {
+      try {
+        const raw = Persist.ok ? localStorage.getItem(CALIB_KEY) : null;
+        const s = raw ? JSON.parse(raw) : null;
+        if (s && s.v === CALIB_VERSION && s.days && typeof s.days === 'object') calibStore.days = s.days;
+      } catch (e) { /* a lost record is rebuilt by the history replay */ }
+      calibStore.rev++;
+      calibMemo.clear();
+    }
+    let calibSaveTimer = null;
+    function calibWrite() {
+      if (!Persist.ok) return;
+      const c = compactCalibDays(calibStore.days, state.todayKey || localDateKey());
+      if (c.changed) { calibStore.days = c.days; calibStore.rev++; calibMemo.clear(); }
+      const body = JSON.stringify({ v: CALIB_VERSION, savedAt: new Date().toISOString(), days: calibStore.days });
+      try { localStorage.setItem(CALIB_KEY, body); }
+      catch (e) {
+        try { localStorage.removeItem(LOG_CACHE_KEY); localStorage.setItem(CALIB_KEY, body); }
+        catch (e2) { console.warn('Calibration data not saved (storage full):', e2); }
+      }
+    }
+    function saveCalib() { clearTimeout(calibSaveTimer); calibSaveTimer = setTimeout(() => { calibSaveTimer = null; calibWrite(); }, 700); }
+    function calibFlush() { if (calibSaveTimer) { clearTimeout(calibSaveTimer); calibSaveTimer = null; calibWrite(); } }
+
+    // ---------------------------------------------------------------- the panel (inside Learning From Past Results, Tab 5)
+    function setCalibrationMode(mode) {
+      state.settings.calibration = mode === 'off' ? 'off' : 'auto';
+      calibMemo.clear(); calibStore.rev++;
+      Persist.schedule();
+      renderCalibPanel();
+      if (typeof renderAllDataViews === 'function') renderAllDataViews();
+      showToast(mode === 'off' ? 'Calibration off: chances come straight from the model\'s curve.' : 'Calibration on.');
+    }
+    function renderCalibPanel() {
+      ['auto', 'off'].forEach(m => {
+        const b = document.getElementById(`calib-mode-${m}`);
+        const on = state.settings.calibration !== 'off';
+        if (b) b.className = (on ? 'auto' : 'off') === m ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-violet-500 text-[#07090F] transition' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition';
+      });
+      const el = document.getElementById('calib-body');
+      if (!el) return;
+      const sum = calibSummary(state.todayKey);
+      if (state.settings.calibration === 'off') { el.innerHTML = '<p class="text-[11px] text-amber-300">Calibration is off — every chance comes straight from the model\'s curve.</p>'; return; }
+      if (!sum) { el.innerHTML = `<p class="text-[11px] text-gray-400">Collecting: it switches on once ${CALIB_CFG.minRows.toLocaleString()} scored lines from earlier days are in (the history replay adds them day by day).</p>`; return; }
+      const cell = (v, s) => { const d = (v - s) * 100; return `<td class="text-right pr-2 font-mono ${Math.abs(d) < 0.5 ? 'text-gray-400' : d > 0 ? 'text-emerald-300' : 'text-rose-300'}">${(v * 100).toFixed(1)}%</td>`; };
+      const row = (label, vals, cls = 'text-gray-200') => `<tr class="border-t border-[#1B253A]/60"><td class="py-1 pr-2 font-semibold ${cls}">${label}</td>${vals.map((v, i) => cell(v, sum.at[i])).join('')}</tr>`;
+      const order = Object.keys(MARKET_DEFS).filter(m => sum.byMarket[m]);
+      el.innerHTML = `<table class="w-full min-w-[560px] text-[11px] tabular-nums"><thead><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left py-1">Model said</th>${sum.at.map(s => `<th class="text-right pr-2">${Math.round(s * 100)}%</th>`).join('')}</tr></thead><tbody>
+        ${row('All stats', sum.pooled, 'text-white')}${order.map(m => row(escapeHtml(m), sum.byMarket[m])).join('')}${row('Under 10 games', sum.thin, 'text-amber-200')}</tbody></table>
+        <p class="text-[10px] text-gray-500 mt-1">Each cell is what a line the model gives that chance reads after calibration (green = it hit more often than the model said on earlier days, red = less). Fitted on ${sum.rows.toLocaleString()} scored lines from days before today.</p>`;
     }
 
     // =========================================================================
@@ -4749,24 +5041,31 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     //
     //   Ideas are slices of those facts (one or two, overall or for one market): "AST Overs for role players
     //   in fast games". Once a week the brain searches the last 35 days for slices where Overs hit clearly more
-    //   or less often than the model said, and proposes the strongest. Then it waits: an idea is judged once,
-    //   on the next 400 matching props it had never seen. Confirmed (same direction, z ≥ 2) -> live, and it
-    //   shifts the chance of matching props by a shrunk, capped amount. Not confirmed -> retired. Live ideas
-    //   keep being checked on new games and are retired if the edge fades or flips. Everything is dated, so a
-    //   past day only ever uses ideas that were already live before it.
+    //   or less often than the model said, and proposes the strongest. Then it waits for matching props it had
+    //   never seen. v3.2: the evidence keeps building — a first verdict at 400 new props, then another every
+    //   200 up to 2,000. Confirmed (same direction, z ≥ 2.6, a bar set for repeated looks) -> live, and it
+    //   shifts the chance of matching props by a shrunk, capped amount. Dropped once even an optimistic read
+    //   is under 1.5 points, or at 2,000 props without confirmation. (v3.0 judged once at 400 props, which
+    //   could only confirm effects of about 7+ points.) Live ideas keep being checked on new games and are
+    //   retired if the edge fades or flips. Everything is dated, so a past day only ever uses ideas that were
+    //   already live before it.
     //
-    //   Guardrails: one look per test (no peeking until it "works"), error bars widened for one player's
-    //   markets moving together, effects pulled halfway back and capped (±5 pts an idea, ±8 total), a
-    //   plain-English changelog, a version number, a pause switch, per-idea veto and a full reset.
+    //   Guardrails: a stricter bar for repeated looks, error bars widened for one player's markets moving
+    //   together, effects pulled halfway back and capped (±5 pts an idea, ±8 total), a plain-English
+    //   changelog, a version number, a pause switch, per-idea veto and a full reset.
     // =========================================================================
     const BRAIN_KEY = 'ironclad.v2.brain';
-    const BRAIN_SCHEMA = 1;
+    const BRAIN_SCHEMA = 2;               // v3.2: re-learned once on the calibrated model with sequential tests
     const BRAIN_MARKETS = ['PTS', 'REB', 'AST', 'PRA', 'P+R', 'P+A', 'R+A'];   // the morning scan's markets
     const BRAIN_ROW_DAYS = 35;           // raw observations kept for finding new ideas
     const BRAIN_MAX_TESTING = 24;        // ideas under test at once
     const BRAIN_TARGET_N = 400;          // later props an idea is judged on (decided once, when reached)
     const BRAIN_Z_PROPOSE = 2.5, BRAIN_MIN_N_PROPOSE = 150, BRAIN_MIN_R_PROPOSE = 0.03;
-    const BRAIN_Z_PROMOTE = 2.0;
+    const BRAIN_Z_PROMOTE = 2.0;         // (v3.0's one-look bar; kept for reference)
+    const BRAIN_LOOK_FIRST = 400, BRAIN_LOOK_EVERY = 200, BRAIN_MAX_N = 2000;   // sequential test (v3.2)
+    const BRAIN_Z_SEQ = 2.6;             // confirmation bar that holds up under repeated looks (Pocock-style)
+    const BRAIN_FUTILITY = 0.015;        // drop once the optimistic end (edge + 2 SE) is under 1.5 points
+    const BRAIN_MAX_TEST_DAYS_LONG = 150; // still undecided this long after it was proposed: dropped
     const BRAIN_SHRINK_N = 400;          // applied effect = measured edge × n / (n + 400)
     const BRAIN_CAP_IDEA = 0.05, BRAIN_CAP_TOTAL = 0.08;
     const BRAIN_CLUSTER = 1.8;           // one player's markets move together: widen the error bars
@@ -4839,6 +5138,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     function bAdd(s, r) { s.n++; s.h += r.y; s.sp += r.p; s.sv += r.p * (1 - r.p); }
     function bEdge(s) { return s.n ? (s.h - s.sp) / s.n : 0; }                                  // actual hit rate − model's chance
     function bZ(s) { return s.sv > 0 ? (s.h - s.sp) / Math.sqrt(s.sv * BRAIN_CLUSTER) : 0; }
+    function bSe(s) { return s.n ? Math.sqrt(Math.max(0, s.sv) * BRAIN_CLUSTER) / s.n : 1; }
     function brainMatches(idea, r) {
       if (idea.mk >= 0 && r.m !== idea.mk) return false;
       if (!(r.mask & (1 << idea.f1))) return false;
@@ -4932,20 +5232,25 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         const hit = rows.filter(r => brainMatches(idea, r));
         hit.forEach(r => bAdd(idea.oos, r));
         if (idea.stage === 'test') {
-          if (idea.oos.n >= BRAIN_TARGET_N) {
-            const z = bZ(idea.oos), r = bEdge(idea.oos);
-            if (Math.sign(r) === idea.sign && z * idea.sign >= BRAIN_Z_PROMOTE) {
+          const n = idea.oos.n, age = goldDayDiff(D, idea.born);
+          if (n >= BRAIN_LOOK_FIRST && n >= (idea.nextLook || BRAIN_LOOK_FIRST)) {
+            idea.nextLook = (Math.floor(n / BRAIN_LOOK_EVERY) + 1) * BRAIN_LOOK_EVERY;
+            const z = bZ(idea.oos), r = bEdge(idea.oos), se = bSe(idea.oos);
+            if (Math.sign(r) === idea.sign && z * idea.sign >= BRAIN_Z_SEQ) {
               const eff = brainShrunk(idea.oos);
               Object.assign(idea, { stage: 'live', promotedAt: D, eff: [[D, +eff.toFixed(4)]], post: bStat(), nextCheck: BRAIN_TARGET_N });
               brain.version++;
-              brainLog(D, 'live', idea, `Went live: ${brainIdeaText(idea)} — on ${idea.oos.n} new props they hit ${pts(r)} vs the model (z ${z.toFixed(1)}). The brain now adds ${pts(eff)}.`);
-            } else {
+              brainLog(D, 'live', idea, `Went live: ${brainIdeaText(idea)} — on ${n} new props they hit ${pts(r)} vs the model (z ${z.toFixed(1)}). The brain now adds ${pts(eff)}.`);
+            } else if (idea.sign * r + 2 * se < BRAIN_FUTILITY || n >= BRAIN_MAX_N) {
               Object.assign(idea, { stage: 'retired', retiredAt: D, why: 'not confirmed' });
-              brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — on ${idea.oos.n} new props it was ${pts(r)} vs the model (z ${z.toFixed(1)}), not enough to trust.`);
+              brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — on ${n} new props it was ${pts(r)} vs the model (z ${z.toFixed(1)}), ${n >= BRAIN_MAX_N ? 'still not enough to trust' : 'too small to matter even at its best'}.`);
             }
-          } else if (goldDayDiff(D, idea.born) > BRAIN_MAX_TEST_DAYS) {
+          } else if (n < BRAIN_LOOK_FIRST && age > BRAIN_MAX_TEST_DAYS) {
             Object.assign(idea, { stage: 'retired', retiredAt: D, why: 'too rare' });
-            brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — too rare to test (${idea.oos.n} props in ${BRAIN_MAX_TEST_DAYS} days).`);
+            brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — too rare to test (${n} props in ${BRAIN_MAX_TEST_DAYS} days).`);
+          } else if (age > BRAIN_MAX_TEST_DAYS_LONG) {
+            Object.assign(idea, { stage: 'retired', retiredAt: D, why: 'not confirmed' });
+            brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — still undecided after ${n} new props in ${BRAIN_MAX_TEST_DAYS_LONG} days.`);
           }
           return;
         }
@@ -4985,7 +5290,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         const id = `i${(++brain.seq).toString(36)}`;
         const idea = { id, key, mk: c.mk, f1: c.f1, f2: c.f2, sign: Math.sign(c.r), born: D, stage: 'test', is: { n: c.n, r: +c.r.toFixed(4), z: +c.z.toFixed(2) }, oos: bStat() };
         brain.ideas[id] = idea;
-        brainLog(D, 'proposed', idea, `New idea: ${brainIdeaText(idea)} — over the last ${days.length} days they hit ${pts(c.r)} vs the model (${c.n} props, z ${c.z.toFixed(1)}). Testing it on the next ${BRAIN_TARGET_N} it hasn't seen.`);
+        brainLog(D, 'proposed', idea, `New idea: ${brainIdeaText(idea)} — over the last ${days.length} days they hit ${pts(c.r)} vs the model (${c.n} props, z ${c.z.toFixed(1)}). Testing it on new props it hasn't seen (first verdict at ${BRAIN_LOOK_FIRST}, then every ${BRAIN_LOOK_EVERY} up to ${BRAIN_MAX_N.toLocaleString()}).`);
       });
       // keep the store small: old retired ideas collapse into the changelog
       const old = Object.values(brain.ideas).filter(i => i.stage === 'retired' && goldDayDiff(D, i.retiredAt) > 120);
@@ -5085,6 +5390,70 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     }
     function saveBrain() { clearTimeout(brainSaveTimer); brainSaveTimer = setTimeout(brainWrite, 900); }
     function brainFlush() { if (brainSaveTimer) { clearTimeout(brainSaveTimer); brainSaveTimer = null; brainWrite(); } }
+
+    // =========================================================================
+    // 12E. LEARNED LEG CORRELATIONS (v3.2) — how two legs really move together
+    // =========================================================================
+    // The slip and ladder math links same-game legs with a correlation. Until v3.2 those were fixed rules
+    // (same player 0.65 / 0.30, teammates' rebounds −0.15, passer→scorer +0.15, …). Now, when both players'
+    // ESPN game logs are loaded, the correlation is measured from the games they actually shared before the
+    // slip's date (the same player: his own games), and shrunk toward the old rule by 20 games' worth of
+    // weight, so a handful of shared games barely moves it. Opponents rarely share enough games, so they keep
+    // the rule. Pure model code stays in 30_model.js; legCorrelation() asks this module first.
+    const CORR_CFG = { n0: 20, minShared: 8, maxGames: 60, cap: 0.9 };
+    const corrMemo = new Map();
+    function corrPearson(pairs) {
+      const n = pairs.length;
+      if (n < 3) return null;
+      let sx = 0, sy = 0;
+      pairs.forEach(([x, y]) => { sx += x; sy += y; });
+      const mx = sx / n, my = sy / n;
+      let vx = 0, vy = 0, cxy = 0;
+      pairs.forEach(([x, y]) => { vx += (x - mx) ** 2; vy += (y - my) ** 2; cxy += (x - mx) * (y - my); });
+      return vx > 1e-9 && vy > 1e-9 ? cxy / Math.sqrt(vx * vy) : null;
+    }
+    // { rho, n, r, prior, source: 'learned' | 'rule' } for two legs, or null when the rule should be used as is.
+    function learnedLegCorrelation(a, b, prior) {
+      if (!a || !b || a.athleteId == null || b.athleteId == null || !isNum(prior)) return null;
+      if (typeof gameLogState === 'undefined') return null;
+      const ida = String(a.athleteId), idb = String(b.athleteId), same = ida === idb;
+      if (same && a.market === b.market) return { rho: 0.95, n: 0, r: 1, prior, source: 'same stat' };
+      const ra = gameLogState.byAthlete.get(ida), rb = same ? ra : gameLogState.byAthlete.get(idb);
+      if (!ra || ra.status !== 'ok' || !rb || rb.status !== 'ok') return null;
+      const date = a.date || b.date || state.todayKey || '99999999';
+      const key = `${ida}|${a.market}|${idb}|${b.market}|${date}|${ra.fetchedAt}|${rb.fetchedAt}`;
+      if (corrMemo.has(key)) return corrMemo.get(key);
+      const played = (rec) => (rec.log || []).filter(g => g.min > 0 && g.dateKey < date && g.eventId).slice(0, CORR_CFG.maxGames);
+      const ga = played(ra);
+      let pairs;
+      if (same) pairs = ga.map(g => [marketValue(g, a.market), marketValue(g, b.market)]);
+      else {
+        const byEvent = new Map(played(rb).map(g => [String(g.eventId), g]));
+        pairs = ga.filter(g => byEvent.has(String(g.eventId))).map(g => [marketValue(g, a.market), marketValue(byEvent.get(String(g.eventId)), b.market)]);
+      }
+      pairs = pairs.filter(([x, y]) => isNum(x) && isNum(y));
+      const r = pairs.length >= CORR_CFG.minShared ? corrPearson(pairs) : null;
+      const n = pairs.length;
+      const out = isNum(r)
+        ? { rho: clamp((n * r + CORR_CFG.n0 * prior) / (n + CORR_CFG.n0), -CORR_CFG.cap, CORR_CFG.cap), n, r, prior, source: 'learned' }
+        : null;
+      if (corrMemo.size > 3000) corrMemo.clear();
+      corrMemo.set(key, out);
+      return out;
+    }
+    // For the slip: a plain-words line about how the same-game legs were linked.
+    function corrNoteFor(legs) {
+      let learned = 0, rule = 0, games = 0;
+      for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) {
+        const a = legs[i], b = legs[j];
+        if (normalizeStr(a.player) !== normalizeStr(b.player) && legGameKey(a) !== legGameKey(b)) continue;
+        const info = legCorrelationInfo(a, b);
+        if (info.source === 'learned') { learned++; games += info.n; } else rule++;
+      }
+      if (!learned && !rule) return '';
+      return learned ? `Linked legs measured from ${Math.round(games / learned)} shared games on average${rule ? `; ${rule} pair${rule === 1 ? '' : 's'} by rule (too few shared games)` : ''}.`
+        : 'Linked legs use the standard rules (not enough shared games to measure).';
+    }
 
     // =========================================================================
     // 7. UI — HEADER, SLATE, PROJECTION SHEET, PROP BOARD, DEEP-DIVE, ADD PROP
@@ -5567,7 +5936,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (b.source === 'espn' && isNum(b.histMean)) rows.push(['History', `last ${b.nV} games: mean ${b.histMean.toFixed(1)}, SD ${b.histSd.toFixed(1)}`]);
       if (ev.gradeBasis === 'model' && isNum(ev.recipeActive) && ['A++', 'A+', 'A'].includes(ev.gradeUncapped)) {
         const parts = GRADE_INGS.filter(g => ev.recipeActive & g.bit).map(g => `${(ev.ingr & g.bit) ? '<span class="text-emerald-300">✓' : (ev.ingrRelaxed & g.bit) ? '<span class="text-cyan-300">~' : '<span class="text-gray-500">✗'} ${escapeHtml(g.label.toLowerCase())}</span>`);
-        rows.push(['Grade', `${escapeHtml(ev.grade)}: ${parts.length ? parts.join(' · ') : 'no checklist item has earned its place yet'}${ev.stackedBy ? ` · <span class="text-amber-300">capped at A+ (his A++ today is ${escapeHtml(ev.stackedBy)}; one A++ per player per game)</span>` : ''}${ev.oldGrade && ev.oldGrade !== ev.gradeUncapped ? ` · <span class="text-gray-500">old recipe: ${escapeHtml(ev.oldGrade)}</span>` : ''}`]);
+        const pc = isNum(ev.hitProb) ? ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0)) : null;
+        rows.push(['Grade', `${escapeHtml(ev.grade)}: calibrated chance ${fmtPct(pc, 1)} (A++ at ${Math.round(CHANCE_GRADE['A++'] * 100)}%+, A+ at ${Math.round(CHANCE_GRADE['A+'] * 100)}%+) · checklist: ${parts.length ? parts.join(' · ') : 'no item has earned its place'}${ev.stackedBy ? ` · <span class="text-amber-300">capped at A+ (his A++ today is ${escapeHtml(ev.stackedBy)}; one A++ per player per game)</span>` : ''}${ev.oldGrade && ev.oldGrade !== ev.gradeUncapped ? ` · <span class="text-gray-500">checklist grade: ${escapeHtml(ev.oldGrade)}</span>` : ''}`]);
       }
       return `<div class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 space-y-1.5">
         <div class="text-xs font-bold text-white">How the model got here (${MODEL_VERSION})</div>
@@ -6225,7 +6595,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // 9. UI — TAB 4 (PARLAY LAB & ALT LADDER) + ORDER SLIP & PAPER TRACKING
     // =========================================================================
     function simLegFromEval(ev, l) {
-      return { win: ev.hitProb, push: ev.pushProb || 0, mult: +l.mult || 1, side: l.side, player: l.player, team: l.team, opp: l.opp, date: l.date || ev.date, market: l.market, line: l.line };
+      return { win: ev.hitProb, push: ev.pushProb || 0, mult: +l.mult || 1, side: l.side, player: l.player, athleteId: ev.athleteId ?? l.athleteId, team: l.team, opp: l.opp, date: l.date || ev.date, market: l.market, line: l.line };
     }
 
     function renderParlays() {
@@ -6328,9 +6698,10 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       });
       const priced = rows.length > 0 && rows.every(r => +r.l.mult > 1);
       const modeled = rows.length > 0 && rows.every(r => r.ev && isNum(r.ev.hitProb));
-      const sim = priced && modeled ? simulateParlay(rows.map(r => simLegFromEval(r.ev, r.l))) : null;
+      const simLegs = priced && modeled ? rows.map(r => simLegFromEval(r.ev, r.l)) : [];
+      const sim = simLegs.length ? simulateParlay(simLegs) : null;
       const totalMult = rows.reduce((a, r) => a * (+r.l.mult > 1 ? +r.l.mult : 1), 1);
-      return { rows, sim, priced, modeled, totalMult };
+      return { rows, sim, simLegs, priced, modeled, totalMult };
     }
 
     function updateSlipMath() {
@@ -6342,7 +6713,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (note) note.textContent = '';
         return;
       }
-      const { sim, priced, totalMult } = computeSlipEvaluation();
+      const { sim, simLegs, priced, totalMult } = computeSlipEvaluation();
       set('slip-mult', `${totalMult.toFixed(2)}x`);
       set('slip-payout', `$${(stake * totalMult).toFixed(2)}`);
       set('slip-imp-prob', priced ? `${(100 / totalMult).toFixed(1)}%` : '—');
@@ -6355,7 +6726,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       set('slip-mod-prob', `${(sim.pAllWin * 100).toFixed(1)}%`);
       set('slip-ev', `${ev >= 0 ? '+' : ''}${ev.toFixed(1)}%`, `text-[11px] font-mono font-bold ${ev >= 0 ? 'text-emerald-400' : 'text-rose-400'}`);
       if (note) note.textContent = sim.correlated
-        ? `Same-game legs detected: correlation-adjusted win ${(sim.pAllWin * 100).toFixed(1)}% vs ${(sim.indepWin * 100).toFixed(1)}% if independent (${sim.draws.toLocaleString()} simulations).`
+        ? `Same-game legs detected: correlation-adjusted win ${(sim.pAllWin * 100).toFixed(1)}% vs ${(sim.indepWin * 100).toFixed(1)}% if independent (${sim.draws.toLocaleString()} simulations). ${corrNoteFor(simLegs)}`.trim()
         : 'Legs are in different games — treated as independent.';
     }
 
@@ -6545,8 +6916,9 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         ['EV grade (book price)', l => isA(l) && l.gradeBasis !== 'model' && +l.mult > 1], ['Model grade (no price)', l => isA(l) && l.gradeBasis === 'model'],
         ['Model line (auto pick)', l => isA(l) && l.isModelLine], ['★ Gold Motor players', l => isA(l) && l.gold],
         ['Auto ranks 1–15 (on the board)', l => isA(l) && +l.autoRank >= 1 && +l.autoRank <= 15], ['Auto ranks 16–30 (tracked only)', l => isA(l) && +l.autoRank >= 16 && +l.autoRank <= 30],
-        // Same picks, both recipes (only picks graded since v2.12 carry both grades)
-        ['Old A++ recipe (same picks)', l => +l.gv >= 2 && l.gradeBasis === 'model' && l.oldGrade === 'A++'], ['New A++ recipe (same picks)', l => +l.gv >= 2 && l.gradeBasis === 'model' && l.grade === 'A++']
+        // Same picks, both recipes (only picks graded since v2.12 carry both grades; v3.2 grades by the calibrated chance)
+        ['Old A++ recipe (same picks)', l => +l.gv === 2 && l.gradeBasis === 'model' && l.oldGrade === 'A++'], ['New A++ recipe (same picks)', l => +l.gv === 2 && l.gradeBasis === 'model' && l.grade === 'A++'],
+        ['Checklist A++ (same picks, v3.2+)', l => +l.gv >= 3 && l.gradeBasis === 'model' && l.oldGrade === 'A++'], ['Chance A++ (same picks, v3.2+)', l => +l.gv >= 3 && l.gradeBasis === 'model' && l.grade === 'A++']
       ];
       return groups.map(([label, fn, total]) => {
         const sel = legs.filter(fn);
@@ -6897,7 +7269,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const pts = (x) => isNum(x) ? fmtSigned(x * 100, 1, ' pts') : '—';
       const hr = (rate, pred, n) => n ? `<span class="text-white font-bold">${fmtPct(rate, 1)}</span> <span class="text-gray-500">vs ${fmtPct(pred, 0)} · ${n.toLocaleString()}</span>` : '<span class="text-gray-600">—</span>';
       const activeList = R.ev.filter(x => x.on);
-      const recipeTxt = activeList.length ? activeList.map(x => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">${escapeHtml(x.label)}</span>`).join(' ') : '<span class="text-amber-300">No checklist item has earned its place yet, so nothing gets A++ or A+ for now.</span>';
+      const recipeTxt = activeList.length ? activeList.map(x => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">${escapeHtml(x.label)}</span>`).join(' ') : '<span class="text-gray-500">no checklist item has earned its place</span>';
       const rowsIng = R.ev.map(x => {
         const vcls = x.verdict === 'proven to help' ? 'text-emerald-400' : x.verdict === 'proven to hurt' ? 'text-rose-400' : 'text-gray-400';
         return `<tr class="border-t border-[#1B253A]/60">
@@ -6914,11 +7286,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const tiers = GRADE_TIERS.map((t, i) => `<tr class="border-t border-[#1B253A]/60">${tierRow(t, R.tiers.o[i], cls[i])}${tierRow(t, R.tiers.n[i], cls[i])}</tr>`).join('');
       el.innerHTML = `
         <div class="text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1">What earns an A++ (checked against results)</div>
-        <p class="text-[11px] text-gray-400 mb-2">The model gives model-line picks about the same chance whatever their grade, so the grade is a checklist on top. Every finished day, each item is checked against how every clean prop the model scanned actually finished — only earlier days count toward a pick's grade. An item stays in the A++ recipe only while the results back it up. "Hot last 10" and "favorable matchup" are already inside the projection, so they start out and come back only if they prove they help. One A++ per player per game.</p>
-        <div class="text-[11px] mb-2 flex flex-wrap items-center gap-1.5"><span class="text-gray-400">A++ today needs:</span> ${recipeTxt}${activeList.length ? '<span class="text-gray-500">· A+ needs the looser version of each</span>' : ''}</div>
+        <p class="text-[11px] text-gray-400 mb-2">Since v3.2 a model-line grade is the calibrated chance of a hit (after the brain): <strong class="text-white">A++ at ${Math.round(CHANCE_GRADE['A++'] * 100)}%+, A+ at ${Math.round(CHANCE_GRADE['A+'] * 100)}%+</strong>, red flags and low insulation still cap it at B or FLAG, and one A++ per player per game. The old checklist is still checked every finished day against how every clean prop the model scanned actually finished (only earlier days count), so you can see whether any item adds anything the chance misses; the brain can turn one into an idea if it does.</p>
+        <div class="text-[11px] mb-2 flex flex-wrap items-center gap-1.5"><span class="text-gray-400">The checklist's A++ today would need:</span> ${recipeTxt}${activeList.length ? '<span class="text-gray-500">· A+ the looser version of each</span>' : ''}</div>
         <table class="w-full min-w-[620px] text-[11px] tabular-nums"><thead><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left py-1">Checklist item</th><th class="text-left">A++</th><th class="text-right pr-2">Props with it: hit vs model said</th><th class="text-right pr-2">Without it</th><th class="text-right pr-2">Effect</th><th class="text-left">Verdict</th></tr></thead><tbody>${rowsIng}</tbody></table>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-300 mt-3 mb-1">Old recipe vs new, on every clean prop scanned</div>
-        ${nObs ? `<table class="w-full min-w-[620px] text-[11px] tabular-nums"><thead><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left py-1" colspan="5">Old (hot last 10 + matchup)</th><th class="text-left" colspan="5">New (earned on results)</th></tr><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left">Grade</th><th class="text-right pr-2">Props</th><th class="text-right pr-2">Hit</th><th class="text-right pr-2">Model said</th><th class="text-right pr-2">Gap</th><th class="text-left">Grade</th><th class="text-right pr-2">Props</th><th class="text-right pr-2">Hit</th><th class="text-right pr-2">Model said</th><th class="text-right pr-2">Gap</th></tr></thead><tbody>${tiers}</tbody></table>` : ''}
+        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-300 mt-3 mb-1">Checklist grades vs chance grades, on every clean prop scanned</div>
+        ${nObs ? `<table class="w-full min-w-[620px] text-[11px] tabular-nums"><thead><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left py-1" colspan="5">Checklist (v2.12–v3.1)</th><th class="text-left" colspan="5">Chance (v3.2)</th></tr><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left">Grade</th><th class="text-right pr-2">Props</th><th class="text-right pr-2">Hit</th><th class="text-right pr-2">Model said</th><th class="text-right pr-2">Gap</th><th class="text-left">Grade</th><th class="text-right pr-2">Props</th><th class="text-right pr-2">Hit</th><th class="text-right pr-2">Model said</th><th class="text-right pr-2">Gap</th></tr></thead><tbody>${tiers}</tbody></table>` : ''}
         <p class="text-[10px] text-gray-500 mt-2">${nObs ? `Evidence from ${R.nDays} day${R.nDays === 1 ? '' : 's'} through ${escapeHtml(formatDateKey(R.through, { month: 'short', day: 'numeric' }))}: ${Math.round(nObs).toLocaleString()} player-stat results at the model's typical line. "Effect" = how much better props with the item beat what the model said, compared with props without it. An item needs ${GRADE_AUDIT_MIN_N} results on each side before it can move in or out, and its error bars are widened because one player's stats move together. New-recipe grades here are before the one-A++-per-player cap.` : 'Collecting evidence: past days are replayed from ESPN in the background (Prop History below shows progress). Until then the starting recipe applies.'}</p>`;
     }
 
@@ -6941,7 +7313,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const el = document.getElementById('storage-meter');
       if (!el) return;
       const rep = storageReport();
-      const label = (k) => k === STORAGE_KEY ? 'picks, ladders, slips & settings' : k === LEARN_KEY ? 'learning' : k === TEAM_DATA_KEY ? 'team box-score totals' : k === DARK_KEY ? 'long-shot record' : k === LOG_CACHE_KEY ? 'game-log cache (cleared first if space runs low)' : k.replace('ironclad.v2.', '');
+      const label = (k) => k === STORAGE_KEY ? 'picks, ladders, slips & settings' : k === LEARN_KEY ? 'learning' : k === TEAM_DATA_KEY ? 'team box-score totals' : k === DARK_KEY ? 'long-shot record' : k === CALIB_KEY ? 'calibration' : k === LOG_CACHE_KEY ? 'game-log cache (cleared first if space runs low)' : k.replace('ironclad.v2.', '');
       const mb = (c) => `${(c / 1e6).toFixed(2)} MB`;
       const pct = rep.total / 5e6;
       el.className = `text-[11px] font-mono ${pct > 0.6 ? 'text-amber-300' : 'text-gray-400'}`;
@@ -7036,10 +7408,10 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // =========================================================================
     // 11B. UI — TODAY'S CANDIDATES (auto-ranked spots; you supply the book price)
     // =========================================================================
-    // Ranking can't use EV (no prices yet). It scores what the model *can* judge:
-    // steadiness (projection vs spread of outcomes), cold-night insulation, the season record
-    // at the line and role/usage spikes. A hot last 10 and the matchup are already inside the
-    // projection, so they only count here if the A++ evidence check (64_grading.js) proves they help.
+    // Ranking can't use EV (no prices yet). Since v3.2 it is the calibrated chance of a hit at the typical
+    // line, after the brain's live ideas, minus 4 points per red flag. (v2.12–v3.1 ranked on steadiness,
+    // insulation and the season record; on 1,192 graded picks that ranking didn't predict hits at all:
+    // ranks 1–5 hit 55.1%, ranks 16–30 hit 58.3%. Hit rates did rise with the model's chance.)
     const CANDIDATE_MARKETS = ['PTS', 'REB', 'AST', 'PRA', 'P+R', 'P+A', 'R+A'];
     const candState = { dateKey: null, loading: false, done: 0, total: 0, rows: [], market: 'ALL', builtAt: null };
 
@@ -7049,16 +7421,9 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     }
 
     function scoreCandidate(ev) {
-      const consistency = ev.proj / Math.max(1, ev.stdDev);            // ~2.5 (volatile) .. 6+ (steady)
       const reds = ev.flags.filter(f => f.sev === 'red').length;
-      const active = gradeRecipeFor(ev.date || state.viewDateKey).active;
-      const on = (key) => !!(active & GRADE_INGS.find(g => g.key === key).bit);
-      let score = (on('steady') ? 2.0 * consistency : 0) + 0.06 * (ev.insul || 50) + (ev.isUsgSpike ? 1.5 : 0) - 3 * reds;
-      if (on('season')) score += 4 * ((isNum(ev.seasonRate) ? ev.seasonRate : 0.5) - 0.5);
-      if (on('hot')) score += 4 * ((isNum(ev.l10Rate) ? ev.l10Rate : 0.5) - 0.5);
-      if (on('matchup') && isNum(ev.matchupLift)) score += 80 * ev.matchupLift;
-      if (ev.brain) score += 25 * ev.brain.adj;   // a proven idea moves a prop up or down the list (±8 pts -> ±2)
-      return score;
+      const p = isNum(ev.hitProb) ? ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0)) : 0.5;   // brain included
+      return 100 * p - 4 * reds;
     }
 
     async function buildCandidates({ force = false } = {}) {
@@ -7409,12 +7774,54 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     }
     // dv: rebuilt with team ratings from that day's earlier box scores (v2.17)
     // be: the brain epoch it was replayed with (a brain reset replays the season)
-    const histDoneMeta = (games, picks) => ({ games, picks, lv: LEARN_VERSION, ladv: LADDER_VERSION, pv: PICKS_VERSION, gav: GRADE_AUDIT_VERSION, dv: TEAM_DATA_VERSION, be: brain.epoch });
+    // cv: replayed with the calibrated model and pre-tip absences (v3.2)
+    const histDoneMeta = (games, picks) => ({ games, picks, lv: LEARN_VERSION, ladv: LADDER_VERSION, pv: PICKS_VERSION, gav: GRADE_AUDIT_VERSION, dv: TEAM_DATA_VERSION, be: brain.epoch, cv: CALIB_VERSION });
     function histDayModelDone(x) {
-      return !!x && !x.prov && x.lv === LEARN_VERSION && x.ladv === LADDER_VERSION && (x.pv || 1) === PICKS_VERSION && (x.gav || 0) === GRADE_AUDIT_VERSION && x.dv === TEAM_DATA_VERSION && x.be === brain.epoch;
+      return !!x && !x.prov && x.lv === LEARN_VERSION && x.ladv === LADDER_VERSION && (x.pv || 1) === PICKS_VERSION && (x.gav || 0) === GRADE_AUDIT_VERSION && x.dv === TEAM_DATA_VERSION && x.be === brain.epoch && x.cv === CALIB_VERSION;
     }
     // Done = picks/learning/ladders current AND that day's team box-score totals stored (they can be dropped if storage fills up).
-    function histDayDone(x, D) { return histDayModelDone(x) && !!teamData.days[D] && darkDayDone(D); }
+    function histDayDone(x, D) { return histDayModelDone(x) && !!teamData.days[D] && darkDayDone(D) && calibDayDone(D); }
+
+    // ---- Who was out before tip (v3.2). ESPN's box scores leave inactive players out entirely and list coach's-decision
+    // DNPs, which are decided during the game. So a replayed day counts as out: players missing from the box score who
+    // played in one of the team's last 3 games, and DNPs for a stated reason other than a coach's decision. Lineups seen
+    // in this session are kept in memory (the replay runs oldest first); the last 4 games per team are saved for the
+    // next day's single-day rebuild.
+    const histLineups = new Map();   // team -> Map(dateKey -> [athleteIds who played])
+    function histLineupsOf(team) {
+      const mem = histLineups.get(team) || new Map();
+      const saved = ((state.histMeta.lineups || {})[team] || []).filter(x => Array.isArray(x) && x.length === 2);
+      saved.forEach(([d, ids]) => { if (!mem.has(d)) mem.set(d, String(ids || '').split(',').filter(Boolean)); });
+      return mem;
+    }
+    function histLineupsBefore(team, D, n = 3) {
+      const dates = [...histLineupsOf(team).keys()].filter(d => d < D).sort().slice(-n);
+      const m = histLineupsOf(team), out = new Set();
+      dates.forEach(d => (m.get(d) || []).forEach(id => out.add(String(id))));
+      return out;
+    }
+    function histLineupsAdd(D, entries) {
+      const byTeam = {};
+      entries.forEach(e => { if (!e.row.didNotPlay && e.row.min > 0) (byTeam[e.p.team] || (byTeam[e.p.team] = [])).push(String(e.p.athleteId)); });
+      const meta = state.histMeta.lineups || (state.histMeta.lineups = {});
+      Object.entries(byTeam).forEach(([t, ids]) => {
+        if (!histLineups.has(t)) histLineups.set(t, new Map());
+        histLineups.get(t).set(D, ids);
+        const kept = (meta[t] || []).filter(x => Array.isArray(x) && x[0] !== D);
+        kept.push([D, ids.join(',')]);
+        meta[t] = kept.sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-4);
+      });
+    }
+    // Team -> athlete ids known to be out before tip on D.
+    function histPreTipOuts(D, entries) {
+      const outs = {}, inBox = {}, anyBox = new Set();
+      const add = (t, id) => { const a = outs[t] || (outs[t] = []); if (!a.includes(id)) a.push(id); };
+      entries.forEach(e => { const id = String(e.p.athleteId); (inBox[e.p.team] || (inBox[e.p.team] = new Set())).add(id); anyBox.add(id); });
+      entries.forEach(e => { if (e.row.espnDnp && e.row.dnpReason && !/coach/i.test(e.row.dnpReason)) add(e.p.team, String(e.p.athleteId)); });
+      // missing from his team's box score but recently in its rotation (not traded: he would be in another box score)
+      Object.keys(inBox).forEach(t => histLineupsBefore(t, D).forEach(id => { if (!anyBox.has(id)) add(t, id); }));
+      return outs;
+    }
     function datesToRebuild() {
       const start = seasonStartKey();
       if (!start) return [];
@@ -7434,11 +7841,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       [...profileMemo.keys()].forEach(k => { if (k.split('|')[1] === dateKey) profileMemo.delete(k); });
     }
 
-    async function rebuildDay(D, { needPicks = true, needLearn = true, needLadder = true, needAudit = true, needDark = true } = {}) {
+    async function rebuildDay(D, { needPicks = true, needLearn = true, needLadder = true, needAudit = true, needDark = true, needCalib = true } = {}) {
       const sb = await fetchJsonWithRetry(`${ESPN_SITE}/scoreboard?dates=${D}`, 2, 600);
       if (!sb) return { status: 'error', net: true };
       const games = parseScoreboardSlate(sb).filter(g => g.eventId && !histGameOff(g, D));   // postponed / canceled games are left out, not fatal
-      if (!games.length) { tdCollect(D, [], 0); darkMarkEmpty(D); return { status: 'done', games: 0, picks: 0 }; }
+      if (!games.length) { tdCollect(D, [], 0); darkMarkEmpty(D); calibMarkEmpty(D); return { status: 'done', games: 0, picks: 0 }; }
       if (games.some(g => g.state === 'in' || g.state === 'pre')) return { status: 'wait' };
       const summaries = await mapLimit(games, 3, async (g) => {
         const data = await fetchJsonWithRetry(`${ESPN_SITE}/summary?event=${g.eventId}`, 2, 600);
@@ -7447,7 +7854,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (summaries.some(x => !x || !x.rows)) return { status: 'error' };   // one box score missing: try the day again later
       // Team totals for the automatic ratings (63_teamdata.js). D's own games only count for later dates.
       tdCollect(D, summaries, games.length);
-      if (!needPicks && !needLearn && !needLadder && !needAudit && !needDark) return { status: 'done', games: games.length, picks: null };   // only the totals were missing
+      if (!needPicks && !needLearn && !needLadder && !needAudit && !needDark && !needCalib) return { status: 'done', games: games.length, picks: null };   // only the totals were missing
 
       // Candidate pool = everyone in the box score (DNPs included, like a live board before injury news).
       const entries = [];
@@ -7459,10 +7866,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       await mapLimit([...new Set(entries.map(e => e.p.athleteId))], 5, id => ensureGameLog(id));
       if (gameLogsUnavailable()) return { status: 'error', net: true };
 
-      // Who sat out: the box score's DNP list stands in for that day's injury report.
-      const outsByTeam = {};
-      entries.forEach(e => { if (e.row.didNotPlay) (outsByTeam[e.p.team] || (outsByTeam[e.p.team] = [])).push(e.p.athleteId); });
-      entries.forEach(e => { e.p.teammatesOut = (outsByTeam[e.p.team] || []).filter(id => id !== e.p.athleteId); });
+      // Who was out before tip (v3.2): inactive players and DNPs with a stated reason, not coach's decisions made in the game.
+      const outsByTeam = histPreTipOuts(D, entries);
+      await mapLimit([...new Set(Object.values(outsByTeam).flat())], 5, id => ensureGameLog(id));   // their logs drive the absence splits
+      entries.forEach(e => { e.p.teammatesOut = (outsByTeam[e.p.team] || []).filter(id => id !== String(e.p.athleteId)); });
+      histLineupsAdd(D, entries);
 
       // Learning data: raw projection parts vs actual for every player who played, every market, every recency setting.
       const dayStats = {};
@@ -7485,9 +7893,33 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (i % 10 === 9) await yieldUI();
       }
       const learnedDay = Object.fromEntries(Object.entries(dayStats).map(([cfgId, byM]) => [cfgId, Object.fromEntries(Object.entries(byM).map(([m, S]) => [m, learnRound(S)]))]));
-      if (needLearn) { state.learn.days[D] = learnedDay; learnBump(); saveLearn(); }
+      if (needLearn) { learnStoreDay(D, learnedDay); learnBump(); saveLearn(); }
 
-      // Daily ladders as they would have been built that morning (only games before D; DNPs treated as known outs)
+      // Calibration data (67_calib.js): the model's raw curve for every player-stat that played, read at lines across
+      // the curve and scored against the box score. Uses only games before D, like everything else in the replay.
+      if (needCalib) {
+        const obs = [];
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          if (e.row.didNotPlay || !(e.row.min > 0)) continue;
+          const prof = getProfile(e.p.athleteId, D);
+          if (!prof || prof.n < CALIB_CFG.minGames || prof.ewMin.avgMin < 15 || goldDayDiff(D, prof.lastDateKey) > 10) continue;
+          const sp = teamSpreadFromGame(e.g, e.p.team);
+          const opp = e.g.away === e.p.team ? e.g.home : e.g.away;
+          Object.keys(MARKET_DEFS).forEach(m => {
+            const y = computeMarketStat(e.row.stats, m);
+            if (!isNum(y)) return;
+            const ev = evaluateQuantProp({ id: `cal_${e.p.athleteId}_${m}`, athleteId: e.p.athleteId, player: e.p.fullName, team: e.p.team, opp, gameId: e.g.id, eventId: e.g.eventId, tipISO: e.g.tipISO,
+              market: m, side: 'Over', line: 0.5, mult: null, newsAdj: 0, l7: {}, date: D, spread: isNum(sp) ? sp : 0, pos: e.p.pos, status: 'Active', teammatesOut: e.p.teammatesOut, noCalib: true });
+            if (ev.dataSource !== 'espn' || !ev.distModel) return;
+            obs.push({ market: m, games: prof.n, dist: ev.distModel, y });
+          });
+          if (i % 8 === 7) await yieldUI();
+        }
+        calibCollectDay(D, obs);
+      }
+
+      // Daily ladders as they would have been built that morning (only games before D; pre-tip absences as known outs)
       let ladders = 0;
       if (needLadder) {
         const players = entries.filter(e => !e.row.didNotPlay && e.row.min > 0).map(e => {
@@ -7601,7 +8033,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (x) continue;                 // a day already known to have had no games
         histState.current = d; renderPropHistory();
         let res;
-        try { res = await rebuildDay(d, { needPicks: true, needLearn: false, needLadder: false, needAudit: false, needDark: false }); }
+        try { res = await rebuildDay(d, { needPicks: true, needLearn: false, needLadder: false, needAudit: false, needDark: false, needCalib: false }); }
         catch (e) { console.error('History quick look error', d, e); res = { status: 'error' }; }
         if (res.status === 'wait') { out.wait = true; continue; }   // last night's games are still going: use the day before
         if (res.status !== 'done') { out.error = true; out.net = !!res.net; break; }
@@ -7620,6 +8052,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       clearTimeout(histState.retry); histState.retry = null;
       let dates = datesToRebuild();
       const brainV0 = brain.version;   // a new or retired idea changes today's numbers too
+      const calibRev0 = calibStore.rev;   // so do newly scored days (v3.2 calibration)
       const quick = !seasonStartKey() || dates.length > HIST_QUICK_BACKLOG;
       if (!quick && !histRetryable(dates, manual).length) {
         if (manual) showToast('History is up to date.');
@@ -7645,8 +8078,10 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           let res;
           const prev = state.histMeta.processed[D];
           // A quick look, or a day built before the automatic team ratings, is redone completely (once).
-          const full = !prev || !!prev.prov || prev.dv !== TEAM_DATA_VERSION || prev.be !== brain.epoch;
-          const needs = { needPicks: full || (prev.pv || 1) !== PICKS_VERSION, needLearn: full || prev.lv !== LEARN_VERSION, needLadder: full || prev.ladv !== LADDER_VERSION, needAudit: full || (prev.gav || 0) !== GRADE_AUDIT_VERSION , needDark: full || !darkDayDone(D) };
+          const full = !prev || !!prev.prov || prev.dv !== TEAM_DATA_VERSION || prev.be !== brain.epoch || prev.cv !== CALIB_VERSION;
+          // A day whose learning data is already in a folded weekly total is not added again (it can't be taken back out).
+          const learnIn = !!prev && !prev.prov && prev.lv === LEARN_VERSION;
+          const needs = { needPicks: full || (prev.pv || 1) !== PICKS_VERSION, needLearn: weekEndKey(D) < learnFoldCutoff() ? !learnIn : (full || !learnIn), needLadder: full || prev.ladv !== LADDER_VERSION, needAudit: full || (prev.gav || 0) !== GRADE_AUDIT_VERSION , needDark: full || !darkDayDone(D), needCalib: full || !calibDayDone(D) };
           try { res = await rebuildDay(D, needs); } catch (e) { console.error('History rebuild error', D, e); res = { status: 'error' }; }
           if (res.status === 'done') {
             state.histMeta.processed[D] = histDoneMeta(res.games, res.picks ?? prev?.picks ?? 0);
@@ -7665,10 +8100,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         }
       } finally {
         histState.running = false; histState.current = ''; histState.phase = ''; histState.finishedAt = new Date();
-        Persist.saveNow(); tdFlush(); brainFlush(); darkFlush();
+        Persist.saveNow(); tdFlush(); brainFlush(); darkFlush(); calibFlush();
         // Ratings through yesterday for today's board once the box scores are in (63_teamdata.js).
         const ratingsMoved = tdApplyToday();
-        if (ratingsMoved || brain.version !== brainV0) Promise.resolve(buildCandidates()).catch(e => console.warn('Candidate rescan after ratings/brain update failed:', e));
+        // (forced: without it the scan keeps the list it already has for today)
+        if (ratingsMoved || brain.version !== brainV0 || calibStore.rev !== calibRev0) Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Candidate rescan after ratings/brain/calibration update failed:', e));
         if (typeof renderTeamDataPanel === 'function') renderTeamDataPanel();
         try { runDark({ force: true }); } catch (e) { console.error('Long-shot error:', e); }   // today's chances use the tail check the replay just re-fitted
         renderPropHistory(); renderReportCard(); renderHistory(); renderLearningPanel(); renderLadderPanel(); renderDarkPanel();
@@ -7987,8 +8423,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       ['BBRef', 'Basketball-Reference', 'Basketball-Reference.com team ratings, pasted in Tab 6 to refresh the matchup numbers.'],
       // ---- model & betting terms
       ['EV|EV%|+EV', 'Expected value', 'Average profit per $1 staked at your book\'s price if the model\'s win % is right. +EV = the price pays more than the risk.'],
-      ['A++', 'Grade A++', 'Top grade. Priced props: +6% EV or more and strong insulation. Unpriced: very steady player, 7+ of last 10 cleared, neutral-or-better matchup.'],
-      ['A+', 'Grade A+', 'Second grade. Priced: +1.5% EV or more and solid insulation. Unpriced: steady player who cleared 6+ of his last 10.'],
+      ['A++', 'Grade A++', 'Top grade. Priced props: +6% EV or more and strong insulation. Unpriced (v3.2): the calibrated chance of clearing is 60% or more (pushes left out).'],
+      ['A+', 'Grade A+', 'Second grade. Priced: +1.5% EV or more and solid insulation. Unpriced (v3.2): a calibrated chance of 56% or more.'],
       ['A+/A++', 'A+ and A++ grades', 'The two best grades.'],
       ['FLAG', 'FLAG grade', 'Two or more red flags or very low insulation. The model says stay away.'],
       ['SGP', 'Same-game parlay', 'Legs from the same game. Their results are linked, so the slip math accounts for correlation.'],
@@ -8011,12 +8447,13 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       ['L10 hits', 'Last-10 hits', 'How many of his last 10 games cleared this exact line.', { ci: true }],
       ['insulation|cold-night insulation|Cold-Night Floor', 'Cold-Night Insulation', '0-100 score for how well the prop survives a bad shooting night: rebounds, assists and free throws help; 3-point reliance, foul trouble, slow pace and tough defense hurt.', { ci: true }],
       ['typical line|model typical line', 'Typical line', 'Where books usually hang the line: the median of his projected outcomes minus 0.5. Auto picks are graded at this line.', { ci: true }],
-      ['model grade', 'Model grade', 'Grade without a book price: based on insulation, steadiness, last-10 hits and matchup. Add a price to get an EV grade.', { ci: true }],
+      ['model grade', 'Model grade', 'Grade without a book price. Since v3.2 it is the calibrated chance of clearing: A++ at 60%+, A+ at 56%+, A below that (B and FLAG still come from red flags and insulation). Add a price to get an EV grade.', { ci: true }],
       ['fair price|fair', 'Fair price', 'The payout multiplier at which this bet breaks even at the model\'s win %. If your book pays more, the bet is +EV.', { ci: true }],
       ['push', 'Push', 'The stat lands exactly on a whole-number line; the stake comes back.', { ci: true }],
       ['void', 'Void', 'Not graded: a push or the player didn\'t play.', { ci: true }],
       ['gap', 'Gap', 'Actual hit rate minus what the model said. Near zero = honest probabilities; negative = the model was overconfident.', { ci: true }],
-      ['calibration', 'Calibration', 'Whether 60% picks really hit about 60% of the time.', { ci: true }],
+      ['calibration', 'Calibration', 'Whether 60% picks really hit about 60% of the time. Since v3.2 the model also calibrates itself: for each stat it checks how often lines at each chance really hit on earlier days and moves its whole curve to match (switch: Learning From Past Results).', { ci: true }],
+      ['calibrated', 'Calibrated chance', 'The model\'s chance after its calibration step: lines it gave a certain chance on earlier days hit at a different rate, so the curve is moved to match (recent days count more; a higher line never gets a bigger chance than a lower one).', { ci: true }],
       ['implied', 'Implied probability', 'The win chance the book\'s price implies (1 ÷ multiplier, before removing the book\'s margin).', { ci: true }],
       ['vig', 'Vig', 'The sportsbook\'s built-in margin. Removing it ("de-vig") gives the book\'s honest probability.', { ci: true }],
       ['matchup weight', 'Matchup weight', 'Learned: how much of the pace/defense adjustment really shows up in results (1 = all of it, 0.5 = half).', { ci: true }],
@@ -9451,7 +9888,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     //  • Alt lines (v3.1.2, retuned v3.1.3): the Prop Board's alt lines above the
     //    model's center get the same check, fading out toward the center (propLineProbs).
     // =========================================================================
-    const DARK_VERSION = 2;   // 2 = chances are tail-checked (v3.1.1); days recorded as 1 are replayed once
+    const DARK_VERSION = 3;   // 2 = chances are tail-checked (v3.1.1); 3 = read from the calibrated model (v3.2); older days are replayed once
     const DARK_KEY = 'ironclad.v2.dark';
     const DARK_MARKETS = ['PTS', '3PM', 'REB', 'AST', 'PRA'];
     const DARK_RUNGS = {
@@ -10654,7 +11091,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         const zone = BRAIN_ZONES.find(z => z.k === brainZoneOf(idea)) || BRAIN_ZONES[0];
         const h = brainHash(idea.key || idea.id), u = (h & 0xffff) / 0xffff, v = (h >>> 16) / 0xffff;
         const [x, y] = zone.sample(u, v);
-        return { id: idea.id, x, y, stage: idea.stage, on: !brain.paused && !brain.disabled[idea.id], eff: brainCurEff(idea), progress: idea.stage === 'test' ? idea.oos.n / BRAIN_TARGET_N : 1, zone: zone.name };
+        return { id: idea.id, x, y, stage: idea.stage, on: !brain.paused && !brain.disabled[idea.id], eff: brainCurEff(idea), progress: idea.stage === 'test' ? Math.min(1, idea.oos.n / BRAIN_MAX_N) : 1, zone: zone.name };
       });
     }
     // "From the field": an idea is made once it passes its test; missed if it was dropped without ever going live.
@@ -10776,7 +11213,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const dir = idea.sign > 0 ? 'more' : 'less';
       if (idea.stage === 'test') {
         const e = bEdge(idea.oos);
-        return `Being tested: ${idea.oos.n} of ${BRAIN_TARGET_N} new props${idea.oos.n ? ` (so far ${brainPts(e)} vs the model)` : ''}. Found because they cleared ${dir} often than the model expected (${idea.is.n} props, ${brainPts(idea.is.r)}).`;
+        return `Being tested: ${idea.oos.n.toLocaleString()} new props so far (verdicts at ${BRAIN_LOOK_FIRST}, then every ${BRAIN_LOOK_EVERY} up to ${BRAIN_MAX_N.toLocaleString()})${idea.oos.n ? ` (so far ${brainPts(e)} vs the model)` : ''}. Found because they cleared ${dir} often than the model expected (${idea.is.n} props, ${brainPts(idea.is.r)}).`;
       }
       if (idea.stage === 'live') {
         const e = brainCurEff(idea), amt = brainPts(Math.abs(e)).replace('+', '');
@@ -10809,7 +11246,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         ${live.length ? `<ul class="mt-2 space-y-2">${live.map(i => row(i, brainIdeaStatus(i), `<button type="button" onclick="brainToggleIdea('${i.id}')" role="switch" aria-checked="${!brain.disabled[i.id]}" aria-label="Use this idea" class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-lg border ${brain.disabled[i.id] ? 'border-[#2D3D5E] text-gray-400' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'}">${brain.disabled[i.id] ? 'Off' : 'On'}</button>`)).join('')}</ul>`
           : '<p class="text-xs text-gray-500 mt-1">No idea has passed its test yet. That is the guardrail working: most patterns in sports data are luck.</p>'}`);
       set('brain-testing', `<h3 class="text-sm font-bold text-white">Being tested <span class="text-gray-500 font-normal">(${testing.length})</span></h3>
-        ${testing.length ? `<ul class="mt-2 space-y-2">${testing.map(i => row(i, `<div class="h-1.5 rounded-full bg-[#1B253A] overflow-hidden mt-0.5 mb-1"><div class="h-full bg-cyan-400" style="width:${Math.min(100, Math.round(i.oos.n / BRAIN_TARGET_N * 100))}%"></div></div>${brainIdeaStatus(i)}`)).join('')}</ul>`
+        ${testing.length ? `<ul class="mt-2 space-y-2">${testing.map(i => row(i, `<div class="h-1.5 rounded-full bg-[#1B253A] overflow-hidden mt-0.5 mb-1"><div class="h-full bg-cyan-400" style="width:${Math.min(100, Math.round(i.oos.n / BRAIN_MAX_N * 100))}%"></div></div>${brainIdeaStatus(i)}`)).join('')}</ul>`
           : '<p class="text-xs text-gray-500 mt-1">Nothing in the air right now. It looks for new ideas once a week.</p>'}`);
       set('brain-retired', `<h3 class="text-sm font-bold text-white">Dropped <span class="text-gray-500 font-normal">(${retired.length})</span></h3>
         ${retired.length ? `<ul class="mt-2 space-y-2">${retired.slice(0, 40).map(i => row(i, brainIdeaStatus(i))).join('')}</ul>` : '<p class="text-xs text-gray-500 mt-1">Nothing dropped yet.</p>'}`);
@@ -11595,7 +12032,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       // board / slate
       switchTab, toggleFilter, setGradeFilter, renderBoard, resetBoardFilters, togglePastProps, openDeepDive, closeDeepDive, openAddPropForPlayer,
       addAltToSlip, addAltFromLadder, updateLadderEv, setCustomAltSide, updateCustomAlt, addCustomAlt,
-      setLearningMode, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
+      setLearningMode, setCalibrationMode, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
       openGoldMotorPanel, closeGoldMotorPanel, saveGoldSettings, resetGoldSettings, renderGoldPanelList, refreshGoldMotorNow, deleteCustomProp, shiftSlateDate, goToTodaySlate, refreshSlateAndData,
       toggleProjectionSheet, openPropFromSheet, focusBoardGame, buildCandidates,
       // usage / matrix
@@ -11615,7 +12052,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     });
 
     // Debug handle for the browser console (and automated tests).
-    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK, propLineProbs, altSurvPair, altUsualFor, altFade, ALT_TAIL };
+    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK, propLineProbs, altSurvPair, altUsualFor, altFade, ALT_TAIL, calibStore, calibMapsFor, calibrateDist, calibApply, calibCollectDay, calibAddObs, calibSummary, calibDayDone, CALIB_CFG, CALIB_EDGES, chanceGrade, CHANCE_GRADE, histPreTipOuts, histLineupsBefore };
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeDeepDive(); closeCustomPropModal(); closeGoldMotorPanel(); }
@@ -11651,6 +12088,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       loadTeamData();
       loadBrain();
       loadDark();
+      loadCalib();
       // Book lines were removed in v2.9 and the Gemini Co-Pilot in v2.17: forget any saved keys and settings
       ['oddsKey', 'oddsBooks', 'oddsPreset', 'oddsAuto', 'geminiKey', 'geminiModel'].forEach(k => { if (k in state.settings) delete state.settings[k]; });
       try { localStorage.removeItem('ironclad.v2.lines'); } catch (e) { /* ignore */ }
