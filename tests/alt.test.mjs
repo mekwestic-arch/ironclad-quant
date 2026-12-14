@@ -7,7 +7,7 @@ const src = (f) => fs.readFileSync(path.join(import.meta.dirname, '..', 'src', f
 const shim = `const state = { todayKey: '20261207' }; function marketValue(g, m) { return computeMarketStat(g, m); }\n`;
 const code = [src('20_utils.js'), src('30_model.js'), src('35_parsers.js'), src('42_storage.js'), shim, src('81_dark.js')].join('\n');
 const names = ['buildCountDist', 'distCdf', 'lineOutcomeProbs', 'darkTail', 'darkUsual', 'darkCheckWith', 'darkCheckParams', 'darkTailCheck', 'darkStore',
-  'propLineProbs', 'altSurvPair', 'altUsualFor', 'altFade', 'ALT_TAIL', 'DARK_CHECK'];
+  'propLineProbs', 'altSurvPair', 'altUsualFor', 'altFade', 'ALT_TAIL', 'DARK_CHECK', 'DARK_VERSION'];
 const M = new Function(code + `\nreturn { ${names.join(', ')} };`)();
 
 let passed = 0;
@@ -132,7 +132,7 @@ t('his usual night is computed once per profile and market', () => {
   assert.equal(M.altUsualFor(null, 'PTS'), null);
 });
 t('uses the tail check in force on the prop\'s date (walk-forward)', () => {
-  M.darkStore.days = { '20261201': { v: 2, t: [5000, 900, -1400, 700, -900, 2600] } };
+  M.darkStore.days = { '20261201': { v: M.DARK_VERSION, t: [5000, 900, -1400, 700, -900, 2600] } };
   M.darkStore.rev++;
   const late = M.propLineProbs(P({ date: '20261207' }), 36.5, 'Over').win, early = M.propLineProbs(P({ date: '20261201' }), 36.5, 'Over').win;
   const cpL = M.darkCheckParams('20261207'), cpE = M.darkCheckParams('20261201');

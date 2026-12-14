@@ -104,6 +104,7 @@
       if (saved.histMeta && typeof saved.histMeta.processed === 'object') {
         state.histMeta = { processed: { ...saved.histMeta.processed } };
         if (typeof saved.histMeta.seasonStart === 'string') state.histMeta.seasonStart = saved.histMeta.seasonStart;
+        if (saved.histMeta.lineups && typeof saved.histMeta.lineups === 'object') state.histMeta.lineups = { ...saved.histMeta.lineups };   // v3.2 pre-tip absences
       }
       if (saved.gradeAudit && saved.gradeAudit.v === 1 && saved.gradeAudit.days && typeof saved.gradeAudit.days === 'object') state.gradeAudit = { v: 1, rev: 1, days: { ...saved.gradeAudit.days } };
     }

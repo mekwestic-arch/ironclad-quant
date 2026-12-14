@@ -1,10 +1,10 @@
     // =========================================================================
     // 11B. UI — TODAY'S CANDIDATES (auto-ranked spots; you supply the book price)
     // =========================================================================
-    // Ranking can't use EV (no prices yet). It scores what the model *can* judge:
-    // steadiness (projection vs spread of outcomes), cold-night insulation, the season record
-    // at the line and role/usage spikes. A hot last 10 and the matchup are already inside the
-    // projection, so they only count here if the A++ evidence check (64_grading.js) proves they help.
+    // Ranking can't use EV (no prices yet). Since v3.2 it is the calibrated chance of a hit at the typical
+    // line, after the brain's live ideas, minus 4 points per red flag. (v2.12–v3.1 ranked on steadiness,
+    // insulation and the season record; on 1,192 graded picks that ranking didn't predict hits at all:
+    // ranks 1–5 hit 55.1%, ranks 16–30 hit 58.3%. Hit rates did rise with the model's chance.)
     const CANDIDATE_MARKETS = ['PTS', 'REB', 'AST', 'PRA', 'P+R', 'P+A', 'R+A'];
     const candState = { dateKey: null, loading: false, done: 0, total: 0, rows: [], market: 'ALL', builtAt: null };
 
@@ -14,16 +14,9 @@
     }
 
     function scoreCandidate(ev) {
-      const consistency = ev.proj / Math.max(1, ev.stdDev);            // ~2.5 (volatile) .. 6+ (steady)
       const reds = ev.flags.filter(f => f.sev === 'red').length;
-      const active = gradeRecipeFor(ev.date || state.viewDateKey).active;
-      const on = (key) => !!(active & GRADE_INGS.find(g => g.key === key).bit);
-      let score = (on('steady') ? 2.0 * consistency : 0) + 0.06 * (ev.insul || 50) + (ev.isUsgSpike ? 1.5 : 0) - 3 * reds;
-      if (on('season')) score += 4 * ((isNum(ev.seasonRate) ? ev.seasonRate : 0.5) - 0.5);
-      if (on('hot')) score += 4 * ((isNum(ev.l10Rate) ? ev.l10Rate : 0.5) - 0.5);
-      if (on('matchup') && isNum(ev.matchupLift)) score += 80 * ev.matchupLift;
-      if (ev.brain) score += 25 * ev.brain.adj;   // a proven idea moves a prop up or down the list (±8 pts -> ±2)
-      return score;
+      const p = isNum(ev.hitProb) ? ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0)) : 0.5;   // brain included
+      return 100 * p - 4 * reds;
     }
 
     async function buildCandidates({ force = false } = {}) {

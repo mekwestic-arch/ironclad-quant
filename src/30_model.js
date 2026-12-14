@@ -134,7 +134,17 @@
       if (l.gameKey) return l.gameKey;
       return `${[String(l.team || ''), String(l.opp || '')].sort().join('|')}|${l.date || ''}`;
     }
-    function legCorrelation(a, b) {
+    // The correlation the slip math uses: measured from shared games when both game logs are loaded (69_corr.js),
+    // otherwise the rule below.
+    function legCorrelation(a, b) { return legCorrelationInfo(a, b).rho; }
+    function legCorrelationInfo(a, b) {
+      const prior = legCorrelationRule(a, b);
+      if (!prior) return { rho: 0, n: 0, prior: 0, source: 'rule' };
+      const opp = a.team && b.team && a.team !== b.team && normalizeStr(a.player) !== normalizeStr(b.player);
+      const L = !opp && typeof learnedLegCorrelation === 'function' ? learnedLegCorrelation(a, b, prior) : null;
+      return L || { rho: prior, n: 0, prior, source: 'rule' };
+    }
+    function legCorrelationRule(a, b) {
       if (!a || !b) return 0;
       const ca = MARKET_DEFS[a.market]?.comps || [];
       const cb = MARKET_DEFS[b.market]?.comps || [];

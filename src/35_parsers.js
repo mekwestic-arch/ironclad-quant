@@ -167,6 +167,7 @@
             pos: entry?.athlete?.position?.abbreviation || '',
             team: teamAbbr, opp: (eventMeta.teams || []).find(t => t !== teamAbbr) || '',
             didNotPlay: dnp || (eventMeta.state === 'post' && minVal === 0 && pts === 0 && reb === 0 && ast === 0),
+            espnDnp: Boolean(entry?.didNotPlay), dnpReason: String(entry?.reason || ''),   // ESPN's own DNP flag and reason ("COACH'S DECISION", …)
             min: minVal, stats: { pts, reb, ast, stl, blk, pf, tpm },
             box: { fgm, fga, tpa, ftm, fta, oreb: numAt(iOreb), dreb: numAt(iDreb), tov: numAt(iTo) },   // for team totals (63_teamdata.js)
             lineSummary: `${pts}P / ${reb}R / ${ast}A`,

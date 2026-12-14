@@ -205,7 +205,9 @@
           grade: '—', gradeColor: 'gray', tsSignal: '', dataSource: 'none', nGames: 0, hitL10: null, hitSeason: null, build: null, pf: null, ftr: null, threePar: null };
       }
 
-      const dist = buildCountDist(pr.proj, pr.variance);
+      // The model's curve, then the calibration learned from past days (67_calib.js) for ESPN-log projections.
+      const distModel = buildCountDist(pr.proj, pr.variance);
+      const dist = pr.source === 'espn' && !prop.noCalib ? calibrateDist(distModel, prop.market, profile?.n, asOf) : distModel;
       // The prop's own line keeps the core model; a long shot added from Dancing in the Dark keeps that section's tail check,
       // so the board agrees with the card. Any other line (a slip leg moved to an alt line) gets the alt-line tail check,
       // the same numbers the Alt-Line Ladder shows (propLineProbs, 81_dark.js).
@@ -273,7 +275,7 @@
       const recipe = gradeBasis === 'model' ? gradeRecipeFor(asOf) : null;
 
       // ---- The brain: this prop's facts, and the ideas that were live before its date
-      const fGrade = redCount >= 2 || insul < 45 ? 'FLAG' : redCount === 1 || insul < 65 ? 'B' : modelGradeFrom(ingr, (recipe || gradeRecipeFor(asOf)).active);
+      const fGrade = redCount >= 2 || insul < 45 ? 'FLAG' : redCount === 1 || insul < 65 ? 'B' : chanceGrade(win0 / Math.max(1e-6, 1 - push0));
       const Lg = opp.lg || LEAGUE;
       const brainMask = brainFeatures({
         market: prop.market, home: game ? game.home === prop.team : null,
@@ -296,8 +298,10 @@
       else if (gradeBasis === 'ev' && evPct >= 6.0 && insul >= 78) { grade = 'A++'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'ev' && evPct >= 1.5 && insul >= 68) { grade = 'A+'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'model') {
-        grade = modelGradeFrom(ingr, recipe.active);
-        oldGrade = oldModelGrade({ insul, consistency, l10Rate, matchupLift });
+        // v3.2: the grade is the calibrated chance (after the brain), so a higher grade means a likelier hit.
+        // The old checklist recipe is kept alongside as `oldGrade` for the Report Card's comparison.
+        grade = chanceGrade(win / Math.max(1e-6, 1 - push));
+        oldGrade = modelGradeFrom(ingr, recipe.active);
         if (grade !== 'A') gradeColor = 'emerald';
       }
       // A big model-vs-history gap can't earn A++ (manual baselines are labeled, not capped).
@@ -325,7 +329,7 @@
         impliedProb: mult ? 1 / mult : null, evPct, fairMult, qKellyStake, insul, flags, grade, gradeColor, gradeBasis, tsSignal,
         gradeUncapped, oldGrade, stackedBy, ingr: ingr.m, ingrRelaxed: ingr.r, recipeActive: recipe ? recipe.active : null, seasonRate, l10Rate, matchupLift, consistency,
         dataSource: pr.source, nGames: profile?.n || 0, hitL10, hitSeason, build: pr, pf, ftr, threePar, learn, rawWin,
-        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing,
+        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing, distModel,
         tailNote: lp.kind === 'long shot' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0, pb: side === 'Under' ? 1 - +prop.tailCheck.pb : +prop.tailCheck.pb } : null,
         altNote: lp.kind === 'alt line' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0 } : null };
     }

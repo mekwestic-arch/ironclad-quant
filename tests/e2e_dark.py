@@ -44,7 +44,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.wait_for_function("__ironclad.darkState.reads.length > 0", timeout=30000)
-    check('version 3.1.3 with the core model unchanged', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.1.3', 'v3.0'])
+    check('version 3.2.0 with the calibrated model', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.2.0', 'v3.2'])
 
     # ---- tonight's read
     info = page.evaluate("""(() => { const S = __ironclad, D = S.darkState, Z = S.DARK_CFG;
@@ -228,6 +228,15 @@ with sync_playwright() as p:
     for dk, day in PAST.items():
         for team, slot in day.items():
             for aid, name, sd, v in slot['players']: truth[(dk, str(aid))] = sd
+    # Dec 6 is served from the recorded SAC@DEN box score (fixtures/summary_final.json), not the game-log fixtures
+    id_by_name = {v: k for k, v in NAME_BY_ID.items()}
+    for tm in json.load(open(os.path.join(FIX, 'summary_final.json')))['boxscore']['players']:
+        for st in tm['statistics']:
+            for a in st['athletes']:
+                aid = id_by_name.get(a['athlete']['displayName'])
+                if a.get('didNotPlay') or not a.get('stats') or not aid: continue
+                v = dict(zip(st['labels'], a['stats']))
+                truth[('20261206', str(aid))] = {'pts': int(v['PTS']), 'reb': int(v['REB']), 'ast': int(v['AST']), 'stl': int(v['STL']), 'blk': int(v['BLK']), 'tpm': int(v['3PT'].split('-')[0])}
     rbad = []
     for r in reb:
         sd = truth.get((r['date'], str(r['athleteId'])))
@@ -292,6 +301,7 @@ with sync_playwright() as p:
     # upgrade from v3.0: no long-shot record yet -> only the long shots are replayed; picks, ladders, learning and the brain stay as they were
     sig_js = """JSON.stringify([__ironclad.state.autoTracked.map(r => [r.id, r.grade, r.status, r.modelProb]).sort(), __ironclad.state.ladderLog.map(l => [l.id, l.jointProb, l.legs.map(x => x.status).join('')]).sort(),
         Object.keys(__ironclad.state.learn.days).sort(), __ironclad.brain.version, Object.keys(__ironclad.brain.ideas || {}).length])"""
+    page.evaluate("__ironclad.runAutoTrack()")   # today's open picks follow the board scanned after the reload (it runs on a 4 s throttle otherwise)
     before = page.evaluate(sig_js)
     reb_ids = sorted(page.evaluate("__ironclad.darkStore.log.filter(r => r.src === 'rebuilt').map(r => r.id + r.status)"))
     page.evaluate("(() => { const S = __ironclad; localStorage.removeItem('ironclad.v2.dark'); S.darkStore.days = {}; S.darkStore.log = S.darkStore.log.filter(r => r.src === 'live'); S.darkStore.rev++; })()")
@@ -301,7 +311,9 @@ with sync_playwright() as p:
     page.wait_for_function("!__ironclad.histState.running", timeout=600000)
     print(f'TIMING v3.0 -> v3.1 long-shot replay: {_t.time() - t0:.1f}s')
     check('upgrading from v3.0 replays every past day once for the long shots', todo >= len(hist['days']) and page.evaluate("__ironclad.datesToRebuild().length") == 0, f'todo {todo}')
-    check('…and leaves every pick, ladder, learning day and brain idea untouched', page.evaluate(sig_js) == before)
+    _after = json.loads(page.evaluate(sig_js)); _before = json.loads(before)
+    check('…and leaves every pick, ladder, learning day and brain idea untouched', _after == _before,
+          str([(i, [x for x in _after[i] if x not in _before[i]][:3] if isinstance(_after[i], list) else _after[i], [x for x in _before[i] if x not in _after[i]][:3] if isinstance(_before[i], list) else _before[i]) for i in range(len(_after)) if _after[i] != _before[i]]))
     check('…and rebuilds the same long-shot record', sorted(page.evaluate("__ironclad.darkStore.log.filter(r => r.src === 'rebuilt').map(r => r.id + r.status)")) == reb_ids)
 
     # upgrade from v3.1.0: a version-1 long-shot record (no tail check) is replayed once; nothing else moves
@@ -312,7 +324,9 @@ with sync_playwright() as p:
     page.wait_for_function("!__ironclad.histState.running", timeout=600000)
     check('upgrading from v3.1.0 replays the long-shot record once with the tail check', todo >= len(hist['days']) and page.evaluate("__ironclad.datesToRebuild().length") == 0
           and page.evaluate("Object.values(__ironclad.darkStore.days).every(d => d.v === __ironclad.DARK_VERSION)"), f'todo {todo}')
-    check('…and leaves every pick, ladder, learning day and brain idea untouched', page.evaluate(sig_js) == before)
+    _after = json.loads(page.evaluate(sig_js)); _before = json.loads(before)
+    check('…and leaves every pick, ladder, learning day and brain idea untouched', _after == _before,
+          str([(i, [x for x in _after[i] if x not in _before[i]][:3] if isinstance(_after[i], list) else _after[i], [x for x in _before[i] if x not in _after[i]][:3] if isinstance(_before[i], list) else _before[i]) for i in range(len(_after)) if _after[i] != _before[i]]))
     check('…and rebuilds the same long-shot record', sorted(page.evaluate("__ironclad.darkStore.log.filter(r => r.src === 'rebuilt').map(r => r.id + r.status)")) == reb_ids)
 
     # phone

@@ -14,7 +14,7 @@
     // Fits are variance-weighted (each player-game standardized by the model's own
     // SD) and ridge-shrunk toward "no change".
     // =========================================================================
-    const LEARN_VERSION = 2;
+    const LEARN_VERSION = 3;   // 3 = replayed with pre-tip absences (v3.2); older data is re-collected
     const LEARN_K = 300;          // pseudo-observations of "no change" for the spread scale
     // Prior SD of each weight around 1 ("no change"), in the standardized fit: base is held tight,
     // matchup weights may move about ±0.35 before the data has to argue harder.
@@ -219,6 +219,14 @@
       // mark past days as "learning not collected" so the history rebuild gathers it again.
       Object.values((state.histMeta && state.histMeta.processed) || {}).forEach(x => { if (x && x.lv === LEARN_VERSION) x.lv = 0; });
     }
+    // Weeks that end before this day are kept as weekly totals (see compactLearnDays).
+    function learnFoldCutoff() { return keyOfDayIndex(dayIndexOf(state.todayKey || localDateKey()) - LEARN_DAILY_KEEP); }
+    // Store one replayed day. In a week already folded into a weekly total the day is added to that total
+    // (writing it under its own date could overwrite the total when the date is the week's last day).
+    function learnStoreDay(D, learnedDay) {
+      const wk = weekEndKey(D), into = wk < learnFoldCutoff() ? state.learn.days[wk] : null;
+      if (into) addLearnDay(into, learnedDay); else state.learn.days[D] = learnedDay;
+    }
     let learnSaveTimer = null;
     function saveLearn() {
       clearTimeout(learnSaveTimer);
@@ -247,6 +255,7 @@
 
     // ---------------------------------------------------------------- panel (Tab 5)
     function renderLearningPanel() {
+      try { renderCalibPanel(); } catch (e) { console.warn('Calibration panel:', e); }
       const el = document.getElementById('learn-body');
       if (!el) return;
       const on = learnEnabled();
@@ -319,7 +328,7 @@
         if (both.length >= 10) {
           const br = (k) => mean(both.map(r => ((r[k] / Math.max(1e-6, 1 - (+r.pushProb || 0))) - (r.status === 'Hit' ? 1 : 0)) ** 2));
           const bRaw = br('rawProb'), bL = br('modelProb');
-          eff.innerHTML = `On ${both.length} graded picks made with learning on: Brier <span class="font-mono text-white">${bRaw.toFixed(3)}</span> original → <span class="font-mono ${bL <= bRaw ? 'text-emerald-400' : 'text-rose-300'}">${bL.toFixed(3)}</span> learned (lower is better).`;
+          eff.innerHTML = `On ${both.length} graded picks made with learning on: Brier <span class="font-mono text-white">${bRaw.toFixed(3)}</span> original → <span class="font-mono ${bL <= bRaw ? 'text-emerald-400' : 'text-rose-300'}">${bL.toFixed(3)}</span> as shown (learning${state.settings.calibration !== 'off' ? ', calibration' : ''} and the brain; lower is better).`;
         } else eff.textContent = both.length ? `${both.length} graded pick${both.length === 1 ? '' : 's'} made with learning on so far — the original-vs-learned comparison appears at 10.` : '';
       }
     }

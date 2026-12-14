@@ -12,7 +12,7 @@
     // out of the recipe and come back only if the results prove they help.
     // One A++ per player per game, so one bad night can't count three times.
     // =========================================================================
-    const GRADE_VERSION = 2;           // stored on each tracked pick (absent = the old recipe)
+    const GRADE_VERSION = 3;           // stored on each tracked pick (absent = the old recipe; 2 = checklist; 3 = calibrated chance, v3.2)
     const GRADE_AUDIT_VERSION = 1;     // bump to re-collect the per-day evidence
     const GRADE_INGS = [
       { key: 'steady', bit: 1, label: 'Steady projection', strict: 'projection at least 3.6× its spread', relaxed: '3.0×', defaultOn: true },
@@ -42,6 +42,9 @@
       if (insul >= 68 && consistency >= 3.0 && isNum(l10Rate) && l10Rate >= 0.6) return 'A+';
       return 'A';
     }
+    // v3.2: model-line grades come straight from the calibrated chance of a hit (pushes left out).
+    const CHANCE_GRADE = { 'A++': 0.60, 'A+': 0.56 };
+    function chanceGrade(p) { return !isNum(p) ? 'A' : p >= CHANCE_GRADE['A++'] ? 'A++' : p >= CHANCE_GRADE['A+'] ? 'A+' : 'A'; }
     function modelGradeFrom(ingr, active) {
       if (!active) return 'A';
       if ((ingr.m & active) === active) return 'A++';

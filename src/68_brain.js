@@ -8,24 +8,31 @@
     //
     //   Ideas are slices of those facts (one or two, overall or for one market): "AST Overs for role players
     //   in fast games". Once a week the brain searches the last 35 days for slices where Overs hit clearly more
-    //   or less often than the model said, and proposes the strongest. Then it waits: an idea is judged once,
-    //   on the next 400 matching props it had never seen. Confirmed (same direction, z ≥ 2) -> live, and it
-    //   shifts the chance of matching props by a shrunk, capped amount. Not confirmed -> retired. Live ideas
-    //   keep being checked on new games and are retired if the edge fades or flips. Everything is dated, so a
-    //   past day only ever uses ideas that were already live before it.
+    //   or less often than the model said, and proposes the strongest. Then it waits for matching props it had
+    //   never seen. v3.2: the evidence keeps building — a first verdict at 400 new props, then another every
+    //   200 up to 2,000. Confirmed (same direction, z ≥ 2.6, a bar set for repeated looks) -> live, and it
+    //   shifts the chance of matching props by a shrunk, capped amount. Dropped once even an optimistic read
+    //   is under 1.5 points, or at 2,000 props without confirmation. (v3.0 judged once at 400 props, which
+    //   could only confirm effects of about 7+ points.) Live ideas keep being checked on new games and are
+    //   retired if the edge fades or flips. Everything is dated, so a past day only ever uses ideas that were
+    //   already live before it.
     //
-    //   Guardrails: one look per test (no peeking until it "works"), error bars widened for one player's
-    //   markets moving together, effects pulled halfway back and capped (±5 pts an idea, ±8 total), a
-    //   plain-English changelog, a version number, a pause switch, per-idea veto and a full reset.
+    //   Guardrails: a stricter bar for repeated looks, error bars widened for one player's markets moving
+    //   together, effects pulled halfway back and capped (±5 pts an idea, ±8 total), a plain-English
+    //   changelog, a version number, a pause switch, per-idea veto and a full reset.
     // =========================================================================
     const BRAIN_KEY = 'ironclad.v2.brain';
-    const BRAIN_SCHEMA = 1;
+    const BRAIN_SCHEMA = 2;               // v3.2: re-learned once on the calibrated model with sequential tests
     const BRAIN_MARKETS = ['PTS', 'REB', 'AST', 'PRA', 'P+R', 'P+A', 'R+A'];   // the morning scan's markets
     const BRAIN_ROW_DAYS = 35;           // raw observations kept for finding new ideas
     const BRAIN_MAX_TESTING = 24;        // ideas under test at once
     const BRAIN_TARGET_N = 400;          // later props an idea is judged on (decided once, when reached)
     const BRAIN_Z_PROPOSE = 2.5, BRAIN_MIN_N_PROPOSE = 150, BRAIN_MIN_R_PROPOSE = 0.03;
-    const BRAIN_Z_PROMOTE = 2.0;
+    const BRAIN_Z_PROMOTE = 2.0;         // (v3.0's one-look bar; kept for reference)
+    const BRAIN_LOOK_FIRST = 400, BRAIN_LOOK_EVERY = 200, BRAIN_MAX_N = 2000;   // sequential test (v3.2)
+    const BRAIN_Z_SEQ = 2.6;             // confirmation bar that holds up under repeated looks (Pocock-style)
+    const BRAIN_FUTILITY = 0.015;        // drop once the optimistic end (edge + 2 SE) is under 1.5 points
+    const BRAIN_MAX_TEST_DAYS_LONG = 150; // still undecided this long after it was proposed: dropped
     const BRAIN_SHRINK_N = 400;          // applied effect = measured edge × n / (n + 400)
     const BRAIN_CAP_IDEA = 0.05, BRAIN_CAP_TOTAL = 0.08;
     const BRAIN_CLUSTER = 1.8;           // one player's markets move together: widen the error bars
@@ -98,6 +105,7 @@
     function bAdd(s, r) { s.n++; s.h += r.y; s.sp += r.p; s.sv += r.p * (1 - r.p); }
     function bEdge(s) { return s.n ? (s.h - s.sp) / s.n : 0; }                                  // actual hit rate − model's chance
     function bZ(s) { return s.sv > 0 ? (s.h - s.sp) / Math.sqrt(s.sv * BRAIN_CLUSTER) : 0; }
+    function bSe(s) { return s.n ? Math.sqrt(Math.max(0, s.sv) * BRAIN_CLUSTER) / s.n : 1; }
     function brainMatches(idea, r) {
       if (idea.mk >= 0 && r.m !== idea.mk) return false;
       if (!(r.mask & (1 << idea.f1))) return false;
@@ -191,20 +199,25 @@
         const hit = rows.filter(r => brainMatches(idea, r));
         hit.forEach(r => bAdd(idea.oos, r));
         if (idea.stage === 'test') {
-          if (idea.oos.n >= BRAIN_TARGET_N) {
-            const z = bZ(idea.oos), r = bEdge(idea.oos);
-            if (Math.sign(r) === idea.sign && z * idea.sign >= BRAIN_Z_PROMOTE) {
+          const n = idea.oos.n, age = goldDayDiff(D, idea.born);
+          if (n >= BRAIN_LOOK_FIRST && n >= (idea.nextLook || BRAIN_LOOK_FIRST)) {
+            idea.nextLook = (Math.floor(n / BRAIN_LOOK_EVERY) + 1) * BRAIN_LOOK_EVERY;
+            const z = bZ(idea.oos), r = bEdge(idea.oos), se = bSe(idea.oos);
+            if (Math.sign(r) === idea.sign && z * idea.sign >= BRAIN_Z_SEQ) {
               const eff = brainShrunk(idea.oos);
               Object.assign(idea, { stage: 'live', promotedAt: D, eff: [[D, +eff.toFixed(4)]], post: bStat(), nextCheck: BRAIN_TARGET_N });
               brain.version++;
-              brainLog(D, 'live', idea, `Went live: ${brainIdeaText(idea)} — on ${idea.oos.n} new props they hit ${pts(r)} vs the model (z ${z.toFixed(1)}). The brain now adds ${pts(eff)}.`);
-            } else {
+              brainLog(D, 'live', idea, `Went live: ${brainIdeaText(idea)} — on ${n} new props they hit ${pts(r)} vs the model (z ${z.toFixed(1)}). The brain now adds ${pts(eff)}.`);
+            } else if (idea.sign * r + 2 * se < BRAIN_FUTILITY || n >= BRAIN_MAX_N) {
               Object.assign(idea, { stage: 'retired', retiredAt: D, why: 'not confirmed' });
-              brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — on ${idea.oos.n} new props it was ${pts(r)} vs the model (z ${z.toFixed(1)}), not enough to trust.`);
+              brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — on ${n} new props it was ${pts(r)} vs the model (z ${z.toFixed(1)}), ${n >= BRAIN_MAX_N ? 'still not enough to trust' : 'too small to matter even at its best'}.`);
             }
-          } else if (goldDayDiff(D, idea.born) > BRAIN_MAX_TEST_DAYS) {
+          } else if (n < BRAIN_LOOK_FIRST && age > BRAIN_MAX_TEST_DAYS) {
             Object.assign(idea, { stage: 'retired', retiredAt: D, why: 'too rare' });
-            brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — too rare to test (${idea.oos.n} props in ${BRAIN_MAX_TEST_DAYS} days).`);
+            brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — too rare to test (${n} props in ${BRAIN_MAX_TEST_DAYS} days).`);
+          } else if (age > BRAIN_MAX_TEST_DAYS_LONG) {
+            Object.assign(idea, { stage: 'retired', retiredAt: D, why: 'not confirmed' });
+            brainLog(D, 'retired', idea, `Dropped: ${brainIdeaText(idea)} — still undecided after ${n} new props in ${BRAIN_MAX_TEST_DAYS_LONG} days.`);
           }
           return;
         }
@@ -244,7 +257,7 @@
         const id = `i${(++brain.seq).toString(36)}`;
         const idea = { id, key, mk: c.mk, f1: c.f1, f2: c.f2, sign: Math.sign(c.r), born: D, stage: 'test', is: { n: c.n, r: +c.r.toFixed(4), z: +c.z.toFixed(2) }, oos: bStat() };
         brain.ideas[id] = idea;
-        brainLog(D, 'proposed', idea, `New idea: ${brainIdeaText(idea)} — over the last ${days.length} days they hit ${pts(c.r)} vs the model (${c.n} props, z ${c.z.toFixed(1)}). Testing it on the next ${BRAIN_TARGET_N} it hasn't seen.`);
+        brainLog(D, 'proposed', idea, `New idea: ${brainIdeaText(idea)} — over the last ${days.length} days they hit ${pts(c.r)} vs the model (${c.n} props, z ${c.z.toFixed(1)}). Testing it on new props it hasn't seen (first verdict at ${BRAIN_LOOK_FIRST}, then every ${BRAIN_LOOK_EVERY} up to ${BRAIN_MAX_N.toLocaleString()}).`);
       });
       // keep the store small: old retired ideas collapse into the changelog
       const old = Object.values(brain.ideas).filter(i => i.stage === 'retired' && goldDayDiff(D, i.retiredAt) > 120);

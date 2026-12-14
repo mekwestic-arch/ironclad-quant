@@ -54,12 +54,54 @@
     }
     // dv: rebuilt with team ratings from that day's earlier box scores (v2.17)
     // be: the brain epoch it was replayed with (a brain reset replays the season)
-    const histDoneMeta = (games, picks) => ({ games, picks, lv: LEARN_VERSION, ladv: LADDER_VERSION, pv: PICKS_VERSION, gav: GRADE_AUDIT_VERSION, dv: TEAM_DATA_VERSION, be: brain.epoch });
+    // cv: replayed with the calibrated model and pre-tip absences (v3.2)
+    const histDoneMeta = (games, picks) => ({ games, picks, lv: LEARN_VERSION, ladv: LADDER_VERSION, pv: PICKS_VERSION, gav: GRADE_AUDIT_VERSION, dv: TEAM_DATA_VERSION, be: brain.epoch, cv: CALIB_VERSION });
     function histDayModelDone(x) {
-      return !!x && !x.prov && x.lv === LEARN_VERSION && x.ladv === LADDER_VERSION && (x.pv || 1) === PICKS_VERSION && (x.gav || 0) === GRADE_AUDIT_VERSION && x.dv === TEAM_DATA_VERSION && x.be === brain.epoch;
+      return !!x && !x.prov && x.lv === LEARN_VERSION && x.ladv === LADDER_VERSION && (x.pv || 1) === PICKS_VERSION && (x.gav || 0) === GRADE_AUDIT_VERSION && x.dv === TEAM_DATA_VERSION && x.be === brain.epoch && x.cv === CALIB_VERSION;
     }
     // Done = picks/learning/ladders current AND that day's team box-score totals stored (they can be dropped if storage fills up).
-    function histDayDone(x, D) { return histDayModelDone(x) && !!teamData.days[D] && darkDayDone(D); }
+    function histDayDone(x, D) { return histDayModelDone(x) && !!teamData.days[D] && darkDayDone(D) && calibDayDone(D); }
+
+    // ---- Who was out before tip (v3.2). ESPN's box scores leave inactive players out entirely and list coach's-decision
+    // DNPs, which are decided during the game. So a replayed day counts as out: players missing from the box score who
+    // played in one of the team's last 3 games, and DNPs for a stated reason other than a coach's decision. Lineups seen
+    // in this session are kept in memory (the replay runs oldest first); the last 4 games per team are saved for the
+    // next day's single-day rebuild.
+    const histLineups = new Map();   // team -> Map(dateKey -> [athleteIds who played])
+    function histLineupsOf(team) {
+      const mem = histLineups.get(team) || new Map();
+      const saved = ((state.histMeta.lineups || {})[team] || []).filter(x => Array.isArray(x) && x.length === 2);
+      saved.forEach(([d, ids]) => { if (!mem.has(d)) mem.set(d, String(ids || '').split(',').filter(Boolean)); });
+      return mem;
+    }
+    function histLineupsBefore(team, D, n = 3) {
+      const dates = [...histLineupsOf(team).keys()].filter(d => d < D).sort().slice(-n);
+      const m = histLineupsOf(team), out = new Set();
+      dates.forEach(d => (m.get(d) || []).forEach(id => out.add(String(id))));
+      return out;
+    }
+    function histLineupsAdd(D, entries) {
+      const byTeam = {};
+      entries.forEach(e => { if (!e.row.didNotPlay && e.row.min > 0) (byTeam[e.p.team] || (byTeam[e.p.team] = [])).push(String(e.p.athleteId)); });
+      const meta = state.histMeta.lineups || (state.histMeta.lineups = {});
+      Object.entries(byTeam).forEach(([t, ids]) => {
+        if (!histLineups.has(t)) histLineups.set(t, new Map());
+        histLineups.get(t).set(D, ids);
+        const kept = (meta[t] || []).filter(x => Array.isArray(x) && x[0] !== D);
+        kept.push([D, ids.join(',')]);
+        meta[t] = kept.sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-4);
+      });
+    }
+    // Team -> athlete ids known to be out before tip on D.
+    function histPreTipOuts(D, entries) {
+      const outs = {}, inBox = {}, anyBox = new Set();
+      const add = (t, id) => { const a = outs[t] || (outs[t] = []); if (!a.includes(id)) a.push(id); };
+      entries.forEach(e => { const id = String(e.p.athleteId); (inBox[e.p.team] || (inBox[e.p.team] = new Set())).add(id); anyBox.add(id); });
+      entries.forEach(e => { if (e.row.espnDnp && e.row.dnpReason && !/coach/i.test(e.row.dnpReason)) add(e.p.team, String(e.p.athleteId)); });
+      // missing from his team's box score but recently in its rotation (not traded: he would be in another box score)
+      Object.keys(inBox).forEach(t => histLineupsBefore(t, D).forEach(id => { if (!anyBox.has(id)) add(t, id); }));
+      return outs;
+    }
     function datesToRebuild() {
       const start = seasonStartKey();
       if (!start) return [];
@@ -79,11 +121,11 @@
       [...profileMemo.keys()].forEach(k => { if (k.split('|')[1] === dateKey) profileMemo.delete(k); });
     }
 
-    async function rebuildDay(D, { needPicks = true, needLearn = true, needLadder = true, needAudit = true, needDark = true } = {}) {
+    async function rebuildDay(D, { needPicks = true, needLearn = true, needLadder = true, needAudit = true, needDark = true, needCalib = true } = {}) {
       const sb = await fetchJsonWithRetry(`${ESPN_SITE}/scoreboard?dates=${D}`, 2, 600);
       if (!sb) return { status: 'error', net: true };
       const games = parseScoreboardSlate(sb).filter(g => g.eventId && !histGameOff(g, D));   // postponed / canceled games are left out, not fatal
-      if (!games.length) { tdCollect(D, [], 0); darkMarkEmpty(D); return { status: 'done', games: 0, picks: 0 }; }
+      if (!games.length) { tdCollect(D, [], 0); darkMarkEmpty(D); calibMarkEmpty(D); return { status: 'done', games: 0, picks: 0 }; }
       if (games.some(g => g.state === 'in' || g.state === 'pre')) return { status: 'wait' };
       const summaries = await mapLimit(games, 3, async (g) => {
         const data = await fetchJsonWithRetry(`${ESPN_SITE}/summary?event=${g.eventId}`, 2, 600);
@@ -92,7 +134,7 @@
       if (summaries.some(x => !x || !x.rows)) return { status: 'error' };   // one box score missing: try the day again later
       // Team totals for the automatic ratings (63_teamdata.js). D's own games only count for later dates.
       tdCollect(D, summaries, games.length);
-      if (!needPicks && !needLearn && !needLadder && !needAudit && !needDark) return { status: 'done', games: games.length, picks: null };   // only the totals were missing
+      if (!needPicks && !needLearn && !needLadder && !needAudit && !needDark && !needCalib) return { status: 'done', games: games.length, picks: null };   // only the totals were missing
 
       // Candidate pool = everyone in the box score (DNPs included, like a live board before injury news).
       const entries = [];
@@ -104,10 +146,11 @@
       await mapLimit([...new Set(entries.map(e => e.p.athleteId))], 5, id => ensureGameLog(id));
       if (gameLogsUnavailable()) return { status: 'error', net: true };
 
-      // Who sat out: the box score's DNP list stands in for that day's injury report.
-      const outsByTeam = {};
-      entries.forEach(e => { if (e.row.didNotPlay) (outsByTeam[e.p.team] || (outsByTeam[e.p.team] = [])).push(e.p.athleteId); });
-      entries.forEach(e => { e.p.teammatesOut = (outsByTeam[e.p.team] || []).filter(id => id !== e.p.athleteId); });
+      // Who was out before tip (v3.2): inactive players and DNPs with a stated reason, not coach's decisions made in the game.
+      const outsByTeam = histPreTipOuts(D, entries);
+      await mapLimit([...new Set(Object.values(outsByTeam).flat())], 5, id => ensureGameLog(id));   // their logs drive the absence splits
+      entries.forEach(e => { e.p.teammatesOut = (outsByTeam[e.p.team] || []).filter(id => id !== String(e.p.athleteId)); });
+      histLineupsAdd(D, entries);
 
       // Learning data: raw projection parts vs actual for every player who played, every market, every recency setting.
       const dayStats = {};
@@ -130,9 +173,33 @@
         if (i % 10 === 9) await yieldUI();
       }
       const learnedDay = Object.fromEntries(Object.entries(dayStats).map(([cfgId, byM]) => [cfgId, Object.fromEntries(Object.entries(byM).map(([m, S]) => [m, learnRound(S)]))]));
-      if (needLearn) { state.learn.days[D] = learnedDay; learnBump(); saveLearn(); }
+      if (needLearn) { learnStoreDay(D, learnedDay); learnBump(); saveLearn(); }
 
-      // Daily ladders as they would have been built that morning (only games before D; DNPs treated as known outs)
+      // Calibration data (67_calib.js): the model's raw curve for every player-stat that played, read at lines across
+      // the curve and scored against the box score. Uses only games before D, like everything else in the replay.
+      if (needCalib) {
+        const obs = [];
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          if (e.row.didNotPlay || !(e.row.min > 0)) continue;
+          const prof = getProfile(e.p.athleteId, D);
+          if (!prof || prof.n < CALIB_CFG.minGames || prof.ewMin.avgMin < 15 || goldDayDiff(D, prof.lastDateKey) > 10) continue;
+          const sp = teamSpreadFromGame(e.g, e.p.team);
+          const opp = e.g.away === e.p.team ? e.g.home : e.g.away;
+          Object.keys(MARKET_DEFS).forEach(m => {
+            const y = computeMarketStat(e.row.stats, m);
+            if (!isNum(y)) return;
+            const ev = evaluateQuantProp({ id: `cal_${e.p.athleteId}_${m}`, athleteId: e.p.athleteId, player: e.p.fullName, team: e.p.team, opp, gameId: e.g.id, eventId: e.g.eventId, tipISO: e.g.tipISO,
+              market: m, side: 'Over', line: 0.5, mult: null, newsAdj: 0, l7: {}, date: D, spread: isNum(sp) ? sp : 0, pos: e.p.pos, status: 'Active', teammatesOut: e.p.teammatesOut, noCalib: true });
+            if (ev.dataSource !== 'espn' || !ev.distModel) return;
+            obs.push({ market: m, games: prof.n, dist: ev.distModel, y });
+          });
+          if (i % 8 === 7) await yieldUI();
+        }
+        calibCollectDay(D, obs);
+      }
+
+      // Daily ladders as they would have been built that morning (only games before D; pre-tip absences as known outs)
       let ladders = 0;
       if (needLadder) {
         const players = entries.filter(e => !e.row.didNotPlay && e.row.min > 0).map(e => {
@@ -246,7 +313,7 @@
         if (x) continue;                 // a day already known to have had no games
         histState.current = d; renderPropHistory();
         let res;
-        try { res = await rebuildDay(d, { needPicks: true, needLearn: false, needLadder: false, needAudit: false, needDark: false }); }
+        try { res = await rebuildDay(d, { needPicks: true, needLearn: false, needLadder: false, needAudit: false, needDark: false, needCalib: false }); }
         catch (e) { console.error('History quick look error', d, e); res = { status: 'error' }; }
         if (res.status === 'wait') { out.wait = true; continue; }   // last night's games are still going: use the day before
         if (res.status !== 'done') { out.error = true; out.net = !!res.net; break; }
@@ -265,6 +332,7 @@
       clearTimeout(histState.retry); histState.retry = null;
       let dates = datesToRebuild();
       const brainV0 = brain.version;   // a new or retired idea changes today's numbers too
+      const calibRev0 = calibStore.rev;   // so do newly scored days (v3.2 calibration)
       const quick = !seasonStartKey() || dates.length > HIST_QUICK_BACKLOG;
       if (!quick && !histRetryable(dates, manual).length) {
         if (manual) showToast('History is up to date.');
@@ -290,8 +358,10 @@
           let res;
           const prev = state.histMeta.processed[D];
           // A quick look, or a day built before the automatic team ratings, is redone completely (once).
-          const full = !prev || !!prev.prov || prev.dv !== TEAM_DATA_VERSION || prev.be !== brain.epoch;
-          const needs = { needPicks: full || (prev.pv || 1) !== PICKS_VERSION, needLearn: full || prev.lv !== LEARN_VERSION, needLadder: full || prev.ladv !== LADDER_VERSION, needAudit: full || (prev.gav || 0) !== GRADE_AUDIT_VERSION , needDark: full || !darkDayDone(D) };
+          const full = !prev || !!prev.prov || prev.dv !== TEAM_DATA_VERSION || prev.be !== brain.epoch || prev.cv !== CALIB_VERSION;
+          // A day whose learning data is already in a folded weekly total is not added again (it can't be taken back out).
+          const learnIn = !!prev && !prev.prov && prev.lv === LEARN_VERSION;
+          const needs = { needPicks: full || (prev.pv || 1) !== PICKS_VERSION, needLearn: weekEndKey(D) < learnFoldCutoff() ? !learnIn : (full || !learnIn), needLadder: full || prev.ladv !== LADDER_VERSION, needAudit: full || (prev.gav || 0) !== GRADE_AUDIT_VERSION , needDark: full || !darkDayDone(D), needCalib: full || !calibDayDone(D) };
           try { res = await rebuildDay(D, needs); } catch (e) { console.error('History rebuild error', D, e); res = { status: 'error' }; }
           if (res.status === 'done') {
             state.histMeta.processed[D] = histDoneMeta(res.games, res.picks ?? prev?.picks ?? 0);
@@ -310,10 +380,11 @@
         }
       } finally {
         histState.running = false; histState.current = ''; histState.phase = ''; histState.finishedAt = new Date();
-        Persist.saveNow(); tdFlush(); brainFlush(); darkFlush();
+        Persist.saveNow(); tdFlush(); brainFlush(); darkFlush(); calibFlush();
         // Ratings through yesterday for today's board once the box scores are in (63_teamdata.js).
         const ratingsMoved = tdApplyToday();
-        if (ratingsMoved || brain.version !== brainV0) Promise.resolve(buildCandidates()).catch(e => console.warn('Candidate rescan after ratings/brain update failed:', e));
+        // (forced: without it the scan keeps the list it already has for today)
+        if (ratingsMoved || brain.version !== brainV0 || calibStore.rev !== calibRev0) Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Candidate rescan after ratings/brain/calibration update failed:', e));
         if (typeof renderTeamDataPanel === 'function') renderTeamDataPanel();
         try { runDark({ force: true }); } catch (e) { console.error('Long-shot error:', e); }   // today's chances use the tail check the replay just re-fitted
         renderPropHistory(); renderReportCard(); renderHistory(); renderLearningPanel(); renderLadderPanel(); renderDarkPanel();

@@ -18,7 +18,7 @@
     //  • Alt lines (v3.1.2, retuned v3.1.3): the Prop Board's alt lines above the
     //    model's center get the same check, fading out toward the center (propLineProbs).
     // =========================================================================
-    const DARK_VERSION = 2;   // 2 = chances are tail-checked (v3.1.1); days recorded as 1 are replayed once
+    const DARK_VERSION = 3;   // 2 = chances are tail-checked (v3.1.1); 3 = read from the calibrated model (v3.2); older days are replayed once
     const DARK_KEY = 'ironclad.v2.dark';
     const DARK_MARKETS = ['PTS', '3PM', 'REB', 'AST', 'PRA'];
     const DARK_RUNGS = {

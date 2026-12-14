@@ -39,7 +39,7 @@
         const zone = BRAIN_ZONES.find(z => z.k === brainZoneOf(idea)) || BRAIN_ZONES[0];
         const h = brainHash(idea.key || idea.id), u = (h & 0xffff) / 0xffff, v = (h >>> 16) / 0xffff;
         const [x, y] = zone.sample(u, v);
-        return { id: idea.id, x, y, stage: idea.stage, on: !brain.paused && !brain.disabled[idea.id], eff: brainCurEff(idea), progress: idea.stage === 'test' ? idea.oos.n / BRAIN_TARGET_N : 1, zone: zone.name };
+        return { id: idea.id, x, y, stage: idea.stage, on: !brain.paused && !brain.disabled[idea.id], eff: brainCurEff(idea), progress: idea.stage === 'test' ? Math.min(1, idea.oos.n / BRAIN_MAX_N) : 1, zone: zone.name };
       });
     }
     // "From the field": an idea is made once it passes its test; missed if it was dropped without ever going live.
@@ -161,7 +161,7 @@
       const dir = idea.sign > 0 ? 'more' : 'less';
       if (idea.stage === 'test') {
         const e = bEdge(idea.oos);
-        return `Being tested: ${idea.oos.n} of ${BRAIN_TARGET_N} new props${idea.oos.n ? ` (so far ${brainPts(e)} vs the model)` : ''}. Found because they cleared ${dir} often than the model expected (${idea.is.n} props, ${brainPts(idea.is.r)}).`;
+        return `Being tested: ${idea.oos.n.toLocaleString()} new props so far (verdicts at ${BRAIN_LOOK_FIRST}, then every ${BRAIN_LOOK_EVERY} up to ${BRAIN_MAX_N.toLocaleString()})${idea.oos.n ? ` (so far ${brainPts(e)} vs the model)` : ''}. Found because they cleared ${dir} often than the model expected (${idea.is.n} props, ${brainPts(idea.is.r)}).`;
       }
       if (idea.stage === 'live') {
         const e = brainCurEff(idea), amt = brainPts(Math.abs(e)).replace('+', '');
@@ -194,7 +194,7 @@
         ${live.length ? `<ul class="mt-2 space-y-2">${live.map(i => row(i, brainIdeaStatus(i), `<button type="button" onclick="brainToggleIdea('${i.id}')" role="switch" aria-checked="${!brain.disabled[i.id]}" aria-label="Use this idea" class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-lg border ${brain.disabled[i.id] ? 'border-[#2D3D5E] text-gray-400' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'}">${brain.disabled[i.id] ? 'Off' : 'On'}</button>`)).join('')}</ul>`
           : '<p class="text-xs text-gray-500 mt-1">No idea has passed its test yet. That is the guardrail working: most patterns in sports data are luck.</p>'}`);
       set('brain-testing', `<h3 class="text-sm font-bold text-white">Being tested <span class="text-gray-500 font-normal">(${testing.length})</span></h3>
-        ${testing.length ? `<ul class="mt-2 space-y-2">${testing.map(i => row(i, `<div class="h-1.5 rounded-full bg-[#1B253A] overflow-hidden mt-0.5 mb-1"><div class="h-full bg-cyan-400" style="width:${Math.min(100, Math.round(i.oos.n / BRAIN_TARGET_N * 100))}%"></div></div>${brainIdeaStatus(i)}`)).join('')}</ul>`
+        ${testing.length ? `<ul class="mt-2 space-y-2">${testing.map(i => row(i, `<div class="h-1.5 rounded-full bg-[#1B253A] overflow-hidden mt-0.5 mb-1"><div class="h-full bg-cyan-400" style="width:${Math.min(100, Math.round(i.oos.n / BRAIN_MAX_N * 100))}%"></div></div>${brainIdeaStatus(i)}`)).join('')}</ul>`
           : '<p class="text-xs text-gray-500 mt-1">Nothing in the air right now. It looks for new ideas once a week.</p>'}`);
       set('brain-retired', `<h3 class="text-sm font-bold text-white">Dropped <span class="text-gray-500 font-normal">(${retired.length})</span></h3>
         ${retired.length ? `<ul class="mt-2 space-y-2">${retired.slice(0, 40).map(i => row(i, brainIdeaStatus(i))).join('')}</ul>` : '<p class="text-xs text-gray-500 mt-1">Nothing dropped yet.</p>'}`);

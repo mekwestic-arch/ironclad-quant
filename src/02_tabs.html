@@ -237,6 +237,19 @@
           <div id="learn-recency"></div>
           <div id="learn-body" class="overflow-x-auto"></div>
           <p id="learn-effect" class="text-[11px] text-gray-400"></p>
+          <div id="calib-panel" class="border-t border-[#1B253A] pt-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="max-w-3xl">
+                <h4 class="text-xs font-bold text-white">Calibration (v3.2)</h4>
+                <p class="text-[11px] text-gray-400 mt-0.5">The last step: for every stat, how often a line the model gives a certain chance really hit on earlier days, and every chance on the curve moved to match (recent days count more; players with fewer than 10 games get their own, shared curve; a higher line is never more likely than a lower one).</p>
+              </div>
+              <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]">
+                <button id="calib-mode-auto" onclick="setCalibrationMode('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Calibration on</button>
+                <button id="calib-mode-off" onclick="setCalibrationMode('off')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Off</button>
+              </div>
+            </div>
+            <div id="calib-body" class="overflow-x-auto mt-2"></div>
+          </div>
         </div>
 
         <!-- PLAYER PROP HISTORY (every A / A+ / A++ pick, live + rebuilt days) -->

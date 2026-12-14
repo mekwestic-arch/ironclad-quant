@@ -337,7 +337,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     snap = page.evaluate("state.trackedSlips[0]")
     legs = snap['legs']
-    check('tracked legs store model prob, EV, proj, sd, flags, version', all(isinstance(l['modelProb'], float) and l['modelVersion'] == 'v3.0' and 'flags' in l and l['sd'] for l in legs), json.dumps(legs[0])[:300])
+    check('tracked legs store model prob, EV, proj, sd, flags, version', all(isinstance(l['modelProb'], float) and l['modelVersion'] == 'v3.2' and 'flags' in l and l['sd'] for l in legs), json.dumps(legs[0])[:300])
     check('tracked slip stores correlated parlay prob', isinstance(snap['parlayModelProb'], float))
     check('SGP flag on all 4 legs (two same-game pairs: CHA@TOR x2, MIA@IND x2)', sum('SGP' in l['flags'] for l in legs) == 4 and len(legs) == 4, str([l['flags'] for l in legs]))
 
@@ -593,6 +593,9 @@ with sync_playwright() as p:
 
     # ---- full player prop history: past days rebuilt automatically from ESPN
     live_n = page.evaluate("__ironclad.state.autoTracked.length")
+    # locked (tipped) and earlier live picks are history; today's open ones follow the board, which v3.2 rescans after a replay
+    LIVE_FIXED = "JSON.stringify(__ironclad.state.autoTracked.filter(r => r.source === 'live' && (r.locked || r.date < __ironclad.state.todayKey)).map(r => [r.id, r.status, r.modelProb, r.grade]).sort())"
+    live_fixed0 = page.evaluate(LIVE_FIXED)
     todo = page.evaluate("__ironclad.datesToRebuild().length")
     check('history finds every past day of the season to fill', todo >= 30, str(todo))
     import time as _t; _t0 = _t.time()
@@ -651,9 +654,9 @@ with sync_playwright() as p:
     lr = page.inner_text('#ladder-record')
     check('ladder record shows hit days vs what the model said', 'model said' in lr and 'best streak' in lr, lr[:160])
     page.screenshot(path=os.path.join(SHOTS, '04c_ladder_record.png'))
-    n_lad = page.evaluate("__ironclad.state.ladderLog.length")
     page.evaluate("switchTab('history')")
-    check('live picks untouched by the rebuild', page.evaluate("__ironclad.state.autoTracked.filter(r => r.source === 'live').length") == live_n)
+    check('live picks untouched by the rebuild (locked and earlier ones; today\'s open picks follow the board)', page.evaluate(LIVE_FIXED) == live_fixed0 and len(json.loads(live_fixed0)) > 0
+          and page.evaluate("__ironclad.state.autoTracked.every(r => r.source === 'live' || r.source === 'rebuilt')"), f"{len(json.loads(live_fixed0))} fixed live picks")
 
     # ---- the Dec 9, 2026 bug: on a day with NO games nothing loads player logs, and yesterday was never added
     check('season start is remembered between visits', page.evaluate("__ironclad.state.histMeta.seasonStart") == '20261023', str(page.evaluate("__ironclad.state.histMeta.seasonStart")))
@@ -732,7 +735,9 @@ with sync_playwright() as p:
     live_rc = page.evaluate("__ironclad.computeReportCard().legs.length")
     page.evaluate("setReportSource('auto')")
     all_rc = page.evaluate("__ironclad.computeReportCard().legs.length")
-    check('Report Card: "Live only" vs "All tracked picks"', live_rc == live_n and all_rc == live_n + len(hist), f'{live_rc} {all_rc}')
+    live_now = page.evaluate("__ironclad.state.autoTracked.filter(r => r.source === 'live').length")
+    reb_now = page.evaluate("__ironclad.state.autoTracked.filter(r => r.source === 'rebuilt').length")
+    check('Report Card: "Live only" vs "All tracked picks"', live_rc == live_now and all_rc == live_now + reb_now and reb_now == len(hist), f'{live_rc} {all_rc} vs {live_now} + {reb_now}')
     gt = page.inner_text('#rc-grades')
     rows_rank = page.evaluate("__ironclad.computeReportCard('auto').gradeRows.filter(r => r.label.startsWith('Auto ranks'))")
     exp_top = page.evaluate("__ironclad.state.autoTracked.filter(r => ['A++','A+','A'].includes(r.grade) && r.autoRank >= 1 && r.autoRank <= 15).length")
@@ -744,7 +749,7 @@ with sync_playwright() as p:
       const byKey = {}; rb.filter(r => r.grade === 'A++').forEach(r => { const k = r.date + '|' + r.player + '|' + r.eventId; byKey[k] = (byKey[k] || 0) + 1; });
       const days = Object.entries(S.histMeta.processed).filter(([d, x]) => x && x.games > 0).map(([d]) => d);
       const D = days.sort().pop();
-      return { n: rb.length, tagged: rb.filter(r => r.gv === 2 && ['A++', 'A+', 'A'].includes(r.oldGrade) && Number.isInteger(r.ingr)).length,
+      return { n: rb.length, tagged: rb.filter(r => r.gv === 3 && ['A++', 'A+', 'A'].includes(r.oldGrade) && Number.isInteger(r.ingr)).length,
         stacked: Object.values(byKey).filter(v => v > 1).length, auditDays: Object.keys(S.gradeAudit.days).length, gameDays: days.length + 1,
         throughOk: (__ironclad.gradeRecipeFor(D).through || '') < D, lastD: D,
         a2: rb.filter(r => r.grade === 'A++').length, oldA2: rb.filter(r => r.oldGrade === 'A++').length }; })()""")
@@ -752,12 +757,13 @@ with sync_playwright() as p:
     check('evidence collected for every replayed day', g2['auditDays'] >= g2['gameDays'] - 1, str(g2))
     check('a day\'s A++ recipe only uses earlier days (no peeking)', g2['throughOk'], str(g2))
     check('rebuilt history: never two A++ for one player in one game', g2['stacked'] == 0, str(g2))
-    rc_old_new = page.evaluate("__ironclad.computeReportCard('auto').gradeRows.filter(r => /A\\+\\+ recipe/.test(r.label)).map(r => [r.label, r.tracked])")
-    exp_old = page.evaluate("__ironclad.state.autoTracked.filter(r => r.gv >= 2 && r.gradeBasis === 'model' && r.oldGrade === 'A++').length")
-    exp_new = page.evaluate("__ironclad.state.autoTracked.filter(r => r.gv >= 2 && r.gradeBasis === 'model' && r.grade === 'A++').length")
-    check('Report Card compares old vs new A++ on the same picks', len(rc_old_new) == 2 and rc_old_new[0][1] == exp_old and rc_old_new[1][1] == exp_new and 'Old A++ recipe' in page.inner_text('#rc-grades'), str(rc_old_new))
+    # v3.2: the chance grade vs the checklist it replaced, on the same picks
+    rc_old_new = page.evaluate("__ironclad.computeReportCard('auto').gradeRows.filter(r => /same picks, v3\\.2\\+/.test(r.label)).map(r => [r.label, r.tracked])")
+    exp_old = page.evaluate("__ironclad.state.autoTracked.filter(r => r.gv >= 3 && r.gradeBasis === 'model' && r.oldGrade === 'A++').length")
+    exp_new = page.evaluate("__ironclad.state.autoTracked.filter(r => r.gv >= 3 && r.gradeBasis === 'model' && r.grade === 'A++').length")
+    check('Report Card compares checklist vs chance A++ on the same picks', len(rc_old_new) == 2 and rc_old_new[0][1] == exp_old and rc_old_new[1][1] == exp_new and exp_new > 0 and 'Chance A++' in page.inner_text('#rc-grades'), str(rc_old_new))
     gp = page.inner_text('#grade-recipe').lower()
-    check('"What earns an A++" panel lists every checklist item with evidence', all(x in gp for x in ['what earns an a++', 'steady projection', 'season record at the line', 'hot last 10', 'favorable matchup', 'old recipe vs new']) and 'evidence from' in gp, gp[:300])
+    check('"What earns an A++" panel lists every checklist item with evidence', all(x in gp for x in ['what earns an a++', 'calibrated chance', 'steady projection', 'season record at the line', 'hot last 10', 'favorable matchup', 'checklist grades vs chance grades']) and 'evidence from' in gp, gp[:300])
     rec_now = page.evaluate("__ironclad.gradeRecipeFor(__ironclad.state.todayKey)")
     hot = next(x for x in rec_now['ev'] if x['key'] == 'hot'); mu = next(x for x in rec_now['ev'] if x['key'] == 'matchup')
     check('hot last 10 / matchup stay out unless proven to help', (hot['on'] == (hot['verdict'] == 'proven to help')) and (mu['on'] == (mu['verdict'] == 'proven to help')), f"{hot['verdict']} / {mu['verdict']}")
@@ -857,6 +863,37 @@ with sync_playwright() as p:
     page.evaluate(f"openDeepDive('{dd_id}')")
     check('player breakdown explains the learning adjustment', 'Learned' in page.inner_text('#dd-body'), page.inner_text('#dd-body')[:200])
     page.evaluate("closeDeepDive()")
+
+    # ---- v3.2: calibration (every replayed day is scored; the curve is moved on dates after them; off switch)
+    cal = page.evaluate("""(() => { const I = __ironclad, S = I.state, P = S.histMeta.processed;
+      const days = Object.keys(P).filter(d => P[d] && !P[d].prov).sort();
+      const D = S.todayKey, maps = I.calibMapsFor(D);
+      const p = S.customProps.find(x => x.isAuto && x.date === D), ev = I.evaluateQuantProp(p);
+      const mono = (d) => { for (let k = 1; k < d.kmax; k++) if (1 - d.cdf[k] > 1 - d.cdf[k - 1] + 1e-12) return false; return Math.abs(d.pmf.reduce((a, b) => a + b, 0) - 1) < 1e-9; };
+      return { days: days.length, done: days.filter(d => I.calibDayDone(d)).length, cv: days.filter(d => P[d].cv === 1).length, rows: maps ? maps.rows : 0,
+        calibrated: !!(ev.dist && ev.dist.calibrated), raw: !!(ev.distModel && !ev.distModel.calibrated), mono: ev.dist ? mono(ev.dist) : false,
+        hitFromDist: Math.abs(ev.preBrainProb - I.propLineProbs(ev.linePricing, ev.line, ev.side).win) < 1e-9 }; })()""")
+    check('calibration: every replayed day is scored and stamped', cal['days'] > 0 and cal['done'] == cal['days'] and cal['cv'] == cal['days'], json.dumps(cal))
+    check('calibration: today\'s chances read a calibrated, proper curve (raw curve kept)', cal['rows'] >= 3000 and cal['calibrated'] and cal['raw'] and cal['mono'] and cal['hitFromDist'], json.dumps(cal))
+    page.evaluate("switchTab('history')"); page.wait_for_timeout(150)
+    page.locator('#calib-panel').scroll_into_view_if_needed(); page.wait_for_timeout(100)
+    cp = page.inner_text('#calib-panel')
+    check('calibration panel shows the learned curve per stat', 'Calibration (v3.2)' in cp and 'All stats' in cp and 'Under 10 games' in cp and 'scored lines' in cp, cp[:300])
+    page.screenshot(path=os.path.join(SHOTS, '05f_calibration.png'))
+    pid_cal = page.evaluate("__ironclad.state.customProps.find(p => p.isAuto && p.date === __ironclad.state.todayKey).id")
+    p_on = page.evaluate(f"__ironclad.evaluateQuantProp(__ironclad.state.customProps.find(p => p.id === '{pid_cal}')).hitProb")
+    page.evaluate("setCalibrationMode('off')"); page.wait_for_timeout(100)
+    off = page.evaluate(f"""(() => {{ const ev = __ironclad.evaluateQuantProp(__ironclad.state.customProps.find(p => p.id === '{pid_cal}')); return {{ cal: !!ev.dist.calibrated, p: ev.hitProb, txt: document.getElementById('calib-body').innerText }}; }})()""")
+    page.evaluate("setCalibrationMode('auto')"); page.wait_for_timeout(100)
+    p_back = page.evaluate(f"__ironclad.evaluateQuantProp(__ironclad.state.customProps.find(p => p.id === '{pid_cal}')).hitProb")
+    check('calibration off = the raw curve everywhere; back on restores it', not off['cal'] and 'off' in off['txt'].lower() and abs(p_back - p_on) < 1e-12, json.dumps({'on': p_on, 'off': off['p'], 'back': p_back}))
+    page.evaluate(f"openDeepDive('{pid_cal}')"); page.wait_for_timeout(100)
+    ddt = page.inner_text('#dd-body')
+    check('player breakdown explains the chance grade', 'calibrated chance' in ddt and 'checklist' in ddt.lower(), ddt[:300])
+    page.evaluate("closeDeepDive()")
+    gr = page.evaluate("""(() => { const I = __ironclad; const evs = I.state.customProps.filter(p => p.date === I.state.todayKey).map(p => I.evaluateQuantProp(p)).filter(e => e.gradeBasis === 'model' && ['A++', 'A+', 'A'].includes(e.gradeUncapped));
+      return evs.map(e => [e.gradeUncapped, I.chanceGrade(e.hitProb / Math.max(1e-6, 1 - (e.pushProb || 0)))]).filter(([a, b]) => a !== b && !(a === 'A+' && b === 'A++')).length; })()""")
+    check('model grades follow the calibrated chance (60%+ A++, 56%+ A+)', gr == 0, str(gr))
 
     # ---- teammate absences (synthetic teammates who share games)
     page.evaluate("""(() => {
@@ -1000,6 +1037,7 @@ with sync_playwright() as p:
     before_recs = page.evaluate(proj_js)
     lad_js = "JSON.stringify(__ironclad.state.ladderLog.map(l => [l.id, l.source, l.estPayout, l.jointProb, l.locked, l.legs.map(x => [x.player, x.team, x.market, x.rung, x.line, x.modelProb, x.est, x.hitL10, x.status, String(x.actualStat)])]).sort())"
     before_lads = page.evaluate(lad_js)
+    n_lad = page.evaluate("__ironclad.state.ladderLog.length")   # counted just before the reload (the v2.17 redo above may add a ladder a day lacked)
     page.wait_for_timeout(700)
     raw = page.evaluate("JSON.parse(localStorage.getItem('ironclad.v2.state'))")
     check('saved picks use the compact row format', isinstance(raw.get('autoTracked'), dict) and len(raw['autoTracked']['rows']) > 0 and isinstance(raw['autoTracked']['rows'][0], list) and isinstance(raw.get('ladderLog'), dict), str(type(raw.get('autoTracked'))))
@@ -1023,7 +1061,7 @@ with sync_playwright() as p:
     check('game logs served from cache after reload', page.evaluate("gameLogState.byAthlete.size") > 0)
     check('prop history survives reload', page.evaluate("__ironclad.state.autoTracked.length") >= n_auto and page.evaluate("__ironclad.state.autoTracked.filter(r => r.status !== 'Pending').length") > 0)
     check('rebuilt days are remembered after reload (no re-download)', page.evaluate("__ironclad.datesToRebuild().length") == 0)
-    check('ladders survive reload', page.evaluate("__ironclad.state.ladderLog.length") == n_lad)
+    check('ladders survive reload', page.evaluate("__ironclad.state.ladderLog.length") == n_lad, f"{page.evaluate('__ironclad.state.ladderLog.length')} vs {n_lad}")
     _after_recs = page.evaluate(proj_js)
     _diff = [(a, b) for a, b in zip(json.loads(before_recs), json.loads(_after_recs)) if a != b][:2]
     check('every tracked pick is identical after reload', _after_recs == before_recs, f'{len(json.loads(before_recs))} vs {len(json.loads(_after_recs))}: {_diff}')

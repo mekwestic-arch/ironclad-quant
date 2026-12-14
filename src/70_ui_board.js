@@ -479,7 +479,8 @@
       if (b.source === 'espn' && isNum(b.histMean)) rows.push(['History', `last ${b.nV} games: mean ${b.histMean.toFixed(1)}, SD ${b.histSd.toFixed(1)}`]);
       if (ev.gradeBasis === 'model' && isNum(ev.recipeActive) && ['A++', 'A+', 'A'].includes(ev.gradeUncapped)) {
         const parts = GRADE_INGS.filter(g => ev.recipeActive & g.bit).map(g => `${(ev.ingr & g.bit) ? '<span class="text-emerald-300">✓' : (ev.ingrRelaxed & g.bit) ? '<span class="text-cyan-300">~' : '<span class="text-gray-500">✗'} ${escapeHtml(g.label.toLowerCase())}</span>`);
-        rows.push(['Grade', `${escapeHtml(ev.grade)}: ${parts.length ? parts.join(' · ') : 'no checklist item has earned its place yet'}${ev.stackedBy ? ` · <span class="text-amber-300">capped at A+ (his A++ today is ${escapeHtml(ev.stackedBy)}; one A++ per player per game)</span>` : ''}${ev.oldGrade && ev.oldGrade !== ev.gradeUncapped ? ` · <span class="text-gray-500">old recipe: ${escapeHtml(ev.oldGrade)}</span>` : ''}`]);
+        const pc = isNum(ev.hitProb) ? ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0)) : null;
+        rows.push(['Grade', `${escapeHtml(ev.grade)}: calibrated chance ${fmtPct(pc, 1)} (A++ at ${Math.round(CHANCE_GRADE['A++'] * 100)}%+, A+ at ${Math.round(CHANCE_GRADE['A+'] * 100)}%+) · checklist: ${parts.length ? parts.join(' · ') : 'no item has earned its place'}${ev.stackedBy ? ` · <span class="text-amber-300">capped at A+ (his A++ today is ${escapeHtml(ev.stackedBy)}; one A++ per player per game)</span>` : ''}${ev.oldGrade && ev.oldGrade !== ev.gradeUncapped ? ` · <span class="text-gray-500">checklist grade: ${escapeHtml(ev.oldGrade)}</span>` : ''}`]);
       }
       return `<div class="bg-[#07090F] border border-[#1B253A] rounded-xl p-3 space-y-1.5">
         <div class="text-xs font-bold text-white">How the model got here (${MODEL_VERSION})</div>

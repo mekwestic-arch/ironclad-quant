@@ -2,7 +2,7 @@
     // 9. UI — TAB 4 (PARLAY LAB & ALT LADDER) + ORDER SLIP & PAPER TRACKING
     // =========================================================================
     function simLegFromEval(ev, l) {
-      return { win: ev.hitProb, push: ev.pushProb || 0, mult: +l.mult || 1, side: l.side, player: l.player, team: l.team, opp: l.opp, date: l.date || ev.date, market: l.market, line: l.line };
+      return { win: ev.hitProb, push: ev.pushProb || 0, mult: +l.mult || 1, side: l.side, player: l.player, athleteId: ev.athleteId ?? l.athleteId, team: l.team, opp: l.opp, date: l.date || ev.date, market: l.market, line: l.line };
     }
 
     function renderParlays() {
@@ -105,9 +105,10 @@
       });
       const priced = rows.length > 0 && rows.every(r => +r.l.mult > 1);
       const modeled = rows.length > 0 && rows.every(r => r.ev && isNum(r.ev.hitProb));
-      const sim = priced && modeled ? simulateParlay(rows.map(r => simLegFromEval(r.ev, r.l))) : null;
+      const simLegs = priced && modeled ? rows.map(r => simLegFromEval(r.ev, r.l)) : [];
+      const sim = simLegs.length ? simulateParlay(simLegs) : null;
       const totalMult = rows.reduce((a, r) => a * (+r.l.mult > 1 ? +r.l.mult : 1), 1);
-      return { rows, sim, priced, modeled, totalMult };
+      return { rows, sim, simLegs, priced, modeled, totalMult };
     }
 
     function updateSlipMath() {
@@ -119,7 +120,7 @@
         if (note) note.textContent = '';
         return;
       }
-      const { sim, priced, totalMult } = computeSlipEvaluation();
+      const { sim, simLegs, priced, totalMult } = computeSlipEvaluation();
       set('slip-mult', `${totalMult.toFixed(2)}x`);
       set('slip-payout', `$${(stake * totalMult).toFixed(2)}`);
       set('slip-imp-prob', priced ? `${(100 / totalMult).toFixed(1)}%` : '—');
@@ -132,7 +133,7 @@
       set('slip-mod-prob', `${(sim.pAllWin * 100).toFixed(1)}%`);
       set('slip-ev', `${ev >= 0 ? '+' : ''}${ev.toFixed(1)}%`, `text-[11px] font-mono font-bold ${ev >= 0 ? 'text-emerald-400' : 'text-rose-400'}`);
       if (note) note.textContent = sim.correlated
-        ? `Same-game legs detected: correlation-adjusted win ${(sim.pAllWin * 100).toFixed(1)}% vs ${(sim.indepWin * 100).toFixed(1)}% if independent (${sim.draws.toLocaleString()} simulations).`
+        ? `Same-game legs detected: correlation-adjusted win ${(sim.pAllWin * 100).toFixed(1)}% vs ${(sim.indepWin * 100).toFixed(1)}% if independent (${sim.draws.toLocaleString()} simulations). ${corrNoteFor(simLegs)}`.trim()
         : 'Legs are in different games — treated as independent.';
     }
 

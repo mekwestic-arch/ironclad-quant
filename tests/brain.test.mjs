@@ -12,7 +12,7 @@ const stubs = `
 `;
 const code = [src('20_utils.js'), stubs, src('68_brain.js')].join('\n');
 const names = ['brain', 'brainFeatures', 'brainEncodeRows', 'brainDecodeRows', 'brainSearch', 'brainPropose', 'brainObserve', 'brainAdjust', 'brainIdeaText', 'brainSummary',
-  'BRAIN_FEATS', 'BRAIN_MARKETS', 'BF', 'BRAIN_TARGET_N', 'BRAIN_CAP_TOTAL', 'addDaysToKey'];
+  'BRAIN_FEATS', 'BRAIN_MARKETS', 'BF', 'BRAIN_TARGET_N', 'BRAIN_CAP_TOTAL', 'addDaysToKey', 'BRAIN_LOOK_FIRST', 'BRAIN_MAX_N', 'BRAIN_Z_SEQ'];
 const fresh = () => new Function(code + `\nreturn { ${names.join(', ')} };`)();
 
 let passed = 0;
@@ -86,6 +86,34 @@ t('lifecycle: a real edge is proposed, confirmed on unseen games and goes live; 
   const a = M.brainAdjust(row.mask, 2, M.addDaysToKey(real.promotedAt, 1));
   assert.ok(a && a.adj > 0 && a.used.some(u => u.id === real.id));
   assert.equal(M.brainAdjust(1 << F.slow, 2, M.addDaysToKey(real.promotedAt, 1))?.used?.some(u => u.id === real.id) || false, false, 'other slices untouched');
+});
+t('sequential test (v3.2): a moderate real edge keeps collecting evidence past 400 props and goes live', () => {
+  const M = fresh(), F = M.BF;
+  const plant = (mask) => !!(mask & (1 << F.b2b)); plant.edge = 0.05;   // +5 points, every market
+  const r = rng(21);
+  let D = '20261020';
+  for (let day = 0; day < 90; day++, D = M.addDaysToKey(D, 1)) M.brainObserve(D, makeRows(r, 700, plant));
+  const real = Object.values(M.brain.ideas).find(i => i.mk === -1 && i.f1 === F.b2b && i.f2 === -1);
+  assert.ok(real, 'idea found');
+  assert.equal(real.stage, 'live', `stage ${real.stage}, ${real.oos.n} props`);
+  const msg = M.brain.log.find(e => e.t === 'live' && e.id === real.id).msg;
+  const n = +(/on ([\d,]+) new props/.exec(msg)[1].replace(/,/g, ''));
+  assert.ok(n > M.BRAIN_LOOK_FIRST, `confirmed after ${n} props (a one-look test at ${M.BRAIN_LOOK_FIRST} would have dropped a 5-point edge most of the time)`);
+  assert.ok(n <= M.BRAIN_MAX_N);
+});
+t('sequential test (v3.2): seasons of pure noise put almost nothing live despite the repeated looks', () => {
+  let falseLive = 0, tested = 0;
+  [31, 32, 33].forEach(seed => {
+    const M = fresh(), r = rng(seed);
+    let D = '20261020';
+    for (let day = 0; day < 120; day++, D = M.addDaysToKey(D, 1)) M.brainObserve(D, makeRows(r, 700, null));
+    const ideas = Object.values(M.brain.ideas);
+    tested += ideas.length;
+    falseLive += ideas.filter(i => i.stage === 'live' || i.promotedAt).length;
+    ideas.filter(i => i.stage === 'test').forEach(i => assert.ok(i.oos.n < M.BRAIN_MAX_N, 'nothing tests past the cap'));
+  });
+  assert.ok(tested >= 10, `${tested} ideas tested`);
+  assert.ok(falseLive <= 2, `${falseLive} noise ideas went live in 3 noise seasons`);
 });
 t('a replayed day is never counted twice', () => {
   const M = fresh(), F = M.BF;

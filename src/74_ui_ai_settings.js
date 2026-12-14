@@ -17,7 +17,7 @@
       const el = document.getElementById('storage-meter');
       if (!el) return;
       const rep = storageReport();
-      const label = (k) => k === STORAGE_KEY ? 'picks, ladders, slips & settings' : k === LEARN_KEY ? 'learning' : k === TEAM_DATA_KEY ? 'team box-score totals' : k === DARK_KEY ? 'long-shot record' : k === LOG_CACHE_KEY ? 'game-log cache (cleared first if space runs low)' : k.replace('ironclad.v2.', '');
+      const label = (k) => k === STORAGE_KEY ? 'picks, ladders, slips & settings' : k === LEARN_KEY ? 'learning' : k === TEAM_DATA_KEY ? 'team box-score totals' : k === DARK_KEY ? 'long-shot record' : k === CALIB_KEY ? 'calibration' : k === LOG_CACHE_KEY ? 'game-log cache (cleared first if space runs low)' : k.replace('ironclad.v2.', '');
       const mb = (c) => `${(c / 1e6).toFixed(2)} MB`;
       const pct = rep.total / 5e6;
       el.className = `text-[11px] font-mono ${pct > 0.6 ? 'text-amber-300' : 'text-gray-400'}`;
