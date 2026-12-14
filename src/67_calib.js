@@ -14,12 +14,14 @@
     // model's raw curve (before this layer) is read at ~26 lines spread from 98% to 2% and scored against
     // the box score. Stored per day as counts in 24 chance bands (own storage key, ~4 KB a day; days older
     // than 45 days are folded into weekly totals).
-    const CALIB_VERSION = 1;
+    const CALIB_VERSION = 2;   // 2 = the shared thin-player map shrunk harder (v3.2.1); the season is replayed once
     const CALIB_KEY = 'ironclad.v2.calib';
     const CALIB_EDGES = [0, 0.02, 0.04, 0.07, 0.1, 0.14, 0.18, 0.22, 0.26, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.94, 0.97, 1.0001];
     const CALIB_NB = CALIB_EDGES.length - 1;
     const CALIB_TARGETS = [0.98, 0.95, 0.92, 0.88, 0.84, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.26, 0.22, 0.18, 0.15, 0.12, 0.09, 0.07, 0.05, 0.035, 0.02];
-    const CALIB_CFG = { k: 500, halfLife: 10, thinGames: 10, minGames: 3, minRows: 3000 };
+    // kThin: the shared map for players with < 10 games is shrunk much harder. On the real season (walk-forward, 43,348 thin
+    // lines) k = 500 over-corrected (a raw 90% line read 82.9%, 85.7% happened); 4,000-6,000 scored best (log loss 0.4503 -> 0.4491).
+    const CALIB_CFG = { k: 500, kThin: 4000, halfLife: 10, thinGames: 10, minGames: 3, minRows: 3000 };
     const calibStore = { v: CALIB_VERSION, days: {}, rev: 1 };
     const calibMemo = new Map();
 
@@ -148,7 +150,7 @@
       let out = null;
       if (rows >= CALIB_CFG.minRows) {
         const pooledMap = calibMapFrom(pooled, null);
-        out = { byMarket: Object.fromEntries(Object.entries(byM).map(([m, a]) => [m, calibMapFrom(a, pooledMap)])), pooled: pooledMap, thin: calibMapFrom(thin, null), rows };
+        out = { byMarket: Object.fromEntries(Object.entries(byM).map(([m, a]) => [m, calibMapFrom(a, pooledMap)])), pooled: pooledMap, thin: calibMapFrom(thin, null, CALIB_CFG.kThin), rows };
       }
       if (calibMemo.size > 400) calibMemo.clear();
       calibMemo.set(key, out);
@@ -171,6 +173,40 @@
       const variance = Math.max(0, m2 - mean * mean);
       return { type: dist.type, mean, variance, sd: Math.sqrt(variance), pmf, cdf, kmax: K, calibrated: true, raw: dist };
     }
+    // The proof: every scored line of every past day, read with the map that was in force that day (days before it only),
+    // against the model's raw chance. Log loss and "said vs happened" by chance band. Cached until the store changes.
+    let calibWfMemo = null;
+    function calibWalkForward() {
+      if (calibWfMemo && calibWfMemo.rev === calibStore.rev) return calibWfMemo.out;
+      const L = (p, h, k) => -(h * Math.log(clamp(p, 1e-6, 1 - 1e-6)) + (k - h) * Math.log(clamp(1 - p, 1e-6, 1 - 1e-6)));
+      let n = 0, llRaw = 0, llCal = 0, days = 0;
+      const bands = CALIB_WF_BANDS.map(() => [0, 0, 0, 0]);   // lines, hits, raw sum, calibrated sum
+      Object.keys(calibStore.days).sort().forEach(D => {
+        const x = calibStore.days[D];
+        if (!x || x.e || x.f) return;
+        const maps = calibMapsFor(D);
+        if (!maps) return;
+        days++;
+        const add = (arr, map) => {
+          for (let b = 0; b < CALIB_NB; b++) {
+            const k = arr[b];
+            if (!k) continue;
+            const h = arr[CALIB_NB + b], s = arr[2 * CALIB_NB + b] / k, p = calibApply(map, s);
+            n += k; llRaw += L(s, h, k); llCal += L(p, h, k);
+            let j = 0;
+            while (j < CALIB_WF_BANDS.length - 1 && s >= CALIB_WF_BANDS[j + 1]) j++;
+            const t = bands[j]; t[0] += k; t[1] += h; t[2] += s * k; t[3] += p * k;
+          }
+        };
+        Object.entries(x.m || {}).forEach(([m, arr]) => add(arr, maps.byMarket[m] || maps.pooled));
+        if (x.t) add(x.t, maps.thin);
+      });
+      const out = !n ? null : { n, days, llRaw: llRaw / n, llCal: llCal / n,
+        bands: bands.map((t, j) => ({ from: CALIB_WF_BANDS[j], n: t[0], raw: t[0] ? t[2] / t[0] : null, cal: t[0] ? t[3] / t[0] : null, hit: t[0] ? t[1] / t[0] : null })).filter(b => b.n > 0) };
+      calibWfMemo = { rev: calibStore.rev, out };
+      return out;
+    }
+    const CALIB_WF_BANDS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
     // For the Learning panel: what the map does at a few chances, per stat.
     function calibSummary(D) {
       const maps = calibMapsFor(D || state.todayKey);
@@ -222,6 +258,16 @@
     function calibFlush() { if (calibSaveTimer) { clearTimeout(calibSaveTimer); calibSaveTimer = null; calibWrite(); } }
 
     // ---------------------------------------------------------------- the panel (inside Learning From Past Results, Tab 5)
+    function calibProofHtml() {
+      let wf = null;
+      try { wf = calibWalkForward(); } catch (e) { console.warn('Calibration check:', e); }
+      if (!wf) return '';
+      const better = wf.llCal <= wf.llRaw;
+      const row = (b) => `<tr class="border-t border-[#1B253A]/60"><td class="py-0.5 pr-2 font-mono text-gray-400">${Math.round(b.from * 100)}–${Math.round(b.from * 100) + 10}%</td><td class="pr-2 text-right font-mono text-gray-500">${b.n.toLocaleString()}</td><td class="pr-2 text-right font-mono text-gray-300">${fmtPct(b.raw, 1)}</td><td class="pr-2 text-right font-mono text-white">${fmtPct(b.cal, 1)}</td><td class="text-right font-mono ${Math.abs(b.cal - b.hit) <= Math.abs(b.raw - b.hit) ? 'text-emerald-300' : 'text-amber-300'}">${fmtPct(b.hit, 1)}</td></tr>`;
+      return `<div class="mt-3"><div class="text-[11px] font-semibold text-gray-200">Does it work? Every scored line of ${wf.days} past day${wf.days === 1 ? '' : 's'}, each read with the map from the days before it</div>
+        <p class="text-[10px] text-gray-400 mt-0.5">${wf.n.toLocaleString()} lines · log loss <span class="font-mono text-gray-300">${wf.llRaw.toFixed(4)}</span> raw → <span class="font-mono ${better ? 'text-emerald-300' : 'text-rose-300'}">${wf.llCal.toFixed(4)}</span> calibrated (lower is better)</p>
+        <table class="w-full min-w-[420px] text-[11px] tabular-nums mt-1"><thead><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left">Raw chance</th><th class="text-right pr-2">Lines</th><th class="text-right pr-2">Raw said</th><th class="text-right pr-2">Calibrated said</th><th class="text-right">Happened</th></tr></thead><tbody>${wf.bands.map(row).join('')}</tbody></table></div>`;
+    }
     function setCalibrationMode(mode) {
       state.settings.calibration = mode === 'off' ? 'off' : 'auto';
       calibMemo.clear(); calibStore.rev++;
@@ -246,5 +292,5 @@
       const order = Object.keys(MARKET_DEFS).filter(m => sum.byMarket[m]);
       el.innerHTML = `<table class="w-full min-w-[560px] text-[11px] tabular-nums"><thead><tr class="text-[10px] font-mono uppercase text-gray-500"><th class="text-left py-1">Model said</th>${sum.at.map(s => `<th class="text-right pr-2">${Math.round(s * 100)}%</th>`).join('')}</tr></thead><tbody>
         ${row('All stats', sum.pooled, 'text-white')}${order.map(m => row(escapeHtml(m), sum.byMarket[m])).join('')}${row('Under 10 games', sum.thin, 'text-amber-200')}</tbody></table>
-        <p class="text-[10px] text-gray-500 mt-1">Each cell is what a line the model gives that chance reads after calibration (green = it hit more often than the model said on earlier days, red = less). Fitted on ${sum.rows.toLocaleString()} scored lines from days before today.</p>`;
+        <p class="text-[10px] text-gray-500 mt-1">Each cell is what a line the model gives that chance reads after calibration (green = it hit more often than the model said on earlier days, red = less). Fitted on ${sum.rows.toLocaleString()} scored lines from days before today.</p>${calibProofHtml()}`;
     }

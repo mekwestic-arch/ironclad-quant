@@ -1,4 +1,4 @@
-# Ironclad Quant v3.2.0 source (the model checks itself: calibration, chance grades and ranking, a sequential brain, pre-tip absences, measured slip correlations)
+# Ironclad Quant v3.2.1 source (the model checks itself: calibration, chance grades and ranking, a sequential brain, pre-tip absences, measured slip correlations)
 
 Build: `python3 build.py && python3 inline_tailwind.py` -> dist/ironclad_quant_terminal_v2.html; packages with
 `python3 web/build_web.py` and `python3 desktop/build_desktop.py`. The Courtside theme embeds `assets/anton-latin.woff`
@@ -17,8 +17,9 @@ New in v3.2: `src/67_calib.js` (calibration of every chance, per stat, walk-forw
 (`chanceGrade` in 64_grading.js, used by 60_engine.js) and ranking (75_ui_candidates.js), the sequential brain test
 (68_brain.js), pre-tip absences and fold-safe learning storage in the replay (77_history.js, 66_learning.js). Tests:
 `tests/calib.test.mjs`, `tests/corr.test.mjs` (unit); `tests/study/study_cal.js` + `study_cal_analyze.js` are the real-data
-calibration study that chose the design. Release notes: docs/release_notes.md.
+calibration study that chose the design. v3.2.1: `CALIB_CFG.kThin` (the thin-player map, from the real-season
+walk-forward) and `calibWalkForward()` (the panel's check). Release notes: docs/release_notes.md.
 
-Restore points: v3.1.3 on `restore-v3.1.3` (site); v3.1.2 on `restore-v3.1.2` (site); v3.1.1 on `restore-v3.1.1` (site);
+Restore points: v3.2.0 on `restore-v3.2.0` (site); v3.1.3 on `restore-v3.1.3` (site); v3.1.2 on `restore-v3.1.2` (site); v3.1.1 on `restore-v3.1.1` (site);
 v3.1.0 on `restore-v3.1.0` (site); v3.0 on `restore-v3.0` (site) and `source-v3.0` (source); v2.17 on `restore-v2.17` /
 `source-v2.17`.

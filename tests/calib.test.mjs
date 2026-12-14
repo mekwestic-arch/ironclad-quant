@@ -10,7 +10,7 @@ function showToast() {}\n`;
 const code = [src('20_utils.js'), src('30_model.js'), src('42_storage.js'), src('66_learning.js'), shim, src('67_calib.js')].join('\n');
 const names = ['buildCountDist', 'distCdf', 'lineOutcomeProbs', 'calibStore', 'calibMemo', 'calibBand', 'calibEmpty', 'calibAddObs', 'calibCollectDay', 'calibMarkEmpty',
   'calibDayDone', 'calibPav', 'calibMapFrom', 'calibApply', 'calibMapsFor', 'calibrateDist', 'calibSummary', 'compactCalibDays', 'CALIB_CFG', 'CALIB_EDGES',
-  'CALIB_TARGETS', 'weekEndKey', 'addDaysToKey', 'state', 'learnStoreDay', 'learnFoldCutoff', 'compactLearnDays'];
+  'CALIB_TARGETS', 'weekEndKey', 'addDaysToKey', 'state', 'learnStoreDay', 'learnFoldCutoff', 'compactLearnDays', 'calibWalkForward', 'CALIB_VERSION'];
 const fresh = () => new Function(code + `\nreturn { ${names.join(', ')} };`)();
 
 let passed = 0;
@@ -132,7 +132,10 @@ t('players with few games use their own shared map; other stats fall back to the
   }
   const maps = M.calibMapsFor(D);
   assert.ok(!maps.byMarket.REB, 'thin rows are not filed under their stat');
-  near(M.calibApply(maps.thin, 0.85), thinTruth(0.85), 0.04, 'thin map');
+  // the shared thin map is shrunk hard (kThin): it moves toward the truth, but only part of the way on 40 days
+  const t85 = M.calibApply(maps.thin, 0.85);
+  assert.ok(t85 < 0.835 && t85 > thinTruth(0.85), `thin map partway: ${t85} (truth ${thinTruth(0.85)})`);
+  assert.equal(M.CALIB_CFG.kThin, 4000);
   near(M.calibApply(maps.byMarket.PTS, 0.85), 0.85, 0.03, 'regular map');
   const raw = M.buildCountDist(8, 14);
   const thin = M.calibrateDist(raw, 'PTS', 4, D), reg = M.calibrateDist(raw, 'PTS', 25, D), other = M.calibrateDist(raw, 'AST', 25, D);
@@ -204,6 +207,21 @@ t('learning storage: a replayed day in a folded week adds to the weekly total in
   assert.deepEqual(M.state.learn.days['20261210'].std.PTS, [4, 8, 12], 'recent days are stored under their own date');
   M.learnStoreDay('20261210', day(5));
   assert.deepEqual(M.state.learn.days['20261210'].std.PTS, [5, 10, 15], 'and replaced on a replay');
+});
+t('the walk-forward check scores every line with the map from the days before it', () => {
+  const M = fresh();
+  assert.equal(M.calibWalkForward(), null, 'nothing scored yet');
+  const truth = (s) => expit(1.35 * logit(Math.min(0.999, Math.max(0.001, s))));
+  season(M, { days: 40, truth, seed: 43 });
+  const wf = M.calibWalkForward();
+  assert.ok(wf.days >= 30 && wf.n > 100000, `${wf.days} days, ${wf.n} lines`);
+  assert.ok(wf.llCal < wf.llRaw, `calibrated ${wf.llCal} vs raw ${wf.llRaw}`);
+  assert.equal(wf.bands.reduce((a, b) => a + b.n, 0), wf.n, 'bands add up');
+  const top = wf.bands[wf.bands.length - 1];
+  assert.ok(Math.abs(top.cal - top.hit) < Math.abs(top.raw - top.hit), 'the top band moves toward what happened');
+  assert.equal(M.calibWalkForward(), wf, 'cached until the store changes');
+  M.calibCollectDay('20261205', simulateDay(M, rng(1), 50, truth));
+  assert.notEqual(M.calibWalkForward(), wf);
 });
 t('the summary reads the maps for the Learning panel', () => {
   const M = fresh();

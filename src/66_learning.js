@@ -328,7 +328,7 @@
         if (both.length >= 10) {
           const br = (k) => mean(both.map(r => ((r[k] / Math.max(1e-6, 1 - (+r.pushProb || 0))) - (r.status === 'Hit' ? 1 : 0)) ** 2));
           const bRaw = br('rawProb'), bL = br('modelProb');
-          eff.innerHTML = `On ${both.length} graded picks made with learning on: Brier <span class="font-mono text-white">${bRaw.toFixed(3)}</span> original → <span class="font-mono ${bL <= bRaw ? 'text-emerald-400' : 'text-rose-300'}">${bL.toFixed(3)}</span> as shown (learning${state.settings.calibration !== 'off' ? ', calibration' : ''} and the brain; lower is better).`;
+          eff.innerHTML = `On ${both.length} graded picks made with learning on: Brier <span class="font-mono text-white">${bRaw.toFixed(3)}</span> original → <span class="font-mono ${bL <= bRaw ? 'text-emerald-400' : 'text-rose-300'}">${bL.toFixed(3)}</span> as shown (learning${state.settings.calibration !== 'off' ? ', calibration' : ''} and the brain; lower is better). Picks are chosen by the chance shown, which tilts this comparison toward the original; the calibration check below scores every line.`;
         } else eff.textContent = both.length ? `${both.length} graded pick${both.length === 1 ? '' : 's'} made with learning on so far — the original-vs-learned comparison appears at 10.` : '';
       }
     }

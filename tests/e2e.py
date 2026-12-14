@@ -870,7 +870,7 @@ with sync_playwright() as p:
       const D = S.todayKey, maps = I.calibMapsFor(D);
       const p = S.customProps.find(x => x.isAuto && x.date === D), ev = I.evaluateQuantProp(p);
       const mono = (d) => { for (let k = 1; k < d.kmax; k++) if (1 - d.cdf[k] > 1 - d.cdf[k - 1] + 1e-12) return false; return Math.abs(d.pmf.reduce((a, b) => a + b, 0) - 1) < 1e-9; };
-      return { days: days.length, done: days.filter(d => I.calibDayDone(d)).length, cv: days.filter(d => P[d].cv === 1).length, rows: maps ? maps.rows : 0,
+      return { days: days.length, done: days.filter(d => I.calibDayDone(d)).length, cv: days.filter(d => P[d].cv === I.CALIB_VERSION).length, rows: maps ? maps.rows : 0,
         calibrated: !!(ev.dist && ev.dist.calibrated), raw: !!(ev.distModel && !ev.distModel.calibrated), mono: ev.dist ? mono(ev.dist) : false,
         hitFromDist: Math.abs(ev.preBrainProb - I.propLineProbs(ev.linePricing, ev.line, ev.side).win) < 1e-9 }; })()""")
     check('calibration: every replayed day is scored and stamped', cal['days'] > 0 and cal['done'] == cal['days'] and cal['cv'] == cal['days'], json.dumps(cal))
@@ -878,7 +878,10 @@ with sync_playwright() as p:
     page.evaluate("switchTab('history')"); page.wait_for_timeout(150)
     page.locator('#calib-panel').scroll_into_view_if_needed(); page.wait_for_timeout(100)
     cp = page.inner_text('#calib-panel')
-    check('calibration panel shows the learned curve per stat', 'Calibration (v3.2)' in cp and 'All stats' in cp and 'Under 10 games' in cp and 'scored lines' in cp, cp[:300])
+    check('calibration panel shows the learned curve per stat and the walk-forward check', 'Calibration (v3.2)' in cp and 'All stats' in cp and 'Under 10 games' in cp and 'scored lines' in cp
+          and 'Does it work?' in cp and 'log loss' in cp and 'Happened' in cp.replace('HAPPENED', 'Happened'), cp[:300])
+    wfc = page.evaluate("(() => { const w = __ironclad.calibWalkForward(); return w && { n: w.n, sum: w.bands.reduce((a, b) => a + b.n, 0), raw: w.llRaw, cal: w.llCal }; })()")
+    check('calibration check: every scored line counted once', wfc and wfc['n'] > 0 and wfc['sum'] == wfc['n'], json.dumps(wfc))
     page.screenshot(path=os.path.join(SHOTS, '05f_calibration.png'))
     pid_cal = page.evaluate("__ironclad.state.customProps.find(p => p.isAuto && p.date === __ironclad.state.todayKey).id")
     p_on = page.evaluate(f"__ironclad.evaluateQuantProp(__ironclad.state.customProps.find(p => p.id === '{pid_cal}')).hitProb")
