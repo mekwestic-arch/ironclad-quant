@@ -69,6 +69,7 @@
     const tdShrink = (x, n, k, center) => (isNum(x) && n > 0 ? (n * x + k * center) / (n + k) : center);
     // Team ratings from team lines dated before D. abbrs: the teams to rate (all 30).
     function tdRatings(lines, D, abbrs, prior = TD_PRIOR, K = TD_K) {
+      let lastUsed = null;   // leak guard: the latest game date these ratings read
       const blank = () => ({ n: 0, w: 0, l: 0, min: 0, poss: 0, pts: 0, oppPts: 0, ofgm: 0, otpm: 0, ofga: 0, ofta: 0, ooreb: 0, dreb: 0, otov: 0, games: [], allowed: new Array(TD_POS.length * 4).fill(0) });
       const T = {};
       (abbrs || []).forEach(a => { T[a] = blank(); });
@@ -77,6 +78,7 @@
       (lines || []).forEach(line => {
         const [d, h, a, Hs, As, Hp, Ap] = line;
         if (!(d < D)) return;
+        if (D && (lastUsed === null || d > lastUsed)) lastUsed = d;
         const poss = (possOf(Hs) + possOf(As)) / 2;
         if (!(poss > 0)) return;
         const side = (abbr, S, O, OP, opp) => {
@@ -140,6 +142,7 @@
         if (posThin[i]) { ab.forEach(a => { dvpRanks[a][p] = 15; }); return; }
         [...ab].sort((x, y) => idx[x][i] - idx[y][i] || (x < y ? -1 : 1)).forEach((a, r) => { dvpRanks[a][p] = r + 1; });   // 1 = allows the least
       });
+      if (D) assertNoLeak(lastUsed, D, 'team ratings / matchup ranks');
       const r1 = (v) => Math.round(v * 10) / 10;
       const teams = {};
       ab.forEach(a => {
@@ -294,6 +297,7 @@
         const j = tdJoin(r);
         if (j) rows.push({ ...r, T: j.T, O: j.O });
       });
+      assertNoLeak(ledgerMaxDate(rows, 'dateKey'), D, 'usage (L7 / season)');
       let out = null;
       if (rows.length >= 3) {
         const L7 = tdUsageCalc(rows.slice(0, 7)), S = tdUsageCalc(rows);

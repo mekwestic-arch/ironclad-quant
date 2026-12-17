@@ -113,12 +113,13 @@
       const rows = [];
       let cum = learnEmpty();
       const wf = { n: 0, dNLL: 0, z2Raw: 0, z2Learn: 0, days: 0 };
-      let policyNLL = 0, nObs = 0, sseRaw = 0;
+      let policyNLL = 0, nObs = 0, sseRaw = 0, thru = null;   // thru: the latest day folded into cum (leak guard)
       dayRows.forEach(({ D, T }) => {
         const p = learnFit(cum);
         const active = learnIsActive(p, wf);
-        rows.push({ D, cum: cum.slice(), p, wf: { ...wf }, active, policyNLL, nObs, sseRaw });
+        rows.push({ D, cum: cum.slice(), p, wf: { ...wf }, active, policyNLL, nObs, sseRaw, thru });
         if (T[0]) {
+          thru = D;
           const e = learnEvalDay(T, p);
           if (p.fitted) { wf.n += e.n; wf.dNLL += e.dNLL; wf.z2Raw += e.z2Raw; wf.z2Learn += e.z2Learn; wf.days++; }
           policyNLL += active ? e.nllLearn : e.nllRaw;
@@ -127,7 +128,7 @@
         cum = learnSum([cum, T]);
       });
       const pF = learnFit(cum);
-      return { rows, final: { cum, p: pF, wf: { ...wf }, active: learnIsActive(pF, wf), policyNLL, nObs, sseRaw } };
+      return { rows, final: { cum, p: pF, wf: { ...wf }, active: learnIsActive(pF, wf), policyNLL, nObs, sseRaw, thru } };
     }
 
     // ---------------------------------------------------------------- app glue
@@ -155,7 +156,8 @@
       const hit = learnMemo.lookups.get(key);
       if (hit) return hit;
       const at = learnAt(learnTableFor(market, cfgId), asOf);
-      const out = { ...at.p, wf: at.wf, active: learnEnabled() && at.active };
+      assertNoLeak(at.thru, asOf, 'learned weights');
+      const out = { ...at.p, wf: at.wf, active: learnEnabled() && at.active, thru: at.thru ?? null };
       learnMemo.lookups.set(key, out);
       return out;
     }

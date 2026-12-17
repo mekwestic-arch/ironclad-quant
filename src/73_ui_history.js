@@ -371,7 +371,7 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
     function exportHistoryJSON() {
-      downloadBlob(JSON.stringify({ app: 'ironclad', version: APP_VERSION, exportedAt: new Date().toISOString(), trackedSlips: state.trackedSlips, autoTracked: state.autoTracked, ladderLog: state.ladderLog, darkLog: darkStore.log }, null, 2), 'application/json', `ironclad-history-${localDateKey()}.json`);
+      downloadBlob(JSON.stringify({ app: 'ironclad', version: APP_VERSION, exportedAt: new Date().toISOString(), trackedSlips: state.trackedSlips, autoTracked: state.autoTracked, ladderLog: state.ladderLog, ledger: ledgerExport(), darkLog: darkStore.log }, null, 2), 'application/json', `ironclad-history-${localDateKey()}.json`);
     }
     function exportHistoryCSV() {
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -397,6 +397,7 @@
             Persist.schedule();
             renderAutoTrackPanel(); renderReportCard();
           }
+          if (parsed?.ledger) ledgerSafe(() => ledgerImport(parsed.ledger));   // decision records, closes, grades, data audit (v3.4)
           if (Array.isArray(parsed?.ladderLog)) {
             const have = new Set(state.ladderLog.map(l => l.id));
             parsed.ladderLog.filter(l => l && typeof l.id === 'string' && /^\d{8}\|[AB]$/.test(l.id) && Array.isArray(l.legs) && !have.has(l.id)).forEach(l => state.ladderLog.push(l));

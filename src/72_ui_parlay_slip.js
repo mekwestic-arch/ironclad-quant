@@ -234,6 +234,7 @@
       };
       state.trackedSlips.unshift(slipObj);
       saveDoc('slips', slipObj.id, slipObj);
+      ledgerSafe(() => ledgerDecideSlip(slipObj, rows));   // forward ledger: one frozen decision per leg
       state.slip = [];
       document.getElementById('slip-note').value = '';
       renderSlip(); renderBoard(); renderHistory();

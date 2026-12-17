@@ -139,6 +139,7 @@
       let rows = 0;
       Object.entries(calibStore.days).forEach(([d, x]) => {
         if (d >= D || !x || x.e) return;
+        assertNoLeak(d, D, 'calibration maps');
         const w = Math.exp(-dec * Math.max(0, iD - dayIndexOf(d)));
         Object.entries(x.m || {}).forEach(([m, a]) => {
           const t = byM[m] || (byM[m] = calibEmpty());

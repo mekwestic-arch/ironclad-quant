@@ -131,3 +131,26 @@
       if (m === 'S+B') return stl + blk;
       return null;
     }
+
+    // ---- Leak guard (v3.4) --------------------------------------------------------------------------------------------------
+    // dates: date keys (or week ordinals) of the data a feature used; gameDate: the game's date key (same format).
+    // Throws on the first one that is on or after the game date. Missing dates are ignored.
+    function assertNoLeak(dates, gameDate, label) {
+      if (gameDate === undefined || gameDate === null || gameDate === '') return true;
+      const list = Array.isArray(dates) ? dates : [dates];
+      for (const d of list) {
+        if (d === undefined || d === null || d === '') continue;
+        if (d >= gameDate) {
+          const e = new Error(`LEAK GUARD: ${label || 'a feature'} uses data from ${d}, on or after the game date ${gameDate}`);
+          e.name = 'LeakError';
+          throw e;
+        }
+      }
+      return true;
+    }
+    // Latest date in a list of rows (field name or getter), for the guard.
+    function ledgerMaxDate(rows, key) {
+      let m = null;
+      (rows || []).forEach(r => { const d = typeof key === 'function' ? key(r) : r?.[key]; if (d !== undefined && d !== null && d !== '' && (m === null || d > m)) m = d; });
+      return m;
+    }

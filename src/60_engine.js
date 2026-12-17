@@ -75,6 +75,7 @@
     function buildProfile(log, beforeKey, hl = { min: 7, rate: 15 }) {
       const games = (log || []).filter(g => g.min > 0 && (!beforeKey || g.dateKey < beforeKey));
       if (!games.length) return null;
+      if (beforeKey) assertNoLeak(ledgerMaxDate(games, 'dateKey'), beforeKey, 'player profile');
       const keys = ['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tpm', 'tpa', 'fgm', 'fga', 'ftm', 'fta', 'pf', 'tov'];
       const agg = (arr) => {
         const s = { n: arr.length };

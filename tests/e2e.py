@@ -337,6 +337,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     snap = page.evaluate("state.trackedSlips[0]")
     legs = snap['legs']
+    led = page.evaluate("""(() => { const s = state.trackedSlips[0]; return [...__ironclad.ledger.decisions.values()].filter(d => d.kind === 'paper' && d.ref.startsWith(s.id + '|')).map(d => [d.line, d.takenDec, d.modelProb, !!d.decidedAt, d.dataThrough, d.date, d.side]); })()""")
+    check('forward ledger: one frozen decision per paper-slip leg, with the price taken', len(led) == len(legs) and all(x[3] and x[1] and x[1] > 1 and x[6] in ('Over', 'Under') for x in led) and all(not x[4] or x[4] < x[5] for x in led), json.dumps(led[:2]))
     check('tracked legs store model prob, EV, proj, sd, flags, version', all(isinstance(l['modelProb'], float) and l['modelVersion'] == 'v3.2' and 'flags' in l and l['sd'] for l in legs), json.dumps(legs[0])[:300])
     check('tracked slip stores correlated parlay prob', isinstance(snap['parlayModelProb'], float))
     check('SGP flag on all 4 legs (two same-game pairs: CHA@TOR x2, MIA@IND x2)', sum('SGP' in l['flags'] for l in legs) == 4 and len(legs) == 4, str([l['flags'] for l in legs]))

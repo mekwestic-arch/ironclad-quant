@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.3.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.3.1', 'v3.2'])
+    check('version 3.4.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.0', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -135,6 +135,31 @@ with sync_playwright() as p:
     check('tracked picks record DraftKings, the line, price and where it opened', trk and all(t[3] is not None and t[4] and not t[5] for t in trk), json.dumps(trk[:2]))
     packed = page.evaluate("""(() => { const I = __ironclad; const r = { ...I.state.autoTracked.find(x => x.book === 'DK'), status: 'Hit', locked: true };
         const u = I.unpackAutoRecords(JSON.parse(JSON.stringify(I.packAutoRecords([r])))); return [u[0].book, u[0].openLine, u[0].openMult, r.openLine, r.openMult]; })()""")
+    # ---- forward ledger (v3.4): every tracked pick is a frozen decision with both DraftKings prices and its features
+    led = page.evaluate("""(() => { const I = __ironclad; I.runAutoTrack(); const today = I.state.todayKey;
+      const autos = I.state.autoTracked.filter(r => r.date === today && !r.locked);
+      const ds = [...I.ledger.decisions.values()].filter(d => d.kind === 'auto' && d.date === today && !d.supersededAt);
+      const match = autos.filter(r => ds.some(d => d.player === r.player && d.market === r.market && d.side === r.side && d.line === +r.line));
+      const dk = ds.filter(d => d.book && d.book.src === 'DK');
+      return { ready: I.ledger.ready, autos: autos.length, ds: ds.length, match: match.length, dk: dk.length,
+        dkPriced: dk.filter(d => d.book.overAm && d.book.underAm && d.book.devig && Math.abs(d.book.devig.mult.over + d.book.devig.mult.under - 1) < 1e-3 && Math.abs(d.book.devig.power.over + d.book.devig.power.under - 1) < 1e-3).length,
+        taken: dk.filter(d => d.takenDec > 1 && d.takenAm).length,
+        feat: ds.filter(d => d.features && typeof d.features.proj === 'number' && d.features.grade && typeof d.modelProb === 'number').length,
+        dated: ds.filter(d => d.dataThrough).length, noLeak: ds.filter(d => d.dataThrough && d.dataThrough < d.date).length,
+        start: ds.filter(d => d.start && d.eventId && d.athleteId).length, at: ds.map(d => d.id + '@' + d.decidedAt).sort() }; })()""")
+    check('ledger: every pre-tip auto pick has a frozen decision record', led['ready'] and led['autos'] > 5 and led['match'] == led['autos'], json.dumps({k: v for k, v in led.items() if k != 'at'}))
+    check('ledger: DraftKings picks keep both sides\' prices, devigged both ways, and the price taken', led['dk'] > 5 and led['dkPriced'] == led['dk'] and led['taken'] == led['dk'], json.dumps({k: v for k, v in led.items() if k != 'at'}))
+    check('ledger: decisions carry the model chance, its features, the game and a decision time', led['feat'] == led['ds'] and led['start'] == led['ds'], '')
+    check('ledger: every feature date is before the game date', led['dated'] == led['ds'] and led['noLeak'] == led['ds'], json.dumps([led['dated'], led['noLeak'], led['ds']]))
+    page.wait_for_timeout(1500)
+    again = page.evaluate("""(() => { const I = __ironclad; I.runAutoTrack(); const today = I.state.todayKey;
+      return [...I.ledger.decisions.values()].filter(d => d.kind === 'auto' && d.date === today && !d.supersededAt).map(d => d.id + '@' + d.decidedAt).sort(); })()""")
+    check('ledger: a later refresh does not rewrite a decision', again == led['at'], json.dumps([again[:2], led['at'][:2]]))
+    with page.expect_download() as dl:
+        page.evaluate("exportHistoryJSON()")
+    with open(dl.value.path(), encoding='utf-8') as fh:
+        bk = json.load(fh)
+    check('ledger: the Backup JSON carries the decision records and the data audit', isinstance(bk.get('ledger'), dict) and len(bk['ledger'].get('decisions', [])) >= led['ds'] and 'audit' in bk['ledger'], str(list(bk.keys())))
     check('the compact save keeps the book fields', packed[0] == 'DK' and packed[1] == packed[3] and packed[2] == packed[4], str(packed))
 
     # ---- rank by edge, then back
@@ -171,6 +196,9 @@ with sync_playwright() as p:
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.wait_for_function("__ironclad.state.customProps.some(p => p.isAuto && p.bookSrc === 'DK')", timeout=60000)
     check('after a reload the board comes back at DraftKings lines', True)
+    page.wait_for_function("__ironclad.ledger.ready", timeout=20000)
+    kept = page.evaluate("[...__ironclad.ledger.decisions.values()].filter(d => d.kind === 'auto').map(d => d.id + '@' + d.decidedAt)")
+    check('ledger: decisions survive a reload (IndexedDB), unchanged', all(a in kept for a in led['at']), json.dumps([len(kept), len(led['at'])]))
     check('no JS errors', not errors, '\n'.join(errors[:5]))
     browser.close()
 

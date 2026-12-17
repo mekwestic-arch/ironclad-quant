@@ -83,6 +83,7 @@
           keep.add(id);
           const prev = byId.get(id);
           const snap = autoSnapshot(p, ev, prev);
+          ledgerSafe(() => ledgerDecideAuto(snap, p, ev));   // forward ledger: freeze the decision the first time it's made
           if (!prev) { state.autoTracked.unshift(snap); changed = true; }
           else if (autoSig(prev) !== autoSig(snap) || prev.propId !== snap.propId) { Object.assign(prev, snap); changed = true; }
         });

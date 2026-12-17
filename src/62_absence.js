@@ -14,6 +14,7 @@
     // Pure: with/without split for player P vs teammate Q, using games before beforeKey.
     function computeAbsenceSplit(pLog, qLog, beforeKey, maxGames = 60) {
       const pRows = (pLog || []).filter(g => g.min > 0 && g.dateKey < beforeKey && g.eventId).slice(0, maxGames);
+      assertNoLeak(ledgerMaxDate(pRows, 'dateKey'), beforeKey, 'absence split');
       const qPlayed = new Set((qLog || []).filter(g => g.min > 0 && g.eventId).map(g => String(g.eventId)));
       const shared = pRows.filter(g => qPlayed.has(String(g.eventId)));
       if (!shared.length) return null;

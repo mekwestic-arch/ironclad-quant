@@ -75,6 +75,14 @@ t('only games before the date count', () => {
   assert.equal(M.tdRatings(lines, '20261103', ['AAA', 'BBB']).teams.AAA.n, 2);
   assert.equal(M.tdRatings(lines, '20261101', ['AAA', 'BBB']).teams.AAA.n, 0);
 });
+t('leak guard (v3.4): team ratings throw LeakError if the date filter ever lets the game day in', () => {
+  const H = { min: 240, pts: 130, fgm: 50, fga: 90, fta: 20, oreb: 10, dreb: 33, tov: 14 }, A = { min: 240, pts: 90, fgm: 34, fga: 90, fta: 20, oreb: 10, dreb: 33, tov: 14 };
+  const lines = [game('20261101', 'AAA', 'BBB', H, A), game('20261102', 'AAA', 'BBB', A, H)];
+  assert.ok(code.includes('if (!(d < D)) return;'));
+  const broken = new Function(code.replace('if (!(d < D)) return;', 'if (!(d <= D)) return;') + `\nreturn { tdRatings };`)();
+  assert.throws(() => broken.tdRatings(lines, '20261102', ['AAA', 'BBB']), (e) => e.name === 'LeakError' && /team ratings/.test(e.message));
+  assert.doesNotThrow(() => M.tdRatings(lines, '20261102', ['AAA', 'BBB']));
+});
 t('a team with no games sits at the league norm; few games are pulled toward it', () => {
   const H = { min: 240, pts: 125, fgm: 48, fga: 88, fta: 22, oreb: 10, dreb: 33, tov: 13 }, A = { min: 240, pts: 100, fgm: 37, fga: 88, fta: 22, oreb: 10, dreb: 33, tov: 13 };
   const R = M.tdRatings([game('20261101', 'AAA', 'BBB', H, A)], '20261102', ['AAA', 'BBB', 'CCC']);
