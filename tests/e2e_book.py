@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.4.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.1', 'v3.2'])
+    check('version 3.4.2, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.2', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     with open(dl.value.path(), encoding='utf-8') as fh:
         bk = json.load(fh)
     check('ledger: the Backup JSON carries the decision records and the data audit', isinstance(bk.get('ledger'), dict) and len(bk['ledger'].get('decisions', [])) >= led['ds'] and 'audit' in bk['ledger'], str(list(bk.keys())))
-    # ---- scan records (v3.4.1): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
+    # ---- scan records (v3.4.2): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
     sc = page.evaluate("""(() => { const I = __ironclad; const today = I.state.todayKey;
       const ss = [...I.ledger.scans.values()].filter(s => s.date === today);
       const bad = ss.filter(s => { const b = I.bookLineFor(s.eventId, s.athleteId, s.market); return !b || b.line !== s.line || b.over.am !== s.overAm || b.under.am !== s.underAm; });
@@ -171,6 +171,21 @@ with sync_playwright() as p:
     check('scan records: player position kept, features only from earlier days', sc['pos'] == sc['n'] and sc['noLeak'] == sc['n'], json.dumps(sc))
     bt = page.evaluate("(async () => { const r = await __ironclad.ledgerBacktest({ minEv: 0.02 }); return [r.text.slice(0, 400), r.report.counts.rows, r.report.tracks.length, r.report.counts.pending]; })()")
     check('backtester runs on the live ledger (nothing graded yet: no bets, picks pending)', bt[2] == 3 and bt[1] >= sc['n'] and 'walk-forward backtest' in bt[0], json.dumps(bt))
+    page.evaluate("switchTab('history')"); page.wait_for_timeout(300)
+    page.click('#bt-run')
+    page.wait_for_function("!document.getElementById('bt-out').classList.contains('hidden') && document.getElementById('bt-run').textContent === 'Run backtest'", timeout=20000)
+    out = page.inner_text('#bt-out'); st = page.inner_text('#bt-status')
+    check('Tab 5 "Run backtest" button shows the report and a status line', 'walk-forward backtest' in out and 'Baseline' in out and 'graded bets' in st and page.is_visible('#bt-dl'), st)
+    with page.expect_download() as dl2:
+        page.click('#bt-dl')
+    check('"Download report" saves the same report as text', open(dl2.value.path(), encoding='utf-8').read() == page.evaluate("document.getElementById('bt-out').textContent"))
+    page.select_option('#bt-sport', 'nfl'); page.click('#bt-run')
+    page.wait_for_function("document.getElementById('bt-run').textContent === 'Run backtest' && document.getElementById('bt-status').textContent.length > 0", timeout=20000)
+    page.wait_for_timeout(300)
+    check('the sport filter applies (NFL only on the NBA page: no NBA lines)', '0 lines' in page.inner_text('#bt-status') or 'Nothing logged' in page.inner_text('#bt-status'), page.inner_text('#bt-status'))
+    page.select_option('#bt-sport', 'both'); page.click('#bt-run'); page.wait_for_timeout(1500)
+    page.locator('#bt-panel').screenshot(path=os.path.join(SHOTS, '34_backtest_panel.png'))
+    page.evaluate("switchTab('board')"); page.wait_for_timeout(300)
     check('the compact save keeps the book fields', packed[0] == 'DK' and packed[1] == packed[3] and packed[2] == packed[4], str(packed))
 
     # ---- rank by edge, then back

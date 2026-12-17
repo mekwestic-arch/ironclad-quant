@@ -1,8 +1,7 @@
     // =========================================================================
     // WALK-FORWARD BACKTESTER (v3.4.1): replays the forward ledger day by day. Same file in both sites
-    // (NBA src/69e_backtest.js, NFL src/88b_backtest.js); pure functions plus one loader. No UI: run it from the
-    // console (await __ironclad.ledgerBacktest() / await ledgerBacktest() on the NFL page) or from a Backup file with
-    // tools/backtest.mjs.
+    // (NBA src/69e_backtest.js, NFL src/88b_backtest.js); pure functions, one loader, and the Tab 5 "Run backtest"
+    // button (v3.4.2). Also: await __ironclad.ledgerBacktest() in the console, or tools/backtest.mjs on a Backup file.
     //
     //  * Walk-forward: on date T every pick and stake is fixed from pre-game fields only (model chance, the price at
     //    decision time, bankroll after T−1). Results and closes for T sit behind a gate that throws if they are asked
@@ -328,4 +327,45 @@
       const report = runBacktest(btRowsFromLedger(sets, cfg), cfg);
       const text = btText(report);
       return { report, text };
+    }
+
+    // ---- The Tab 5 button -------------------------------------------------------------------------------------------
+    const btUI = { busy: false, last: null };
+    async function btRunUI() {
+      if (btUI.busy) return;
+      const $ = (id) => document.getElementById(id);
+      const status = $('bt-status'), out = $('bt-out'), btn = $('bt-run');
+      btUI.busy = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Running…'; }
+      if (status) status.textContent = 'Reading the ledger…';
+      try {
+        for (let i = 0; i < 50 && typeof ledger !== 'undefined' && !ledger.ready; i++) await new Promise(r => setTimeout(r, 100));
+        const ev = parseFloat($('bt-minev')?.value);
+        const sport = $('bt-sport')?.value || 'both';
+        const cfg = { minEv: Number.isFinite(ev) ? ev / 100 : BT_DEFAULTS.minEv, universe: $('bt-universe')?.value || 'scans', prob: $('bt-prob')?.value || 'site',
+          sports: sport === 'both' ? null : [sport] };
+        const t0 = Date.now();
+        const r = await ledgerBacktest(cfg);
+        btUI.last = r;
+        if (out) { out.textContent = r.text; out.classList.remove('hidden'); }
+        $('bt-dl')?.classList.remove('hidden');
+        const f = r.report.tracks[0];
+        if (status) status.textContent = !r.report.counts.rows
+          ? 'Nothing logged yet: lines are recorded from v3.4.1 on, before each tip. Come back after a few nights of games.'
+          : `${r.report.counts.rows} lines · ${f.bets} graded bets · ${r.report.counts.pending} still waiting on results · ${((Date.now() - t0) / 1000).toFixed(1)} s` + (f.roiLabel ? ' · too early to read ROI' : '');
+      } catch (e) {
+        if (status) status.textContent = `Couldn't run the backtest: ${e.message}`;
+      } finally {
+        btUI.busy = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Run backtest'; }
+      }
+    }
+    function btDownloadUI() {
+      if (!btUI.last) return;
+      const d = new Date(), p = (n) => String(n).padStart(2, '0');
+      const name = `ironclad-backtest-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.txt`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([btUI.last.text], { type: 'text/plain' }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
