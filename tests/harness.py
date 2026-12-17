@@ -16,6 +16,7 @@ class Run:
         if storage: kw['storage_state'] = storage
         self.ctx = self.browser.new_context(**kw)
         self.requests = []
+        self.snapshots = {}   # 'nfl/YYYYMMDD/eventId.json' -> doc, served as the published data/snapshots/ files
         self.ctx.route('**/*', self._route)
         self.page = self.ctx.new_page()
         self.errors = []
@@ -27,6 +28,10 @@ class Run:
     def _route(self, route):
         url = route.request.url
         if url.startswith('file://'): return route.continue_()
+        if '/data/snapshots/' in url:
+            key = url.split('/data/snapshots/', 1)[1].split('?')[0]
+            if key in self.snapshots: return route.fulfill(status=200, body=json.dumps(self.snapshots[key]), content_type='application/json', headers={'access-control-allow-origin': '*'})
+            return route.fulfill(status=404, body='')
         if 'espn.com' in url:
             self.requests.append(url)
             st, body = self.mock.respond(url)

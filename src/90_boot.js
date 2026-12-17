@@ -103,6 +103,7 @@
       try { initTheme(); } catch (e) { console.error(e); }
       Persist.load();
       loadBrain();
+      ledgerBootNfl().catch(e => console.warn('Ledger unavailable:', e));   // forward ledger (v2.1.1): no UI
       loadBox();
       loadRosterCache();
       switchTab('board');

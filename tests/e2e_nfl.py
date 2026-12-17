@@ -22,6 +22,18 @@ with sync_playwright() as p:
     check('this week: 30 picks tracked, all pending', pg.evaluate("state.picks.filter(p => p.weekKey === '2026-2-14').length") == 30 and pg.evaluate("state.picks.filter(p => p.weekKey === '2026-2-14' && p.status !== 'Pending').length") == 0)
 
 
+    # ---- forward ledger (v2.1.1): every tracked pick is a frozen decision record
+    pg.wait_for_function("ledger.ready", timeout=20000)
+    led = pg.evaluate("""(() => { const ds = [...ledger.decisions.values()].filter(d => d.kind === 'auto' && !d.supersededAt && d.features.weekKey === '2026-2-14');
+      const picks = state.picks.filter(p => p.weekKey === '2026-2-14');
+      return { n: ds.length, picks: picks.length, match: picks.filter(p => ds.some(d => d.athleteId === p.athleteId && d.market === p.market && d.side === p.side && d.line === +p.line)).length,
+        feat: ds.filter(d => typeof d.features.proj === 'number' && d.features.grade && typeof d.modelProb === 'number' && d.decidedAt && d.start && d.eventId).length,
+        noLeak: ds.filter(d => typeof d.dataThrough === 'number' && d.dataThrough < d.asOf).length, at: ds.map(d => d.id + '@' + d.decidedAt).sort() }; })()""")
+    check('ledger: each tracked pick has a frozen decision with the model chance, features and kickoff', led['n'] == led['picks'] == led['match'] and led['feat'] == led['n'] and led['n'] > 0, json.dumps({k: v for k, v in led.items() if k != 'at'}))
+    check('ledger: every feature comes from weeks before the game week', led['noLeak'] == led['n'], json.dumps([led['noLeak'], led['n']]))
+    again = pg.evaluate("autoTrackLive(state.currentWeek), [...ledger.decisions.values()].filter(d => d.kind === 'auto' && !d.supersededAt && d.features.weekKey === '2026-2-14').map(d => d.id + '@' + d.decidedAt).sort()")
+    check('ledger: re-tracking does not rewrite a decision', again == led['at'])
+
     if want('brain'):
         # ---- the brain
         S = pg.evaluate("brainSummary()")
@@ -95,12 +107,27 @@ with sync_playwright() as p:
         check('Sync Finals has a function behind it now', pg.evaluate("typeof syncFinalsNow === 'function'"))
         tnf = mock.weeks[14][0]
         n_tnf = pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').length")
+        # The snapshot file the GitHub Action would have written: a line 5 h before kickoff, +1 an hour out, last poll 25 min out
+        snap = pg.evaluate(f"""(() => {{ const ds = [...ledger.decisions.values()].filter(d => d.eventId === '{tnf['id']}');
+          if (!ds.length) return null;
+          const t = Date.parse(ds[0].start), at = (m) => new Date(t + m * 60e3).toISOString();
+          const props = {{}};
+          ds.forEach(d => (LEDGER_NFL_TYPES[d.market] || []).slice(0, 1).forEach(ty => {{ props[d.athleteId + '|' + ty] = [[at(-300), d.line, null, null], [at(-60), d.line + 1, null, null]]; }}));
+          return {{ key: 'nfl/' + ledgerYmd(ds[0]) + '/{tnf['id']}.json', doc: {{ v: 1, sport: 'nfl', eventId: '{tnf['id']}', start: ds[0].start, polls: [at(-300), at(-60), at(-25)], props }} }}; }})()""")
+        if snap: run.snapshots[snap['key']] = snap['doc']
         pg.clock.set_fixed_time('2026-12-11T05:30:00Z')       # Thursday night game is over
         mock.finish_game(tnf['id'])
         pg.evaluate("switchTab('history'); setHistSub('paper')"); pg.wait_for_timeout(300)
         pg.click('#hist-sync-btn')
         pg.wait_for_function(f"state.picks.filter(p => p.eventId === '{tnf['id']}' && p.status !== 'Pending').length === {n_tnf}", timeout=20000)
         check('no new pick is started for a game after its kickoff', pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').length") == n_tnf, pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').length"))
+        pg.evaluate("ledgerRun()")
+        lg = pg.evaluate(f"""(() => {{ const ds = [...ledger.decisions.values()].filter(d => d.eventId === '{tnf['id']}' && d.kind === 'auto');
+          const want = {{ Hit: 'win', Miss: 'loss', Push: 'push', Void: 'void' }};
+          return ds.map(d => {{ const p = state.picks.find(x => x.athleteId === d.athleteId && x.market === d.market && x.side === d.side && +x.line === d.line);
+            return [d.player, d.market, d.close && d.close.status, d.close && d.close.lineMove, d.grade && d.grade.result, p ? want[p.status] : null, d.grade && d.grade.excluded]; }}); }})()""")
+        check('ledger: the close is the last snapshot before kickoff (NFL: line only, no prices in the free feed)', n_tnf == 0 or (lg and all(x[2] == 'line-only' and x[3] == 1 for x in lg)), json.dumps(lg[:3]))
+        check('ledger: graded from the box score exactly like the site (DNP void, exact line push)', n_tnf == 0 or (lg and all(x[4] in ('win', 'loss', 'push', 'void') and (x[5] is None or x[4] == x[5]) and x[6] is False for x in lg) and sum(1 for x in lg if x[5]) >= 1), json.dumps(lg[:3]))
         check('Sync Finals settles the finished Thursday game', n_tnf == 0 or pg.evaluate(f"state.picks.filter(p => p.eventId === '{tnf['id']}').every(p => ['Hit','Miss','Push','Void'].includes(p.status))"), n_tnf)
         check('…and leaves the games still to play pending', pg.evaluate(f"state.picks.filter(p => p.weekKey === '2026-2-14' && p.eventId !== '{tnf['id']}').every(p => p.status === 'Pending')"))
         # another week on screen, a Sunday game ends: coming back to the page picks it up
@@ -114,6 +141,18 @@ with sync_playwright() as p:
         check('coming back to the page settles a game from the current week while another week is on screen', n_sun >= 0 and pg.evaluate(f"state.picks.filter(p => p.eventId === '{sun['id']}' && p.status === 'Pending').length") == 0, n_sun)
         check('an overdue pending pick triggers the once-a-minute safety net', pg.evaluate("(() => { finals.lastAt = 0; return overduePending(Date.parse('2026-12-20T00:00:00Z')); })()"))
         pg.evaluate("setViewWeek(state.currentWeek)"); pg.wait_for_timeout(800)
+        # paper slip -> one frozen decision per leg (the slip is removed again so later checks see the same history)
+        paper = pg.evaluate("""(() => { const ps = state.props.filter(p => p.weekKey === state.currentWeek && Date.parse(p.kickoff) > Date.now()).slice(0, 2);
+          ps.forEach(p => toggleSlipProp(p.id)); state.slip.forEach(l => { l.mult = 1.87; });
+          const before = state.trackedSlips.length; trackPaperSlip();
+          if (state.trackedSlips.length !== before + 1) return { made: false, n: ps.length };
+          const s = state.trackedSlips[0];
+          const ds = [...ledger.decisions.values()].filter(d => d.kind === 'paper' && d.ref.startsWith(s.id + '|'));
+          const out = { made: true, legs: s.legs.length, n: ds.length, priced: ds.filter(d => d.takenDec === 1.87 && d.side && d.start && typeof d.modelProb === 'number').length };
+          state.trackedSlips.shift(); Persist.schedule(); return out; })()""")
+        check('ledger: a paper slip freezes one decision per leg with the price you typed', paper['made'] and paper['n'] == paper['legs'] == paper['priced'] and paper['n'] > 0, json.dumps(paper))
+        bk = pg.evaluate("(() => { const s = Persist.snapshot(); s.ledger = ledgerExport(); return [s.ledger.decisions.length, Array.isArray(s.ledger.audit)]; })()")
+        check('ledger: the Backup file carries the decision records and audit', bk[0] > 0 and bk[1], str(bk))
 
     errs = [e for e in run.errors if 'favicon' not in e]
     check('no page errors', not errs, errs[:5])

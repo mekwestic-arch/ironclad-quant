@@ -1,7 +1,7 @@
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '2.1.0';
+    const APP_VERSION = '2.1.1';
     const MODEL_VERSION = 'nfl-2.0';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
     // Every key is NFL-specific so the NBA terminal and this one can live on the same web address
@@ -1432,6 +1432,7 @@
     function leagueAt(O) {
       return memo(`L|${O}`, () => {
         const gs = DATA.games.filter(g => g.ord < O).slice(-170);
+        assertNoLeak(ledgerMaxDate(gs, 'ord'), O, 'league averages');
         const P = LEAGUE_PRIOR;
         if (gs.length < 8) return { ...JSON.parse(JSON.stringify(P)), n: 0 };
         const a = { tg: 0, plays: 0, att: 0, cmp: 0, pYd: 0, pTd: 0, int: 0, sk: 0, tgt: 0, pts: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, rec: {}, rush: {} };
@@ -1472,7 +1473,9 @@
     }
     function teamGamesBefore(abbr, O, max = 14) {
       const list = (DATA.byTeam.get(abbr) || []).filter(g => g.ord < O);
-      return list.slice(-max).reverse();   // newest first
+      const out = list.slice(-max).reverse();   // newest first
+      assertNoLeak(out.length ? out[0].ord : null, O, `${abbr} team games`);
+      return out;
     }
     function teamOffAt(abbr, O) {
       return memo(`TO|${abbr}|${O}`, () => {
@@ -1562,6 +1565,7 @@
       return memo(`P|${id}|${O}`, () => {
         const all = (DATA.byPlayer.get(String(id)) || []).filter(a => a.g.ord < O).slice(0, 20);
         if (!all.length) return null;
+        assertNoLeak(ledgerMaxDate(all, a => a.g.ord), O, 'player profile');
         const curSeason = Math.floor(O / 100);
         const apps = all.map(a => {
           const t = a.side.tot, L = a.L;
@@ -2063,6 +2067,7 @@
       const key = O || 0;
       if (gradeMemo.byOrd.has(key)) return gradeMemo.byOrd.get(key);
       const weeks = Object.keys(ga.weeks || {}).filter(k => !O || ordOfWeekKey(k) < O).sort((a, b) => ordOfWeekKey(a) - ordOfWeekKey(b));
+      if (O && weeks.length) assertNoLeak(ordOfWeekKey(weeks[weeks.length - 1]), O, 'grade recipe');
       const rec = { ...gradeRecipeFromSum(gradeAuditSum(weeks.map(k => ga.weeks[k]))), nWeeks: weeks.length, through: weeks[weeks.length - 1] || null };
       gradeMemo.byOrd.set(key, rec);
       return rec;
@@ -2293,6 +2298,7 @@
       const out = [0, 0, 0, 0, 0, 0, 0, 0];
       Object.entries(state.learn.weeks || {}).forEach(([wk, rec]) => {
         if (!rec || rec.v !== LEARN_VER || ordOfWeekKey(wk) >= O) return;   // older formats are ignored until the week is replayed
+        assertNoLeak(ordOfWeekKey(wk), O, 'learned weights');
         const a = rec.m?.[market]?.[tier];
         if (Array.isArray(a)) a.forEach((v, i) => { out[i] += +v || 0; });
       });
@@ -2515,6 +2521,7 @@
         if (!AUTO_TRACK_GRADES.includes(r.ev.grade)) return;
         const fresh = pickFromEval(r.ev, i + 1, 'live');
         keep.add(fresh.id);
+        if (new Date(fresh.kickoff).getTime() > now) ledgerSafe(() => ledgerDecideNflPick(fresh, r.ev));   // forward ledger: freeze the decision
         const idx = state.picks.findIndex(p => p.id === fresh.id);
         if (idx < 0) { if (new Date(fresh.kickoff).getTime() > now) state.picks.push(fresh); return; }   // v2.0: never start tracking after kickoff
         const cur = state.picks[idx];
@@ -3871,6 +3878,7 @@
         legs: rows.map(({ l, ev }) => ({ ...l, mult: +l.mult, modelProb: isNum(ev.hitProb) ? +ev.hitProb.toFixed(4) : null, pushProb: +(ev.pushProb || 0).toFixed(4), grade: ev.grade, proj: ev.proj, status: 'Pending', actual: null }))
       };
       state.trackedSlips.unshift(slip);
+      ledgerSafe(() => ledgerDecideNflSlip(slip, rows));   // forward ledger: one frozen decision per leg
       settleEverything();
       Persist.schedule();
       document.getElementById('slip-note').value = '';
@@ -4271,6 +4279,7 @@
     function exportBackup() {
       const snap = Persist.snapshot();
       snap.kind = 'ironclad-nfl-backup';
+      snap.ledger = ledgerExport();   // decision records, closes, grades, data audit (v2.1.1)
       downloadFile(`ironclad-nfl-backup-${localDateKey()}.json`, JSON.stringify(snap), 'application/json');
       showToast('Backup downloaded.');
     }
@@ -4283,6 +4292,7 @@
           if (!raw || typeof raw !== 'object' || (!raw.picks && !raw.trackedSlips)) throw new Error('not a backup');
           if (raw.kind && raw.kind !== 'ironclad-nfl-backup') throw new Error('this is not an NFL backup');
           applySnapshot(raw);
+          if (raw.ledger) ledgerSafe(() => ledgerImport(raw.ledger));
           Persist.saveNow();
           gradeMemo.rev = -1; learnMemo.rev = -1;
           showToast('Backup restored.');
