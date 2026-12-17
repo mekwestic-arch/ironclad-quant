@@ -151,6 +151,8 @@ with sync_playwright() as p:
           const out = { made: true, legs: s.legs.length, n: ds.length, priced: ds.filter(d => d.takenDec === 1.87 && d.side && d.start && typeof d.modelProb === 'number').length };
           state.trackedSlips.shift(); Persist.schedule(); return out; })()""")
         check('ledger: a paper slip freezes one decision per leg with the price you typed', paper['made'] and paper['n'] == paper['legs'] == paper['priced'] and paper['n'] > 0, json.dumps(paper))
+        btn = pg.evaluate("(async () => { const r = await ledgerBacktest({ universe: 'picks' }); return [r.report.counts.rows, r.text.includes('walk-forward backtest'), r.report.tracks.length]; })()")
+        check('backtester runs on the NFL page (picks without a price are not bets)', btn[1] and btn[2] == 3 and btn[0] > 0, json.dumps(btn))
         bk = pg.evaluate("(() => { const s = Persist.snapshot(); s.ledger = ledgerExport(); return [s.ledger.decisions.length, Array.isArray(s.ledger.audit)]; })()")
         check('ledger: the Backup file carries the decision records and audit', bk[0] > 0 and bk[1], str(bk))
 

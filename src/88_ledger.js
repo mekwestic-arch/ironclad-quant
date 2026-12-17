@@ -1,6 +1,6 @@
     // =========================================================================
     // FORWARD LEDGER (v3.4): a frozen record of every pick the model makes, its closing line, and how it graded.
-    // Same code in the NBA site (src/69c_ledger.js, guard in 20_utils.js) and the NFL site (src/88_ledger.js); each site calls ledgerInit
+    // Same file in the NBA site (src/69c_ledger.js) and the NFL site (src/88_ledger.js); each site calls ledgerInit
     // with its own adapter. Nothing here draws UI.
     //
     //  * Decision record: frozen the first time a pick is made (auto pick or paper bet): the line and price taken,
@@ -11,6 +11,8 @@
     //  * Grading: from ESPN box scores (the site's own settlement): DNP = void, exactly the line = push.
     //  * Data audit: odds spikes, one-sided markets and missing closes are logged and kept out of grading.
     //  * Leak guard: assertNoLeak throws if any feature used data from the game date or later.
+    //  * Scan records (v3.4.1): the model's chance for BOTH sides of every book line it priced before the start (not just
+    //    the tracked picks), frozen on first sight, then closed and graded like decisions. The backtester's universe.
     // Stored in IndexedDB (in memory if it isn't available), and carried in the site's Backup file.
     // =========================================================================
     const LEDGER_VERSION = 1;
@@ -19,7 +21,7 @@
     const LEDGER_SPIKE_DP = 0.15;               // no-vig chance jumping this much between snapshots at the same number
     const LEDGER_VIG_RANGE = [0.995, 1.2];      // a two-way close outside this overround is a bad quote
     const LEDGER_EXCLUDE = ['spike', 'one-sided', 'missing-close'];
-    const ledger = { sport: '', snapBase: '', adapter: null, decisions: new Map(), audit: new Map(), db: null, ready: false, files: new Map(), rev: 0, timer: null, busy: false };
+    const ledger = { sport: '', snapBase: '', adapter: null, decisions: new Map(), audit: new Map(), scans: new Map(), boxes: new Map(), db: null, ready: false, files: new Map(), rev: 0, timer: null, busy: false };
 
     // ---- Leak guard (v3.4) --------------------------------------------------------------------------------------------------
     // dates: date keys (or week ordinals) of the data a feature used; gameDate: the game's date key (same format).
@@ -89,8 +91,8 @@
       return new Promise((resolve) => {
         try {
           if (typeof indexedDB === 'undefined') return resolve(null);
-          const req = indexedDB.open(`ironclad-ledger-${ledger.sport}`, 1);
-          req.onupgradeneeded = () => { const db = req.result; ['decisions', 'audit'].forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); }); };
+          const req = indexedDB.open(`ironclad-ledger-${ledger.sport}`, 2);
+          req.onupgradeneeded = () => { const db = req.result; ['decisions', 'audit', 'scans'].forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); }); };
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => resolve(null);
           req.onblocked = () => resolve(null);
@@ -120,6 +122,7 @@
       if (ledger.db) {
         (await ledgerIdbAll(ledger.db, 'decisions')).forEach(r => { if (!ledger.decisions.has(r.id)) ledger.decisions.set(r.id, r); });
         (await ledgerIdbAll(ledger.db, 'audit')).forEach(r => { if (!ledger.audit.has(r.id)) ledger.audit.set(r.id, r); });
+        (await ledgerIdbAll(ledger.db, 'scans')).forEach(r => { if (!ledger.scans.has(r.id)) ledger.scans.set(r.id, r); });
       }
       ledger.ready = true;
       try { adapter.onReady?.(); } catch (e) { /* the next tracking pass records the decisions */ }
@@ -163,10 +166,31 @@
       return rec;
     }
 
+    // ---- Scan records ------------------------------------------------------------------------------------------------
+    // d: { date, eventId, start, athleteId, player, team, opp, pos, market, line, overAm, underAm, pOver, pUnder, pushP,
+    //      pOverModel, pUnderModel, dataThrough, gameDateKey }. Frozen on first sight; a new number is a new record.
+    function ledgerScan(d) {
+      if (!ledger.ready || !d || !Number.isFinite(+d.line) || !d.athleteId) return null;
+      const id = `scan|${d.date}|${d.athleteId}|${d.market}|${+d.line}`;
+      if (ledger.scans.has(id)) return ledger.scans.get(id);
+      assertNoLeak([d.dataThrough], d.gameDateKey ?? d.date, `${d.player} ${d.market} scan`);
+      const r4 = (x) => (Number.isFinite(+x) && x !== null && x !== '' ? +(+x).toFixed(4) : null);
+      const rec = {
+        id, v: LEDGER_VERSION, sport: ledger.sport, kind: 'scan', side: 'Over', date: d.date, asOf: d.gameDateKey ?? d.date, eventId: String(d.eventId || ''), start: d.start || '',
+        athleteId: String(d.athleteId), player: d.player, team: d.team || '', opp: d.opp || '', pos: d.pos || '', market: d.market, line: +d.line,
+        overAm: d.overAm || null, underAm: d.underAm || null, overDec: r4(ledgerAmToDec(d.overAm)), underDec: r4(ledgerAmToDec(d.underAm)),
+        pOver: r4(d.pOver), pUnder: r4(d.pUnder), pushP: r4(d.pushP) || 0, pOverModel: r4(d.pOverModel), pUnderModel: r4(d.pUnderModel),
+        dataThrough: d.dataThrough ?? null, modelVersion: d.modelVersion || '', decidedAt: new Date().toISOString(), close: null, outcome: null, flags: []
+      };
+      ledger.scans.set(id, rec);
+      ledgerPut('scans', rec);
+      return rec;
+    }
+
     // ---- Audit -------------------------------------------------------------------------------------------------------
     function ledgerFlag(rec, kind, detail) {
       const id = `${kind}|${rec.id}`;
-      if (!rec.flags.includes(kind)) { rec.flags.push(kind); ledgerPut('decisions', rec); }
+      if (!rec.flags.includes(kind)) { rec.flags.push(kind); ledgerPut(rec.kind === 'scan' ? 'scans' : 'decisions', rec); }
       if (ledger.audit.has(id)) return;
       const a = { id, kind, decisionId: rec.id, player: rec.player, market: rec.market, date: rec.date, eventId: rec.eventId, detail, at: new Date().toISOString() };
       ledger.audit.set(id, a);
@@ -236,7 +260,7 @@
       if (close.status === 'missing') ledgerFlag(rec, 'missing-close', close.reason);
       if (close.status === 'one-sided') ledgerFlag(rec, 'one-sided', `only ${close.overAm ? 'Over ' + close.overAm : 'Under ' + close.underAm} posted at the close`);
       if (close.spikes) ledgerFlag(rec, 'spike', close.spikes.join('; '));
-      ledgerPut('decisions', rec);
+      ledgerPut(rec.kind === 'scan' ? 'scans' : 'decisions', rec);
     }
 
     // ---- Grading -----------------------------------------------------------------------------------------------------
@@ -278,13 +302,29 @@
             }
           }
         }
+        // Scan records: the same close, and the final stat (or DNP) from the game's box score.
+        for (const rec of ledger.scans.values()) {
+          const t = Date.parse(rec.start);
+          if (!Number.isFinite(t) || now - t < LEDGER_CLOSE_AFTER_MS) continue;
+          if (!rec.close) {
+            if (!rec.eventId) { ledgerApplyClose(rec, { status: 'missing', reason: 'no game id' }); n++; }
+            else {
+              const doc = await ledgerSnapFile(rec);
+              if (doc !== undefined && !(doc === 'none' && now - t < 3 * 3600e3)) { ledgerApplyClose(rec, ledgerCloseFrom(rec, doc)); n++; }
+            }
+          }
+          if (!rec.outcome && ledger.adapter?.scanOutcome && now - t >= 2.5 * 3600e3) {
+            const o = await ledger.adapter.scanOutcome(rec);
+            if (o && o.final) { rec.outcome = { dnp: !!o.dnp, actual: o.dnp ? null : +o.actual, at: new Date().toISOString() }; ledgerPut('scans', rec); n++; }
+          }
+        }
       } finally { ledger.busy = false; }
       return n;
     }
 
     // ---- Backup ------------------------------------------------------------------------------------------------------
     function ledgerExport() {
-      return { v: LEDGER_VERSION, sport: ledger.sport, decisions: [...ledger.decisions.values()], audit: [...ledger.audit.values()] };
+      return { v: LEDGER_VERSION, sport: ledger.sport, decisions: [...ledger.decisions.values()], audit: [...ledger.audit.values()], scans: [...ledger.scans.values()] };
     }
     // Merge: frozen decisions are never overwritten; a close or grade missing here is taken from the backup.
     function ledgerImport(x) {
@@ -302,6 +342,16 @@
         if (ch) { ledgerPut('decisions', have); n++; }
       });
       (x.audit || []).forEach(a => { if (a && a.id && !ledger.audit.has(a.id)) { ledger.audit.set(a.id, a); ledgerPut('audit', a); n++; } });
+      (x.scans || []).forEach(r => {
+        if (!r || !r.id) return;
+        const have = ledger.scans.get(r.id);
+        if (!have) { ledger.scans.set(r.id, r); ledgerPut('scans', r); n++; return; }
+        let ch = false;
+        if (!have.close && r.close) { have.close = r.close; ch = true; }
+        if (!have.outcome && r.outcome) { have.outcome = r.outcome; ch = true; }
+        (r.flags || []).forEach(f => { if (!have.flags.includes(f)) { have.flags.push(f); ch = true; } });
+        if (ch) { ledgerPut('scans', have); n++; }
+      });
       return n;
     }
     function ledgerSafe(fn) {
