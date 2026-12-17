@@ -1,0 +1,65 @@
+{
+ "at": "2026-12-17T15:17:38.619Z",
+ "tries": [
+  {
+   "lg": "nba",
+   "scoreboard": {
+    "status": 200,
+    "events": 13
+   },
+   "odds": {
+    "status": 200,
+    "items": 1,
+    "providers": [
+     "DraftKings"
+    ]
+   },
+   "props": {
+    "status": 200,
+    "count": 447,
+    "sample": [
+     [
+      "Total Points",
+      18.5,
+      "-121"
+     ],
+     [
+      "Total Points",
+      18.5,
+      "-105"
+     ]
+    ]
+   }
+  },
+  {
+   "lg": "nfl",
+   "scoreboard": {
+    "status": 200,
+    "events": 16
+   },
+   "odds": {
+    "status": 200,
+    "items": 1,
+    "providers": [
+     "DraftKings"
+    ]
+   },
+   "props": {
+    "status": 200,
+    "count": 1854,
+    "sample": [
+     [
+      "Total Passing Yards (incl. overtime)",
+      222.5,
+      null
+     ],
+     [
+      "Total Passing Yards (incl. overtime)",
+      222.5,
+      null
+     ]
+    ]
+   }
+  }
+ ]
+}
