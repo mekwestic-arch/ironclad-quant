@@ -13,7 +13,7 @@ const it = (aid, name, line, am, open = am, openLine = line) => ({ athlete: { $r
 
 t('American odds convert to decimal', () => {
   assert.equal(M.bookAmToDec('+150'), 2.5); assert.equal(M.bookAmToDec('-200'), 1.5); assert.equal(M.bookAmToDec('-110'), 1.9091);
-  assert.equal(M.bookAmToDec(''), null); assert.equal(M.bookAmToDec('EVEN'), null); assert.equal(M.bookAmToDec('+50'), null);
+  assert.equal(M.bookAmToDec(''), null); assert.equal(M.bookAmToDec('EVEN'), 2); assert.equal(M.bookAmToDec('+50'), null);
   assert.equal(M.bookAmText('150'), '+150'); assert.equal(M.bookAmText('-120'), '-120');
 });
 t('pairs read Over first, Under second; opening line and prices kept', () => {

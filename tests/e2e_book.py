@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.4.4, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.4', 'v3.2'])
+    check('version 3.5.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.5.0', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -104,8 +104,8 @@ with sync_playwright() as p:
     model = [a for a in autos if not a['book']]
     check('picks in games with DraftKings props carry the real line and that side\'s price', dk and all(a['line'] == a['bline'] and abs(a['mult'] - a['bdec']) < 1e-9 for a in dk), json.dumps(dk[:2]))
     check('the game without props keeps the model\'s typical line', all(a['ev'] == no_props for a in model) and all(a['ev'] != no_props for a in dk), json.dumps([(a['player'], a['ev']) for a in model][:4]))
-    check('each pick takes the side the model likes more', all(a['p'] >= a['other'] - 1e-9 for a in dk), json.dumps([(a['player'], a['side'], a['p'], a['other']) for a in dk if a['p'] < a['other']][:3]))
-    check('Unders are picked where the line sits above the projection', any(a['side'] == 'Under' for a in dk) and any(a['side'] == 'Over' for a in dk), json.dumps(sorted({a['side'] for a in dk})))
+    check('picks are Overs only by default (v3.5)', dk and all(a['side'] == 'Over' for a in dk), json.dumps([(a['player'], a['side'], a['p'], a['other']) for a in dk if a['p'] < a['other']][:3]))
+    check('"show Unders too" is one click away on the board', 'show Unders too' in page.inner_text('#candidates-panel') if page.query_selector('#candidates-panel') else 'show Unders too' in page.inner_text('body'))
     check('grades stay chance grades with a price on (not EV grades)', all(a['basis'] == 'model' for a in dk) and all(a['grade'] in ('B', 'FLAG') or a['grade'] == a['chance'] or (a['grade'] == 'A+' and a['chance'] == 'A++') for a in dk), json.dumps([(a['grade'], a['chance']) for a in dk][:6]))
     mk = page.evaluate("""(() => { const I = __ironclad; const p = I.state.customProps.find(x => x.isAuto && x.bookSrc === 'DK'); const ev = I.evaluateQuantProp(p);
         const L = (q) => Math.log(q / (1 - q)), S = (x) => 1 / (1 + Math.exp(-x)), dec = 1 - (ev.pushProb || 0);
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     with open(dl.value.path(), encoding='utf-8') as fh:
         bk = json.load(fh)
     check('ledger: the Backup JSON carries the decision records and the data audit', isinstance(bk.get('ledger'), dict) and len(bk['ledger'].get('decisions', [])) >= led['ds'] and 'audit' in bk['ledger'], str(list(bk.keys())))
-    # ---- scan records (v3.4.4): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
+    # ---- scan records (v3.5.0): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
     sc = page.evaluate("""(() => { const I = __ironclad; const today = I.state.todayKey;
       const ss = [...I.ledger.scans.values()].filter(s => s.date === today);
       const bad = ss.filter(s => { const b = I.bookLineFor(s.eventId, s.athleteId, s.market); return !b || b.line !== s.line || b.over.am !== s.overAm || b.under.am !== s.underAm; });
@@ -185,7 +185,7 @@ with sync_playwright() as p:
     check('the sport filter applies (NFL only on the NBA page: no NBA lines)', '0 lines' in page.inner_text('#bt-status') or 'Nothing logged' in page.inner_text('#bt-status'), page.inner_text('#bt-status'))
     page.select_option('#bt-sport', 'both'); page.click('#bt-run'); page.wait_for_timeout(1500)
     page.locator('#bt-panel').screenshot(path=os.path.join(SHOTS, '34_backtest_panel.png'))
-    # ---- Monte Carlo (v3.4.4): bankroll button, the worker, and a page that keeps responding
+    # ---- Monte Carlo (v3.5.0): bankroll button, the worker, and a page that keeps responding
     page.click('#mc-bank-run')
     page.wait_for_function("!document.getElementById('mc-bank-out').classList.contains('hidden') && document.getElementById('mc-bank-run').textContent === 'Simulate bankroll'", timeout=30000)
     check('"Simulate bankroll" answers honestly with no graded bets yet', 'No graded bets yet' in page.inner_text('#mc-bank-out'), page.inner_text('#mc-bank-out')[:200])
@@ -201,7 +201,7 @@ with sync_playwright() as p:
     check('bankroll jobs run in a background Web Worker, 10,000 runs, seeded (same seed = same answer)', wk['inWorker'] and wk['worker'] and wk['runs'] == 10000 and wk['p5'] == wk['p5b'] and wk['curve'] == 100, json.dumps(wk))
     check('the page keeps responding while the worker runs (timers keep firing)', wk['ms'] < 300 or wk['ticks'] >= 0.5 * wk['expected'], json.dumps(wk))
     page.select_option('#bt-sport', 'both')
-    # ---- Quant Lab (v3.4.4): sample graded lines (memory only), numbers must match the backtester for the same filters
+    # ---- Quant Lab (v3.5.0): sample graded lines (memory only), numbers must match the backtester for the same filters
     page.evaluate("""(() => { const L = __ironclad.ledger; let s = 99; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
       for (let d = 0; d < 30; d++) { const day = new Date(Date.UTC(2026, 10, 1 + d)); const date = day.toISOString().slice(0, 10).replace(/-/g, ''); const start = new Date(day.getTime() + 864e5).toISOString();
         for (let k = 0; k < 40; k++) { const m = ['PTS', 'REB', 'AST'][k % 3], line = m === 'PTS' ? 18.5 : m === 'REB' ? 3.5 + (k % 5) : 4.5, pT = 0.4 + 0.2 * R(), id = `scan|${date}|q${k}|${m}|${line}`;
@@ -230,7 +230,7 @@ with sync_playwright() as p:
     page.evaluate("switchTab('board')"); page.wait_for_timeout(300)
     check('the compact save keeps the book fields', packed[0] == 'DK' and packed[1] == packed[3] and packed[2] == packed[4], str(packed))
 
-    # ---- Monte Carlo prop simulator in the deep-dive (v3.4.4)
+    # ---- Monte Carlo prop simulator in the deep-dive (v3.5.0)
     pid = page.evaluate("(() => { const I = __ironclad; const p = I.state.customProps.find(p => p.isAuto && p.bookSrc === 'DK' && I.evaluateQuantProp(p).build?.source === 'espn'); return p ? p.id : null; })()")
     page.evaluate(f"switchTab('board'); openDeepDive('{pid}')"); page.wait_for_timeout(400)
     check('deep-dive has the Monte Carlo button', page.is_visible('#mc-prop-run'))

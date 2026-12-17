@@ -37,7 +37,7 @@ function market({ n, days = 50, overAm, underAm, closeOver, closeUnder, pTrue, p
   }
   return [{ sport: 'nba', scans }];
 }
-const run = (sets, cfg = {}) => B.runBacktest(B.btRowsFromLedger(sets, cfg), { minEv: -1, ...cfg });
+const run = (sets, cfg = {}) => B.runBacktest(B.btRowsFromLedger(sets, cfg), { minEv: -1, sides: 'both', ...cfg });
 
 await t('a. random 50/50 picks at −110, close −110/−110: ROI ≈ −4.55%, CLV = −4.55%, beat-close 0%', () => {
   const R = run(market({ n: 20000, overAm: '-110', underAm: '-110', closeOver: '-110', closeUnder: '-110', pTrue: 0.5, pick: 'random', seed: 1 }));
@@ -103,6 +103,14 @@ await t('fix: quarantined bets are checked for bias; "grade" mode keeps them in 
   const G = run(sets, { quarantine: 'grade' });
   assert.equal(G.tracks[0].bets, 400); assert.equal(G.tracks[0].clvN, 340);
   assert.ok(G.tracks[0].roi < R.tracks[0].roi);
+});
+
+await t('v3.5: Overs only is the default bet rule; "both" brings Unders back; EVEN prices read as +100', () => {
+  const sets = market({ n: 400, overAm: '+100', underAm: '+100', closeOver: '+100', closeUnder: '+100', pTrue: 0.5, pick: 'random', seed: 8 });
+  const D = B.runBacktest(B.btRowsFromLedger(sets, {}), { minEv: -1 });
+  assert.ok(D.raw.tracks[0].bets.length === 400 && D.raw.tracks[0].bets.every(b => b.side === 'Over'));
+  assert.ok(run(sets).raw.tracks[0].bets.some(b => b.side === 'Under'));
+  assert.equal(L.ledgerAmToDec('EVEN'), 2); assert.equal(L.ledgerAmToDec('even'), 2);
 });
 
 console.log(`audit: ${passed} passed`);

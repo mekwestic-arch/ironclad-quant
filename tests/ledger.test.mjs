@@ -180,7 +180,8 @@ await t('ledgerRun closes scan records from the snapshot file and grades them fr
   M.ledger.files.clear();
   M.ledger.adapter.scanOutcome = async (x) => (x.athleteId === '55' ? { final: true, dnp: false, actual: 12 } : null);
   await M.ledgerRun();
-  assert.equal(r.close.status, 'ok'); assert.equal(r.close.overAm, '-125'); assert.ok(r.close.fairDec.power.over > 1);
+  assert.equal(r.close.status, 'ok'); assert.ok(r.close.fairDec.power.over > 1); assert.equal(r.close.line, 9.5);
+  assert.equal(r.close.overAm, undefined);   // v3.5: a finished record keeps only what the backtest reads
   assert.deepEqual([r.outcome.dnp, r.outcome.actual], [false, 12]);
   const x = JSON.parse(JSON.stringify(M.ledgerExport()));
   assert.ok(x.scans.some(s => s.id === r.id && s.outcome.actual === 12));

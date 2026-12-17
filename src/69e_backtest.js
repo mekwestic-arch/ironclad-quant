@@ -13,7 +13,7 @@
     //  * Rows flagged by the data audit (spike, one-sided, missing close) are kept out of grading.
     // =========================================================================
     const BT_DEFAULTS = {
-      minEv: 0.03, universe: 'scans', prob: 'site', devig: 'power', bankroll: 100, perGameCap: 0.05,
+      minEv: 0.03, universe: 'scans', prob: 'site', devig: 'power', bankroll: 100, perGameCap: 0.05, sides: 'over',
       tracks: [{ id: 'flat', label: 'Flat 1 unit' }, { id: 'qk', label: '¼ Kelly, cap 2%', frac: 0.25, cap: 0.02 }, { id: 'hk', label: '½ Kelly, cap 3%', frac: 0.5, cap: 0.03 }],
       robustRuns: 50, robustDrop: 0.1, seed: 20261217, minClvN: 200, minRoiN: 1000, sports: null
     };
@@ -119,11 +119,12 @@
     }
 
     // ---- Picking (pre-game fields only) ---------------------------------------------------------------------------
-    function btPick(row, minEv) {
+    function btPick(row, minEv, sides = 'both') {
       let best = null;
       ['Over', 'Under'].forEach(side => {
         const p = row.p[side], d = row.dec[side];
         if (!(p > 0) || !(d > 1)) return;
+        if (sides === 'over' && side !== 'Over') return;   // v3.5: the site bets Overs only by default
         if (row.side && row.side !== side) return;
         const ev = p * d - 1;
         if (ev >= minEv - 1e-12 && (!best || ev > best.ev)) best = { side, p, dec: d, ev };
@@ -142,7 +143,7 @@
     // rows: from btRowsFromLedger. Returns bets per track with stakes, results, profit and CLV, in bet order.
     function btWalkForward(rows, cfg = {}, chooser = null) {
       const c = { ...BT_DEFAULTS, ...cfg };
-      const choose = chooser || ((r) => btPick(r, c.minEv));
+      const choose = chooser || ((r) => btPick(r, c.minEv, c.sides));
       // The gate: sealed fields leave this closure only for a day whose picks are locked.
       const sealed = new Map(), locked = new Set();
       const pub = [];
@@ -286,7 +287,7 @@
         byWhy: q.reduce((m, b) => { m[b.why] = (m[b.why] || 0) + 1; return m; }, {}) };
       const baseline = { id: 'baseline', label: 'Baseline: every line, model\'s side, flat', endBank: bt.bank, maxDD: bt.maxDD, ...btMetrics(bt.bets, c), robust: btRobust(bt.bets, c, c.seed + 99) };
       return {
-        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN, quarantine: c.quarantine === 'grade' ? 'grade' : 'exclude' },
+        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN, sides: c.sides === 'both' ? 'both' : 'over', quarantine: c.quarantine === 'grade' ? 'grade' : 'exclude' },
         days: strat.dates.length, first: strat.dates[0] || null, last: strat.dates[strat.dates.length - 1] || null, counts: strat.counts, baseCounts: base.counts, quarantine,
         tracks, baseline, breakdowns: btBreakdowns(strat.tracks[0].bets, c), baselineBreakdowns: btBreakdowns(bt.bets, c),
         raw: { tracks: strat.tracks.map(tr => ({ id: tr.id, label: tr.label, bets: tr.bets })), baseline: { id: 'baseline', label: baseline.label, bets: bt.bets } }
@@ -318,7 +319,7 @@
       const cnt = R.counts;
       const out = [
         `IRONCLAD QUANT — walk-forward backtest (${R.first ? `${R.first} to ${R.last}, ${R.days} days` : 'no days yet'})`,
-        `Universe: ${c.universe} · chance: ${c.prob === 'model' ? 'model only (before the market check)' : 'as the site shows it'} · bet when chance × decimal − 1 ≥ ${pc(c.minEv)} · fair close: ${c.devig === 'mult' ? 'multiplicative' : 'power'} devig · ≤${pc(c.perGameCap, 0)} of bankroll per game`,
+        `Universe: ${c.universe} · chance: ${c.prob === 'model' ? 'model only (before the market check)' : 'as the site shows it'} · ${c.sides === 'both' ? 'either side' : 'Overs only'} · bet when chance × decimal − 1 ≥ ${pc(c.minEv)} · fair close: ${c.devig === 'mult' ? 'multiplicative' : 'power'} devig · ≤${pc(c.perGameCap, 0)} of bankroll per game`,
         `Rows ${cnt.rows} · no price ${cnt.noPrice} · decided after the start (dropped) ${cnt.late} · no start time (dropped) ${cnt.noStart} · picks still pending ${cnt.pending} · kept out by the data audit ${cnt.excluded}${Object.keys(cnt.excludedWhy).length ? ` (${Object.entries(cnt.excludedWhy).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`,
         `Labels: ROI is "too early" under ${c.minRoiN} graded bets, CLV under ${c.minClvN}; an ROI marked too early is not an edge.`,
         `Quarantined bets (${R.quarantine.mode === 'grade' ? 'graded for ROI, never for CLV' : 'kept out of grading'}): ${R.quarantine.bets}${R.quarantine.bets ? ` · their flat ROI ${sg(R.quarantine.roi)} vs kept ${sg(R.quarantine.keptRoi)}${R.quarantine.bias ? ' — QUARANTINE BIAS: the audit removes losers; grade them to see the honest record' : ''}` : ''}`,
@@ -374,7 +375,7 @@
         for (let i = 0; i < 50 && typeof ledger !== 'undefined' && !ledger.ready; i++) await new Promise(r => setTimeout(r, 100));
         const ev = parseFloat($('bt-minev')?.value);
         const sport = $('bt-sport')?.value || 'both';
-        const cfg = { minEv: Number.isFinite(ev) ? ev / 100 : BT_DEFAULTS.minEv, universe: $('bt-universe')?.value || 'scans', prob: $('bt-prob')?.value || 'site',
+        const cfg = { minEv: Number.isFinite(ev) ? ev / 100 : BT_DEFAULTS.minEv, universe: $('bt-universe')?.value || 'scans', prob: $('bt-prob')?.value || 'site', sides: $('bt-sides')?.value || 'over',
           sports: sport === 'both' ? null : [sport] };
         const t0 = Date.now();
         const r = await ledgerBacktest(cfg);

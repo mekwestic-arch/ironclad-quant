@@ -31,7 +31,7 @@ t('picks and stakes see no results: rows reach the chooser frozen and without ou
 t('days run in order and stakes use only the bankroll after the day before', () => {
   // Day 1: one big win. Day 2: the same bet sizes from the bigger bankroll. Day 1 itself: from the starting bankroll.
   const rows = [row({ date: '20261201', pOver: 0.7, overDec: 2.0, actual: 30, eventId: 'a' }), row({ date: '20261202', pOver: 0.7, overDec: 2.0, actual: 30, eventId: 'b' })];
-  const r = M.btWalkForward(rows, { minEv: 0 });
+  const r = M.btWalkForward(rows, { minEv: 0, sides: 'both' });
   const qk = r.tracks.find(x => x.id === 'qk');
   near(qk.bets[0].stake, 2);                     // ¼ Kelly = 0.25 × 0.4 = 10% → capped at 2% of 100
   near(qk.bets[1].stake, 0.02 * 102);            // after the +2 win
@@ -47,6 +47,7 @@ t('bet rule: model_prob × decimal − 1 ≥ min_ev, on the side with the larger
   assert.equal(M.btPick(row({ pOver: 0.55, overDec: 2.0 }), 0.10).side, 'Over');           // 0.55 × 2 − 1 = 0.10
   assert.equal(M.btPick(row({ pOver: 0.5499, overDec: 2.0 }), 0.10), null);
   const k = M.btPick(row({ pOver: 0.56, overDec: 1.9, pUnder: 0.47, underDec: 2.4 }), 0.0);
+  assert.equal(M.btPick(row({ pOver: 0.56, overDec: 1.9, pUnder: 0.47, underDec: 2.4 }), 0.0, 'over').side, 'Over');
   assert.equal(k.side, 'Under'); near(k.ev, 0.47 * 2.4 - 1, 1e-12);
   assert.equal(M.btPick({ ...row({ pOver: 0.7 }), dec: { Over: null, Under: null } }, 0), null);
 });
@@ -62,7 +63,7 @@ t('Kelly fractions and caps: ¼ Kelly capped at 2%, ½ Kelly capped at 3%', () =
 });
 t('total stake on one game is capped at 5% of bankroll (same-game props scaled together)', () => {
   const rows = Array.from({ length: 10 }, (_, i) => row({ eventId: 'same', pOver: 0.8, overDec: 2.0, actual: 30, player: `S${i}` }));
-  const r = M.btWalkForward(rows, { minEv: 0 });
+  const r = M.btWalkForward(rows, { minEv: 0, sides: 'both' });
   ['flat', 'qk', 'hk'].forEach(id => near(r.tracks.find(x => x.id === id).bets.reduce((a, b) => a + b.stake, 0), 5, 1e-9, id));
   near(r.tracks.find(x => x.id === 'flat').bets[0].stake, 0.5);
   const two = M.btWalkForward([row({ eventId: 'x', pOver: 0.8, overDec: 2, actual: 30 }), row({ eventId: 'y', pOver: 0.8, overDec: 2, actual: 30 })], { minEv: 0 });
@@ -90,7 +91,7 @@ t('ROI, hit rate, its standard error, drawdown, CLV and CLV-expected profit agai
 t('void (DNP) is not a bet; a push returns the stake; audit-flagged rows are kept out of grading', () => {
   const rows = [row({ pOver: 0.7, dnp: true }), row({ pOver: 0.7, actual: 20.5, line: 20.5 }), row({ pOver: 0.7, line: 20, actual: 20 }),
     row({ pOver: 0.7, actual: 30, flags: ['spike'] }), row({ pOver: 0.7, actual: 30, flags: ['missing-close'] }), row({ pOver: 0.7 })];
-  const R = M.runBacktest(rows, { minEv: 0 });
+  const R = M.runBacktest(rows, { minEv: 0, sides: 'both' });
   const f = R.tracks[0];
   assert.equal(f.bets, 0); assert.equal(f.pushes, 2); near(f.profit, 0); assert.equal(f.staked, 0);   // pushes are refunded: not turnover
   assert.equal(R.counts.excluded, 2); assert.deepEqual(R.counts.excludedWhy, { spike: 1, 'missing-close': 1 }); assert.equal(R.counts.pending, 1);
@@ -108,7 +109,7 @@ t('line ranges: rebounds 2.5–4.5 vs 5.5+, and the breakdowns split by sport, m
   assert.equal(M.btRange('REB', 10.5), '9.5+'); assert.equal(M.btRange('REB', 1.5), '≤1.5'); assert.equal(M.btRange('3PM', 1.5), '1.5'); assert.equal(M.btRange('XYZ', 3), 'all lines');
   const rows = [row({ market: 'REB', line: 3.5, pos: 'PG', pOver: 0.7, actual: 2 }), row({ market: 'REB', line: 3.5, pos: 'SG', pOver: 0.7, actual: 2 }),
     row({ market: 'REB', line: 7.5, pos: 'C', pUnder: 0.7, pOver: 0.3, actual: 5 }), row({ market: 'pass_yds', sport: 'nfl', pos: 'QB', line: 240.5, pOver: 0.7, actual: 260 })];
-  const R = M.runBacktest(rows, { minEv: 0 });
+  const R = M.runBacktest(rows, { minEv: 0, sides: 'both' });
   const g = (list, key) => list.find(x => x.key === key);
   assert.equal(g(R.breakdowns.lineRange, 'NBA REB 2.5–4.5').bets, 2); near(g(R.breakdowns.lineRange, 'NBA REB 2.5–4.5').roi, -1);
   assert.equal(g(R.breakdowns.lineRange, 'NBA REB 5.5–8.5').wins, 1);

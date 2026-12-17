@@ -63,6 +63,7 @@
 
     function bookOn() { return state.settings.bookLines !== 'off'; }
     function bookAmToDec(a) {
+      if (/^\s*even\s*$/i.test(String(a ?? ''))) return 2;   // "EVEN" = +100 (v3.5)
       const n = Number(String(a ?? '').replace(/^\+/, ''));
       if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
       return +(n > 0 ? 1 + n / 100 : 1 + 100 / -n).toFixed(4);
@@ -193,6 +194,7 @@
           const ev = evaluateQuantProp(pseudo);
           if (!ev.dist || !isNum(ev.hitProb)) return;
           evs[side] = ev;
+          if (side === 'Under' && bookOversOnly()) return;   // v3.5: picks are Overs only (the Under is still priced for the record)
           const row = { ev, ref: b.line, score: bookScore(ev), pseudo, dataThrough: profile.lastDateKey, book: true };
           if (!best || row.score > best.score) best = row;
         });
@@ -200,6 +202,13 @@
         if (evs.Over && evs.Under && typeof ledgerScanNba === 'function') ledgerSafe(() => ledgerScanNba(p, g, dateKey, m, b, evs, profile));   // forward ledger (v3.4.1)
       });
       return rows.sort((a, b) => b.score - a.score).slice(0, 2);
+    }
+    // v3.5: auto picks are Overs only unless switched back ("show Unders too" on the board).
+    function bookOversOnly() { return state.settings.pickSides !== 'both'; }
+    function setPickSides(mode) {
+      state.settings.pickSides = mode === 'both' ? 'both' : 'over';
+      Persist.schedule();
+      Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
     }
     function setRankBy(mode) {
       state.settings.rankBy = mode === 'edge' ? 'edge' : 'chance';

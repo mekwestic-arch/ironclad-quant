@@ -6,7 +6,7 @@
     // =========================================================================
     const ql = {
       open: false, sets: null, health: null, report: null, mc: null, mcSeq: 0, timer: null,
-      cfg: { sport: 'both', market: 'all', minEv: 3, from: '', to: '', universe: 'scans', prob: 'site', quarantine: 'exclude' },
+      cfg: { sport: 'both', market: 'all', minEv: 3, from: '', to: '', universe: 'scans', prob: 'site', sides: 'over', quarantine: 'exclude' },
       track: 'flat', dim: 'market', sort: { key: 'bets', dir: -1 }
     };
     const QL_DIMS = [['market', 'Market'], ['position', 'Position'], ['lineRange', 'Line range'], ['side', 'Over / Under'], ['lineRangeSide', 'Range × side'], ['sport', 'Sport']];
@@ -41,6 +41,7 @@
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">From<input id="ql-from" type="date" class="${sel}" /></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">To<input id="ql-to" type="date" class="${sel}" /></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Lines<select id="ql-universe" class="${sel}"><option value="scans">Every DraftKings line</option><option value="picks">Tracked picks + slips</option><option value="paper">My paper slips</option></select></label>
+              <label class="text-[10px] text-gray-400 flex flex-col gap-1">Sides<select id="ql-sides" class="${sel}"><option value="over">Overs only</option><option value="both">Overs + Unders</option></select></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Chance<select id="ql-prob" class="${sel}"><option value="site">As shown</option><option value="model">Model only</option></select></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Quarantined bets<select id="ql-quar" class="${sel}"><option value="exclude">Kept out</option><option value="grade">Graded (not CLV)</option></select></label>
             </div>
@@ -63,7 +64,7 @@
           </div>
         </div>`;
       document.body.appendChild(root);
-      ['ql-sport', 'ql-market', 'ql-minev', 'ql-from', 'ql-to', 'ql-universe', 'ql-prob', 'ql-quar'].forEach(id => {
+      ['ql-sport', 'ql-market', 'ql-minev', 'ql-from', 'ql-to', 'ql-universe', 'ql-sides', 'ql-prob', 'ql-quar'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('change', qlReadFilters); el.addEventListener('input', () => { clearTimeout(ql.timer); ql.timer = setTimeout(qlReadFilters, 350); });
       });
@@ -100,7 +101,7 @@
       const v = (id) => document.getElementById(id)?.value || '';
       const ev = parseFloat(v('ql-minev'));
       ql.cfg = { sport: v('ql-sport') || 'both', market: v('ql-market') || 'all', minEv: Number.isFinite(ev) ? ev : 3, from: v('ql-from'), to: v('ql-to'),
-        universe: v('ql-universe') || 'scans', prob: v('ql-prob') || 'site', quarantine: v('ql-quar') || 'exclude' };
+        universe: v('ql-universe') || 'scans', prob: v('ql-prob') || 'site', sides: v('ql-sides') || 'over', quarantine: v('ql-quar') || 'exclude' };
       qlCompute();
     }
     function qlSetTrack(id) { ql.track = id; qlRenderAll(); qlRunMc(); }
@@ -108,7 +109,7 @@
     function qlSortBy(k) { ql.sort = ql.sort.key === k ? { key: k, dir: -ql.sort.dir } : { key: k, dir: k === 'key' ? 1 : -1 }; qlRenderTable(); }
     function qlBtCfg() {
       const c = ql.cfg, d = (s) => (s ? s.replace(/-/g, '') : '');
-      return { minEv: c.minEv / 100, universe: c.universe, prob: c.prob, quarantine: c.quarantine, sports: c.sport === 'both' ? null : [c.sport],
+      return { minEv: c.minEv / 100, universe: c.universe, prob: c.prob, sides: c.sides, quarantine: c.quarantine, sports: c.sport === 'both' ? null : [c.sport],
         markets: c.market === 'all' ? null : [c.market], dateFrom: d(c.from), dateTo: d(c.to) };
     }
     function qlCompute() {
@@ -268,7 +269,7 @@
       const q = ql.report?.quarantine;
       const S = ql.health?.state;
       const scanRule = typeof BOOK_PICK_MARKETS !== 'undefined'
-        ? `NBA: every DraftKings line for ${BOOK_PICK_MARKETS.join(', ')}; players with 5+ games and 15+ minutes a game; players listed Out are skipped. No rule by player or position.`
+        ? `NBA: every DraftKings line for ${BOOK_PICK_MARKETS.join(', ')}; players with 5+ games and 15+ minutes a game; players listed Out are skipped. Auto picks are ${typeof bookOversOnly === 'function' && !bookOversOnly() ? 'either side' : 'Overs only (your setting)'}. No rule by player or position.`
         : 'NFL: the free feed has prop lines but no prices, so only paper-slip legs (your typed price) can be bets. No rule by player or position.';
       const row = (l, v) => `<div class="flex justify-between gap-3 py-1 border-t border-[#1B253A] first:border-t-0"><span class="text-gray-400">${l}</span><span class="text-white tabular-nums text-right">${v}</span></div>`;
       const recent = audit.slice().sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 8);
