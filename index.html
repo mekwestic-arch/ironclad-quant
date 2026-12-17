@@ -625,7 +625,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.4.4</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.5.0</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -1032,6 +1032,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
               <label class="text-[11px] text-gray-400 flex items-center gap-1">Min EV <input id="bt-minev" type="number" step="0.5" min="-20" max="50" value="3" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none w-16" />%</label>
               <select id="bt-universe" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which lines to replay"><option value="scans">Every DraftKings line</option><option value="picks">Tracked picks + slips</option><option value="paper">My paper slips</option></select>
               <select id="bt-sport" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Sport"><option value="both">NBA + NFL</option><option value="nba">NBA</option><option value="nfl">NFL</option></select>
+              <select id="bt-sides" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which side to bet"><option value="over">Overs only</option><option value="both">Overs + Unders</option></select>
               <select id="bt-prob" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which chance to bet on"><option value="site">Chance as shown</option><option value="model">Model only</option></select>
               <button id="ql-open" onclick="qlOpen()" class="px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-xs font-extrabold text-[#07090F] transition">Open Quant Lab</button>
               <button id="bt-run" onclick="btRunUI()" class="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-xs font-bold text-violet-200 transition">Run backtest</button>
@@ -1608,7 +1609,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.4.4';
+    const APP_VERSION = '3.5.0';
     const MODEL_VERSION = 'v3.2';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -5637,6 +5638,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
 
     function bookOn() { return state.settings.bookLines !== 'off'; }
     function bookAmToDec(a) {
+      if (/^\s*even\s*$/i.test(String(a ?? ''))) return 2;   // "EVEN" = +100 (v3.5)
       const n = Number(String(a ?? '').replace(/^\+/, ''));
       if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
       return +(n > 0 ? 1 + n / 100 : 1 + 100 / -n).toFixed(4);
@@ -5767,6 +5769,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           const ev = evaluateQuantProp(pseudo);
           if (!ev.dist || !isNum(ev.hitProb)) return;
           evs[side] = ev;
+          if (side === 'Under' && bookOversOnly()) return;   // v3.5: picks are Overs only (the Under is still priced for the record)
           const row = { ev, ref: b.line, score: bookScore(ev), pseudo, dataThrough: profile.lastDateKey, book: true };
           if (!best || row.score > best.score) best = row;
         });
@@ -5774,6 +5777,13 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         if (evs.Over && evs.Under && typeof ledgerScanNba === 'function') ledgerSafe(() => ledgerScanNba(p, g, dateKey, m, b, evs, profile));   // forward ledger (v3.4.1)
       });
       return rows.sort((a, b) => b.score - a.score).slice(0, 2);
+    }
+    // v3.5: auto picks are Overs only unless switched back ("show Unders too" on the board).
+    function bookOversOnly() { return state.settings.pickSides !== 'both'; }
+    function setPickSides(mode) {
+      state.settings.pickSides = mode === 'both' ? 'both' : 'over';
+      Persist.schedule();
+      Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
     }
     function setRankBy(mode) {
       state.settings.rankBy = mode === 'edge' ? 'edge' : 'chance';
@@ -5836,6 +5846,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
 
     // ---- Odds and devig ----------------------------------------------------------------------------------------------
     function ledgerAmToDec(a) {
+      if (/^\s*even\s*$/i.test(String(a ?? ''))) return 2;
       const n = Number(String(a ?? '').replace(/^\+/, ''));
       if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
       return n > 0 ? 1 + n / 100 : 1 + 100 / -n;
@@ -6103,7 +6114,13 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           }
           if (!rec.outcome && ledger.adapter?.scanOutcome && now - t >= 2.5 * 3600e3) {
             const o = await ledger.adapter.scanOutcome(rec);
-            if (o && o.final) { rec.outcome = { dnp: !!o.dnp, actual: o.dnp ? null : +o.actual, at: new Date().toISOString() }; ledgerPut('scans', rec); n++; }
+            if (o && o.final) {
+              rec.outcome = { dnp: !!o.dnp, actual: o.dnp ? null : +o.actual };
+              // Finished: keep only what the backtest reads, so a season of lines stays small (v3.5).
+              if (rec.close) { const c = rec.close; rec.close = { status: c.status, line: c.line ?? null, lineMove: c.lineMove ?? null, fairDec: c.fairDec || null, ...(c.reason ? { reason: c.reason } : {}) }; }
+              delete rec.v; delete rec.modelVersion; delete rec.asOf;
+              ledgerPut('scans', rec); n++;
+            }
           }
         }
       } finally { ledger.busy = false; }
@@ -6282,7 +6299,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     //  * Rows flagged by the data audit (spike, one-sided, missing close) are kept out of grading.
     // =========================================================================
     const BT_DEFAULTS = {
-      minEv: 0.03, universe: 'scans', prob: 'site', devig: 'power', bankroll: 100, perGameCap: 0.05,
+      minEv: 0.03, universe: 'scans', prob: 'site', devig: 'power', bankroll: 100, perGameCap: 0.05, sides: 'over',
       tracks: [{ id: 'flat', label: 'Flat 1 unit' }, { id: 'qk', label: '¼ Kelly, cap 2%', frac: 0.25, cap: 0.02 }, { id: 'hk', label: '½ Kelly, cap 3%', frac: 0.5, cap: 0.03 }],
       robustRuns: 50, robustDrop: 0.1, seed: 20261217, minClvN: 200, minRoiN: 1000, sports: null
     };
@@ -6388,11 +6405,12 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     }
 
     // ---- Picking (pre-game fields only) ---------------------------------------------------------------------------
-    function btPick(row, minEv) {
+    function btPick(row, minEv, sides = 'both') {
       let best = null;
       ['Over', 'Under'].forEach(side => {
         const p = row.p[side], d = row.dec[side];
         if (!(p > 0) || !(d > 1)) return;
+        if (sides === 'over' && side !== 'Over') return;   // v3.5: the site bets Overs only by default
         if (row.side && row.side !== side) return;
         const ev = p * d - 1;
         if (ev >= minEv - 1e-12 && (!best || ev > best.ev)) best = { side, p, dec: d, ev };
@@ -6411,7 +6429,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // rows: from btRowsFromLedger. Returns bets per track with stakes, results, profit and CLV, in bet order.
     function btWalkForward(rows, cfg = {}, chooser = null) {
       const c = { ...BT_DEFAULTS, ...cfg };
-      const choose = chooser || ((r) => btPick(r, c.minEv));
+      const choose = chooser || ((r) => btPick(r, c.minEv, c.sides));
       // The gate: sealed fields leave this closure only for a day whose picks are locked.
       const sealed = new Map(), locked = new Set();
       const pub = [];
@@ -6555,7 +6573,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         byWhy: q.reduce((m, b) => { m[b.why] = (m[b.why] || 0) + 1; return m; }, {}) };
       const baseline = { id: 'baseline', label: 'Baseline: every line, model\'s side, flat', endBank: bt.bank, maxDD: bt.maxDD, ...btMetrics(bt.bets, c), robust: btRobust(bt.bets, c, c.seed + 99) };
       return {
-        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN, quarantine: c.quarantine === 'grade' ? 'grade' : 'exclude' },
+        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN, sides: c.sides === 'both' ? 'both' : 'over', quarantine: c.quarantine === 'grade' ? 'grade' : 'exclude' },
         days: strat.dates.length, first: strat.dates[0] || null, last: strat.dates[strat.dates.length - 1] || null, counts: strat.counts, baseCounts: base.counts, quarantine,
         tracks, baseline, breakdowns: btBreakdowns(strat.tracks[0].bets, c), baselineBreakdowns: btBreakdowns(bt.bets, c),
         raw: { tracks: strat.tracks.map(tr => ({ id: tr.id, label: tr.label, bets: tr.bets })), baseline: { id: 'baseline', label: baseline.label, bets: bt.bets } }
@@ -6587,7 +6605,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       const cnt = R.counts;
       const out = [
         `IRONCLAD QUANT — walk-forward backtest (${R.first ? `${R.first} to ${R.last}, ${R.days} days` : 'no days yet'})`,
-        `Universe: ${c.universe} · chance: ${c.prob === 'model' ? 'model only (before the market check)' : 'as the site shows it'} · bet when chance × decimal − 1 ≥ ${pc(c.minEv)} · fair close: ${c.devig === 'mult' ? 'multiplicative' : 'power'} devig · ≤${pc(c.perGameCap, 0)} of bankroll per game`,
+        `Universe: ${c.universe} · chance: ${c.prob === 'model' ? 'model only (before the market check)' : 'as the site shows it'} · ${c.sides === 'both' ? 'either side' : 'Overs only'} · bet when chance × decimal − 1 ≥ ${pc(c.minEv)} · fair close: ${c.devig === 'mult' ? 'multiplicative' : 'power'} devig · ≤${pc(c.perGameCap, 0)} of bankroll per game`,
         `Rows ${cnt.rows} · no price ${cnt.noPrice} · decided after the start (dropped) ${cnt.late} · no start time (dropped) ${cnt.noStart} · picks still pending ${cnt.pending} · kept out by the data audit ${cnt.excluded}${Object.keys(cnt.excludedWhy).length ? ` (${Object.entries(cnt.excludedWhy).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`,
         `Labels: ROI is "too early" under ${c.minRoiN} graded bets, CLV under ${c.minClvN}; an ROI marked too early is not an edge.`,
         `Quarantined bets (${R.quarantine.mode === 'grade' ? 'graded for ROI, never for CLV' : 'kept out of grading'}): ${R.quarantine.bets}${R.quarantine.bets ? ` · their flat ROI ${sg(R.quarantine.roi)} vs kept ${sg(R.quarantine.keptRoi)}${R.quarantine.bias ? ' — QUARANTINE BIAS: the audit removes losers; grade them to see the honest record' : ''}` : ''}`,
@@ -6643,7 +6661,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         for (let i = 0; i < 50 && typeof ledger !== 'undefined' && !ledger.ready; i++) await new Promise(r => setTimeout(r, 100));
         const ev = parseFloat($('bt-minev')?.value);
         const sport = $('bt-sport')?.value || 'both';
-        const cfg = { minEv: Number.isFinite(ev) ? ev / 100 : BT_DEFAULTS.minEv, universe: $('bt-universe')?.value || 'scans', prob: $('bt-prob')?.value || 'site',
+        const cfg = { minEv: Number.isFinite(ev) ? ev / 100 : BT_DEFAULTS.minEv, universe: $('bt-universe')?.value || 'scans', prob: $('bt-prob')?.value || 'site', sides: $('bt-sides')?.value || 'over',
           sports: sport === 'both' ? null : [sport] };
         const t0 = Date.now();
         const r = await ledgerBacktest(cfg);
@@ -7111,7 +7129,7 @@ self.onmessage = (e) => {
     // =========================================================================
     const ql = {
       open: false, sets: null, health: null, report: null, mc: null, mcSeq: 0, timer: null,
-      cfg: { sport: 'both', market: 'all', minEv: 3, from: '', to: '', universe: 'scans', prob: 'site', quarantine: 'exclude' },
+      cfg: { sport: 'both', market: 'all', minEv: 3, from: '', to: '', universe: 'scans', prob: 'site', sides: 'over', quarantine: 'exclude' },
       track: 'flat', dim: 'market', sort: { key: 'bets', dir: -1 }
     };
     const QL_DIMS = [['market', 'Market'], ['position', 'Position'], ['lineRange', 'Line range'], ['side', 'Over / Under'], ['lineRangeSide', 'Range × side'], ['sport', 'Sport']];
@@ -7146,6 +7164,7 @@ self.onmessage = (e) => {
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">From<input id="ql-from" type="date" class="${sel}" /></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">To<input id="ql-to" type="date" class="${sel}" /></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Lines<select id="ql-universe" class="${sel}"><option value="scans">Every DraftKings line</option><option value="picks">Tracked picks + slips</option><option value="paper">My paper slips</option></select></label>
+              <label class="text-[10px] text-gray-400 flex flex-col gap-1">Sides<select id="ql-sides" class="${sel}"><option value="over">Overs only</option><option value="both">Overs + Unders</option></select></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Chance<select id="ql-prob" class="${sel}"><option value="site">As shown</option><option value="model">Model only</option></select></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Quarantined bets<select id="ql-quar" class="${sel}"><option value="exclude">Kept out</option><option value="grade">Graded (not CLV)</option></select></label>
             </div>
@@ -7168,7 +7187,7 @@ self.onmessage = (e) => {
           </div>
         </div>`;
       document.body.appendChild(root);
-      ['ql-sport', 'ql-market', 'ql-minev', 'ql-from', 'ql-to', 'ql-universe', 'ql-prob', 'ql-quar'].forEach(id => {
+      ['ql-sport', 'ql-market', 'ql-minev', 'ql-from', 'ql-to', 'ql-universe', 'ql-sides', 'ql-prob', 'ql-quar'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('change', qlReadFilters); el.addEventListener('input', () => { clearTimeout(ql.timer); ql.timer = setTimeout(qlReadFilters, 350); });
       });
@@ -7205,7 +7224,7 @@ self.onmessage = (e) => {
       const v = (id) => document.getElementById(id)?.value || '';
       const ev = parseFloat(v('ql-minev'));
       ql.cfg = { sport: v('ql-sport') || 'both', market: v('ql-market') || 'all', minEv: Number.isFinite(ev) ? ev : 3, from: v('ql-from'), to: v('ql-to'),
-        universe: v('ql-universe') || 'scans', prob: v('ql-prob') || 'site', quarantine: v('ql-quar') || 'exclude' };
+        universe: v('ql-universe') || 'scans', prob: v('ql-prob') || 'site', sides: v('ql-sides') || 'over', quarantine: v('ql-quar') || 'exclude' };
       qlCompute();
     }
     function qlSetTrack(id) { ql.track = id; qlRenderAll(); qlRunMc(); }
@@ -7213,7 +7232,7 @@ self.onmessage = (e) => {
     function qlSortBy(k) { ql.sort = ql.sort.key === k ? { key: k, dir: -ql.sort.dir } : { key: k, dir: k === 'key' ? 1 : -1 }; qlRenderTable(); }
     function qlBtCfg() {
       const c = ql.cfg, d = (s) => (s ? s.replace(/-/g, '') : '');
-      return { minEv: c.minEv / 100, universe: c.universe, prob: c.prob, quarantine: c.quarantine, sports: c.sport === 'both' ? null : [c.sport],
+      return { minEv: c.minEv / 100, universe: c.universe, prob: c.prob, sides: c.sides, quarantine: c.quarantine, sports: c.sport === 'both' ? null : [c.sport],
         markets: c.market === 'all' ? null : [c.market], dateFrom: d(c.from), dateTo: d(c.to) };
     }
     function qlCompute() {
@@ -7373,7 +7392,7 @@ self.onmessage = (e) => {
       const q = ql.report?.quarantine;
       const S = ql.health?.state;
       const scanRule = typeof BOOK_PICK_MARKETS !== 'undefined'
-        ? `NBA: every DraftKings line for ${BOOK_PICK_MARKETS.join(', ')}; players with 5+ games and 15+ minutes a game; players listed Out are skipped. No rule by player or position.`
+        ? `NBA: every DraftKings line for ${BOOK_PICK_MARKETS.join(', ')}; players with 5+ games and 15+ minutes a game; players listed Out are skipped. Auto picks are ${typeof bookOversOnly === 'function' && !bookOversOnly() ? 'either side' : 'Overs only (your setting)'}. No rule by player or position.`
         : 'NFL: the free feed has prop lines but no prices, so only paper-slip legs (your typed price) can be bets. No rule by player or position.';
       const row = (l, v) => `<div class="flex justify-between gap-3 py-1 border-t border-[#1B253A] first:border-t-0"><span class="text-gray-400">${l}</span><span class="text-white tabular-nums text-right">${v}</span></div>`;
       const recent = audit.slice().sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 8);
@@ -9456,14 +9475,15 @@ self.onmessage = (e) => {
       else {
         const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
         msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
-          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (Over or Under, whichever side the model likes more)${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance starts from DraftKings' price and moves with the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance starts from DraftKings' price and moves with the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
             : `Shown at the model's typical line (no DraftKings props posted yet), ranked by chance of hitting.`);
       }
-      const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto';
+      const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto', nextSides = bookOversOnly() ? 'both' : 'over';
       const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
       el.innerHTML = `<div class="text-xs text-gray-400">${msg}</div>
         <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Rank by</span>${btn('chance', 'Chance of hitting')}${btn('edge', 'Edge over price')}<span id="book-status" class="text-gray-500">${escapeHtml(bookStatusText())}</span>
           <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button>
+          <button onclick="setPickSides('${nextSides}')" class="underline hover:text-white">${nextSides === 'both' ? 'show Unders too' : 'Overs only'}</button>
           <button onclick="setMarketCheck('${nextMk}')" class="underline hover:text-white">${nextMk === 'off' ? 'market check off (model alone)' : 'market check on'}</button></div>`;
     }
 
@@ -14013,7 +14033,7 @@ self.onmessage = (e) => {
       // board / slate
       switchTab, toggleFilter, setGradeFilter, renderBoard, resetBoardFilters, togglePastProps, openDeepDive, closeDeepDive, openAddPropForPlayer,
       addAltToSlip, addAltFromLadder, updateLadderEv, setCustomAltSide, updateCustomAlt, addCustomAlt,
-      setLearningMode, setCalibrationMode, setRankBy, setBookLines, setMarketCheck, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
+      setLearningMode, setCalibrationMode, setRankBy, setBookLines, setMarketCheck, setPickSides, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
       openGoldMotorPanel, closeGoldMotorPanel, saveGoldSettings, resetGoldSettings, renderGoldPanelList, refreshGoldMotorNow, deleteCustomProp, shiftSlateDate, goToTodaySlate, refreshSlateAndData,
       toggleProjectionSheet, openPropFromSheet, focusBoardGame, buildCandidates,
       // usage / matrix

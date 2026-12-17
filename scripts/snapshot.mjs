@@ -200,7 +200,9 @@ async function main() {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { /* first run */ }
   const stale = !st.lastCommitAt || NOW.getTime() - Date.parse(st.lastCommitAt) > 3 * 3600e3;
-  const commit = summary.events > 0 && (summary.mustCommit || stale);
+  // With no games for a week (All-Star break, offseason) still commit once: GitHub switches a schedule off after 60 quiet days.
+  const quiet = !st.lastCommitAt || NOW.getTime() - Date.parse(st.lastCommitAt) > 7 * 24 * 3600e3;
+  const commit = (summary.events > 0 && (summary.mustCommit || stale)) || quiet;
   if (commit) {
     fs.mkdirSync(OUT, { recursive: true });
     fs.writeFileSync(stateFile, JSON.stringify({ lastCommitAt: NOW_ISO, last: { events: summary.events, props: summary.props, changed: summary.changed, errors: summary.errors.slice(0, 10) } }, null, 1));

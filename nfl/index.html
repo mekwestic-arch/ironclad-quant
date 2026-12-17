@@ -603,7 +603,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs gi-hide">// NFL EDGE &amp; USAGE TERMINAL</span><span class="gi-only gi-tagline">NFL edge &amp; usage</span>
             </h1>
-            <span class="gi-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30" id="app-version-badge">NFL v2.1.5</span>
+            <span class="gi-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30" id="app-version-badge">NFL v2.1.6</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="gi-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -909,6 +909,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
                 <label class="text-[11px] text-gray-400 flex items-center gap-1">Min EV <input id="bt-minev" type="number" step="0.5" min="-20" max="50" value="3" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none w-16" />%</label>
                 <select id="bt-universe" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which lines to replay"><option value="scans">Every DraftKings line</option><option value="picks">Tracked picks + slips</option><option value="paper">My paper slips</option></select>
                 <select id="bt-sport" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Sport"><option value="both">NBA + NFL</option><option value="nba">NBA</option><option value="nfl">NFL</option></select>
+                <select id="bt-sides" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which side to bet"><option value="over">Overs only</option><option value="both">Overs + Unders</option></select>
                 <select id="bt-prob" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which chance to bet on"><option value="site">Chance as shown</option><option value="model">Model only</option></select>
                 <button id="ql-open" onclick="qlOpen()" class="px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-xs font-extrabold text-[#07090F] transition">Open Quant Lab</button>
                 <button id="bt-run" onclick="btRunUI()" class="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-xs font-bold text-violet-200 transition">Run backtest</button>
@@ -1245,7 +1246,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '2.1.5';
+    const APP_VERSION = '2.1.6';
     const MODEL_VERSION = 'nfl-2.0';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
     // Every key is NFL-specific so the NBA terminal and this one can live on the same web address
@@ -7763,6 +7764,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
 
     // ---- Odds and devig ----------------------------------------------------------------------------------------------
     function ledgerAmToDec(a) {
+      if (/^\s*even\s*$/i.test(String(a ?? ''))) return 2;
       const n = Number(String(a ?? '').replace(/^\+/, ''));
       if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
       return n > 0 ? 1 + n / 100 : 1 + 100 / -n;
@@ -8030,7 +8032,13 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
           }
           if (!rec.outcome && ledger.adapter?.scanOutcome && now - t >= 2.5 * 3600e3) {
             const o = await ledger.adapter.scanOutcome(rec);
-            if (o && o.final) { rec.outcome = { dnp: !!o.dnp, actual: o.dnp ? null : +o.actual, at: new Date().toISOString() }; ledgerPut('scans', rec); n++; }
+            if (o && o.final) {
+              rec.outcome = { dnp: !!o.dnp, actual: o.dnp ? null : +o.actual };
+              // Finished: keep only what the backtest reads, so a season of lines stays small (v3.5).
+              if (rec.close) { const c = rec.close; rec.close = { status: c.status, line: c.line ?? null, lineMove: c.lineMove ?? null, fairDec: c.fairDec || null, ...(c.reason ? { reason: c.reason } : {}) }; }
+              delete rec.v; delete rec.modelVersion; delete rec.asOf;
+              ledgerPut('scans', rec); n++;
+            }
           }
         }
       } finally { ledger.busy = false; }
@@ -8096,7 +8104,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
     //  * Rows flagged by the data audit (spike, one-sided, missing close) are kept out of grading.
     // =========================================================================
     const BT_DEFAULTS = {
-      minEv: 0.03, universe: 'scans', prob: 'site', devig: 'power', bankroll: 100, perGameCap: 0.05,
+      minEv: 0.03, universe: 'scans', prob: 'site', devig: 'power', bankroll: 100, perGameCap: 0.05, sides: 'over',
       tracks: [{ id: 'flat', label: 'Flat 1 unit' }, { id: 'qk', label: '¼ Kelly, cap 2%', frac: 0.25, cap: 0.02 }, { id: 'hk', label: '½ Kelly, cap 3%', frac: 0.5, cap: 0.03 }],
       robustRuns: 50, robustDrop: 0.1, seed: 20261217, minClvN: 200, minRoiN: 1000, sports: null
     };
@@ -8202,11 +8210,12 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
     }
 
     // ---- Picking (pre-game fields only) ---------------------------------------------------------------------------
-    function btPick(row, minEv) {
+    function btPick(row, minEv, sides = 'both') {
       let best = null;
       ['Over', 'Under'].forEach(side => {
         const p = row.p[side], d = row.dec[side];
         if (!(p > 0) || !(d > 1)) return;
+        if (sides === 'over' && side !== 'Over') return;   // v3.5: the site bets Overs only by default
         if (row.side && row.side !== side) return;
         const ev = p * d - 1;
         if (ev >= minEv - 1e-12 && (!best || ev > best.ev)) best = { side, p, dec: d, ev };
@@ -8225,7 +8234,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
     // rows: from btRowsFromLedger. Returns bets per track with stakes, results, profit and CLV, in bet order.
     function btWalkForward(rows, cfg = {}, chooser = null) {
       const c = { ...BT_DEFAULTS, ...cfg };
-      const choose = chooser || ((r) => btPick(r, c.minEv));
+      const choose = chooser || ((r) => btPick(r, c.minEv, c.sides));
       // The gate: sealed fields leave this closure only for a day whose picks are locked.
       const sealed = new Map(), locked = new Set();
       const pub = [];
@@ -8369,7 +8378,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
         byWhy: q.reduce((m, b) => { m[b.why] = (m[b.why] || 0) + 1; return m; }, {}) };
       const baseline = { id: 'baseline', label: 'Baseline: every line, model\'s side, flat', endBank: bt.bank, maxDD: bt.maxDD, ...btMetrics(bt.bets, c), robust: btRobust(bt.bets, c, c.seed + 99) };
       return {
-        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN, quarantine: c.quarantine === 'grade' ? 'grade' : 'exclude' },
+        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN, sides: c.sides === 'both' ? 'both' : 'over', quarantine: c.quarantine === 'grade' ? 'grade' : 'exclude' },
         days: strat.dates.length, first: strat.dates[0] || null, last: strat.dates[strat.dates.length - 1] || null, counts: strat.counts, baseCounts: base.counts, quarantine,
         tracks, baseline, breakdowns: btBreakdowns(strat.tracks[0].bets, c), baselineBreakdowns: btBreakdowns(bt.bets, c),
         raw: { tracks: strat.tracks.map(tr => ({ id: tr.id, label: tr.label, bets: tr.bets })), baseline: { id: 'baseline', label: baseline.label, bets: bt.bets } }
@@ -8401,7 +8410,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
       const cnt = R.counts;
       const out = [
         `IRONCLAD QUANT — walk-forward backtest (${R.first ? `${R.first} to ${R.last}, ${R.days} days` : 'no days yet'})`,
-        `Universe: ${c.universe} · chance: ${c.prob === 'model' ? 'model only (before the market check)' : 'as the site shows it'} · bet when chance × decimal − 1 ≥ ${pc(c.minEv)} · fair close: ${c.devig === 'mult' ? 'multiplicative' : 'power'} devig · ≤${pc(c.perGameCap, 0)} of bankroll per game`,
+        `Universe: ${c.universe} · chance: ${c.prob === 'model' ? 'model only (before the market check)' : 'as the site shows it'} · ${c.sides === 'both' ? 'either side' : 'Overs only'} · bet when chance × decimal − 1 ≥ ${pc(c.minEv)} · fair close: ${c.devig === 'mult' ? 'multiplicative' : 'power'} devig · ≤${pc(c.perGameCap, 0)} of bankroll per game`,
         `Rows ${cnt.rows} · no price ${cnt.noPrice} · decided after the start (dropped) ${cnt.late} · no start time (dropped) ${cnt.noStart} · picks still pending ${cnt.pending} · kept out by the data audit ${cnt.excluded}${Object.keys(cnt.excludedWhy).length ? ` (${Object.entries(cnt.excludedWhy).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`,
         `Labels: ROI is "too early" under ${c.minRoiN} graded bets, CLV under ${c.minClvN}; an ROI marked too early is not an edge.`,
         `Quarantined bets (${R.quarantine.mode === 'grade' ? 'graded for ROI, never for CLV' : 'kept out of grading'}): ${R.quarantine.bets}${R.quarantine.bets ? ` · their flat ROI ${sg(R.quarantine.roi)} vs kept ${sg(R.quarantine.keptRoi)}${R.quarantine.bias ? ' — QUARANTINE BIAS: the audit removes losers; grade them to see the honest record' : ''}` : ''}`,
@@ -8457,7 +8466,7 @@ html[data-theme="gridiron"] #brain-chip { color: #F7F8F2 !important; }
         for (let i = 0; i < 50 && typeof ledger !== 'undefined' && !ledger.ready; i++) await new Promise(r => setTimeout(r, 100));
         const ev = parseFloat($('bt-minev')?.value);
         const sport = $('bt-sport')?.value || 'both';
-        const cfg = { minEv: Number.isFinite(ev) ? ev / 100 : BT_DEFAULTS.minEv, universe: $('bt-universe')?.value || 'scans', prob: $('bt-prob')?.value || 'site',
+        const cfg = { minEv: Number.isFinite(ev) ? ev / 100 : BT_DEFAULTS.minEv, universe: $('bt-universe')?.value || 'scans', prob: $('bt-prob')?.value || 'site', sides: $('bt-sides')?.value || 'over',
           sports: sport === 'both' ? null : [sport] };
         const t0 = Date.now();
         const r = await ledgerBacktest(cfg);
@@ -8831,7 +8840,7 @@ self.onmessage = (e) => {
     // =========================================================================
     const ql = {
       open: false, sets: null, health: null, report: null, mc: null, mcSeq: 0, timer: null,
-      cfg: { sport: 'both', market: 'all', minEv: 3, from: '', to: '', universe: 'scans', prob: 'site', quarantine: 'exclude' },
+      cfg: { sport: 'both', market: 'all', minEv: 3, from: '', to: '', universe: 'scans', prob: 'site', sides: 'over', quarantine: 'exclude' },
       track: 'flat', dim: 'market', sort: { key: 'bets', dir: -1 }
     };
     const QL_DIMS = [['market', 'Market'], ['position', 'Position'], ['lineRange', 'Line range'], ['side', 'Over / Under'], ['lineRangeSide', 'Range × side'], ['sport', 'Sport']];
@@ -8866,6 +8875,7 @@ self.onmessage = (e) => {
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">From<input id="ql-from" type="date" class="${sel}" /></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">To<input id="ql-to" type="date" class="${sel}" /></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Lines<select id="ql-universe" class="${sel}"><option value="scans">Every DraftKings line</option><option value="picks">Tracked picks + slips</option><option value="paper">My paper slips</option></select></label>
+              <label class="text-[10px] text-gray-400 flex flex-col gap-1">Sides<select id="ql-sides" class="${sel}"><option value="over">Overs only</option><option value="both">Overs + Unders</option></select></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Chance<select id="ql-prob" class="${sel}"><option value="site">As shown</option><option value="model">Model only</option></select></label>
               <label class="text-[10px] text-gray-400 flex flex-col gap-1">Quarantined bets<select id="ql-quar" class="${sel}"><option value="exclude">Kept out</option><option value="grade">Graded (not CLV)</option></select></label>
             </div>
@@ -8888,7 +8898,7 @@ self.onmessage = (e) => {
           </div>
         </div>`;
       document.body.appendChild(root);
-      ['ql-sport', 'ql-market', 'ql-minev', 'ql-from', 'ql-to', 'ql-universe', 'ql-prob', 'ql-quar'].forEach(id => {
+      ['ql-sport', 'ql-market', 'ql-minev', 'ql-from', 'ql-to', 'ql-universe', 'ql-sides', 'ql-prob', 'ql-quar'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('change', qlReadFilters); el.addEventListener('input', () => { clearTimeout(ql.timer); ql.timer = setTimeout(qlReadFilters, 350); });
       });
@@ -8925,7 +8935,7 @@ self.onmessage = (e) => {
       const v = (id) => document.getElementById(id)?.value || '';
       const ev = parseFloat(v('ql-minev'));
       ql.cfg = { sport: v('ql-sport') || 'both', market: v('ql-market') || 'all', minEv: Number.isFinite(ev) ? ev : 3, from: v('ql-from'), to: v('ql-to'),
-        universe: v('ql-universe') || 'scans', prob: v('ql-prob') || 'site', quarantine: v('ql-quar') || 'exclude' };
+        universe: v('ql-universe') || 'scans', prob: v('ql-prob') || 'site', sides: v('ql-sides') || 'over', quarantine: v('ql-quar') || 'exclude' };
       qlCompute();
     }
     function qlSetTrack(id) { ql.track = id; qlRenderAll(); qlRunMc(); }
@@ -8933,7 +8943,7 @@ self.onmessage = (e) => {
     function qlSortBy(k) { ql.sort = ql.sort.key === k ? { key: k, dir: -ql.sort.dir } : { key: k, dir: k === 'key' ? 1 : -1 }; qlRenderTable(); }
     function qlBtCfg() {
       const c = ql.cfg, d = (s) => (s ? s.replace(/-/g, '') : '');
-      return { minEv: c.minEv / 100, universe: c.universe, prob: c.prob, quarantine: c.quarantine, sports: c.sport === 'both' ? null : [c.sport],
+      return { minEv: c.minEv / 100, universe: c.universe, prob: c.prob, sides: c.sides, quarantine: c.quarantine, sports: c.sport === 'both' ? null : [c.sport],
         markets: c.market === 'all' ? null : [c.market], dateFrom: d(c.from), dateTo: d(c.to) };
     }
     function qlCompute() {
@@ -9093,7 +9103,7 @@ self.onmessage = (e) => {
       const q = ql.report?.quarantine;
       const S = ql.health?.state;
       const scanRule = typeof BOOK_PICK_MARKETS !== 'undefined'
-        ? `NBA: every DraftKings line for ${BOOK_PICK_MARKETS.join(', ')}; players with 5+ games and 15+ minutes a game; players listed Out are skipped. No rule by player or position.`
+        ? `NBA: every DraftKings line for ${BOOK_PICK_MARKETS.join(', ')}; players with 5+ games and 15+ minutes a game; players listed Out are skipped. Auto picks are ${typeof bookOversOnly === 'function' && !bookOversOnly() ? 'either side' : 'Overs only (your setting)'}. No rule by player or position.`
         : 'NFL: the free feed has prop lines but no prices, so only paper-slip legs (your typed price) can be bets. No rule by player or position.';
       const row = (l, v) => `<div class="flex justify-between gap-3 py-1 border-t border-[#1B253A] first:border-t-0"><span class="text-gray-400">${l}</span><span class="text-white tabular-nums text-right">${v}</span></div>`;
       const recent = audit.slice().sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 8);
