@@ -4,7 +4,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 const src = (f) => fs.readFileSync(path.join(import.meta.dirname, '..', 'src', f), 'utf8');
 const code = [src('20_utils.js'), src('69c_ledger.js')].join('\n');
-const M = new Function(code + '\nreturn { ledger, ledgerInit, ledgerDecide, ledgerDevig, devigMultiplicative, devigPower, ledgerCloseFrom, ledgerApplyClose, ledgerGradeFrom, ledgerRun, ledgerExport, ledgerImport, ledgerSafe, assertNoLeak, ledgerMaxDate, ledgerAmToDec };')();
+const M = new Function(code + '\nreturn { ledger, ledgerInit, ledgerDecide, ledgerDevig, devigMultiplicative, devigPower, ledgerCloseFrom, ledgerApplyClose, ledgerGradeFrom, ledgerRun, ledgerExport, ledgerImport, ledgerSafe, assertNoLeak, ledgerMaxDate, ledgerAmToDec, ledgerScan };')();
 let passed = 0;
 const t = async (name, fn) => { try { await fn(); passed++; } catch (e) { console.error('FAIL', name, '\n ', e.stack || e.message); process.exitCode = 1; } };
 const near = (a, b, eps = 1e-3) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
@@ -160,6 +160,30 @@ await t('ledgerRun closes and grades a finished pick from a snapshot file', asyn
   L.adapter.outcomeFor = (x) => (x.id === id ? { final: true, actual: 3 } : null);
   await M.ledgerRun();
   assert.equal(r.close.status, 'ok'); assert.equal(r.grade.result, 'win'); assert.equal(r.grade.excluded, false);
+});
+
+// ---------------------------------------------------------------- scan records (v3.4.1)
+await t('scan records: both sides frozen on first sight; a new number is a new record; leaks refused', () => {
+  const sd = { date: '20261217', eventId: 'e9', start: new Date(Date.now() - 4 * 3600e3).toISOString(), athleteId: '55', player: 'Scan Guy', pos: 'C', market: 'REB', line: 9.5,
+    overAm: '-120', underAm: '+100', pOver: 0.58, pUnder: 0.42, pushP: 0, pOverModel: 0.5, pUnderModel: 0.5, dataThrough: '20261215' };
+  const a = M.ledgerScan(sd);
+  assert.equal(a.id, 'scan|20261217|55|REB|9.5'); near(a.overDec, M.ledgerAmToDec('-120'), 1e-4); assert.equal(a.underDec, 2); assert.equal(a.pOver, 0.58);
+  assert.equal(M.ledgerScan({ ...sd, pOver: 0.9 }).pOver, 0.58);
+  assert.notEqual(M.ledgerScan({ ...sd, line: 10.5 }).id, a.id);
+  assert.throws(() => M.ledgerScan({ ...sd, line: 11.5, dataThrough: '20261217' }), { name: 'LeakError' });
+});
+await t('ledgerRun closes scan records from the snapshot file and grades them from the box score', async () => {
+  const r = M.ledger.scans.get('scan|20261217|55|REB|9.5');
+  const startMs = Date.parse(r.start);
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ start: r.start, polls: [new Date(startMs - 15 * 60e3).toISOString()],
+    props: { '55|Total Rebounds': [[new Date(startMs - 3600e3).toISOString(), 9.5, '-125', '+105']] } }) });
+  M.ledger.files.clear();
+  M.ledger.adapter.scanOutcome = async (x) => (x.athleteId === '55' ? { final: true, dnp: false, actual: 12 } : null);
+  await M.ledgerRun();
+  assert.equal(r.close.status, 'ok'); assert.equal(r.close.overAm, '-125'); assert.ok(r.close.fairDec.power.over > 1);
+  assert.deepEqual([r.outcome.dnp, r.outcome.actual], [false, 12]);
+  const x = JSON.parse(JSON.stringify(M.ledgerExport()));
+  assert.ok(x.scans.some(s => s.id === r.id && s.outcome.actual === 12));
 });
 
 // ---------------------------------------------------------------- backup

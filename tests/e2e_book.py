@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.4.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.0', 'v3.2'])
+    check('version 3.4.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.1', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -160,6 +160,17 @@ with sync_playwright() as p:
     with open(dl.value.path(), encoding='utf-8') as fh:
         bk = json.load(fh)
     check('ledger: the Backup JSON carries the decision records and the data audit', isinstance(bk.get('ledger'), dict) and len(bk['ledger'].get('decisions', [])) >= led['ds'] and 'audit' in bk['ledger'], str(list(bk.keys())))
+    # ---- scan records (v3.4.1): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
+    sc = page.evaluate("""(() => { const I = __ironclad; const today = I.state.todayKey;
+      const ss = [...I.ledger.scans.values()].filter(s => s.date === today);
+      const bad = ss.filter(s => { const b = I.bookLineFor(s.eventId, s.athleteId, s.market); return !b || b.line !== s.line || b.over.am !== s.overAm || b.under.am !== s.underAm; });
+      const probs = ss.filter(s => s.pOver > 0 && s.pUnder > 0 && s.pOver + s.pUnder + s.pushP <= 1.0001 && s.pOverModel > 0 && s.overDec > 1 && s.underDec > 1);
+      const lines = I.state.slate.games.reduce((a, g) => { const r = I.bookState.byEvent.get(String(g.eventId)); return a + (r && r.lines ? r.lines.size : 0); }, 0);
+      return { n: ss.length, bad: bad.length, probs: probs.length, lines, pos: ss.filter(s => s.pos).length, noLeak: ss.filter(s => s.dataThrough && s.dataThrough < s.date).length }; })()""")
+    check('scan records: both sides of the DraftKings lines priced before tip, at the feed\'s numbers and prices', sc['n'] > 20 and sc['bad'] == 0 and sc['probs'] == sc['n'], json.dumps(sc))
+    check('scan records: player position kept, features only from earlier days', sc['pos'] == sc['n'] and sc['noLeak'] == sc['n'], json.dumps(sc))
+    bt = page.evaluate("(async () => { const r = await __ironclad.ledgerBacktest({ minEv: 0.02 }); return [r.text.slice(0, 400), r.report.counts.rows, r.report.tracks.length, r.report.counts.pending]; })()")
+    check('backtester runs on the live ledger (nothing graded yet: no bets, picks pending)', bt[2] == 3 and bt[1] >= sc['n'] and 'walk-forward backtest' in bt[0], json.dumps(bt))
     check('the compact save keeps the book fields', packed[0] == 'DK' and packed[1] == packed[3] and packed[2] == packed[4], str(packed))
 
     # ---- rank by edge, then back

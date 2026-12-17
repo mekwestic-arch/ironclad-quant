@@ -73,7 +73,39 @@
       const v = computeMarketStat(m.stats, rec.market);
       return v === null ? null : { final: true, dnp: false, actual: v };
     }
+    // Every DraftKings line the board priced before tip: the model's chance for both sides, frozen on first sight.
+    function ledgerScanNba(p, g, dateKey, m, b, evs, profile) {
+      if (!ledger.ready || dateKey !== state.todayKey) return null;
+      const t = Date.parse(g.tipISO || '');
+      if ((g.state && g.state !== 'pre') || !(t > Date.now())) return null;
+      if (ledger.scans.has(`scan|${dateKey}|${p.athleteId}|${m}|${+b.line}`)) return null;
+      const o = evs.Over, u = evs.Under;
+      return ledgerScan({
+        date: dateKey, eventId: g.eventId, start: g.tipISO, athleteId: p.athleteId, player: p.fullName, team: p.team, opp: g.away === p.team ? g.home : g.away, pos: p.pos || '',
+        market: m, line: b.line, overAm: b.over?.am, underAm: b.under?.am, pOver: o.hitProb, pUnder: u.hitProb, pushP: o.pushProb || 0,
+        pOverModel: isNum(o.modelOnlyProb) ? o.modelOnlyProb : o.hitProb, pUnderModel: isNum(u.modelOnlyProb) ? u.modelOnlyProb : u.hitProb,
+        dataThrough: ledgerMaxDate([{ d: profile.lastDateKey }, { d: o.learn?.thru }], 'd'), modelVersion: MODEL_VERSION
+      });
+    }
+    // Final stat for a scan record: the game's ESPN box score (one download per game, kept for the session).
+    async function ledgerNbaScanOutcome(rec) {
+      let box = ledger.boxes.get(rec.eventId);
+      if (!box || (box.state !== 'post' && Date.now() - box.at > 10 * 60e3)) {
+        const sum = await fetchJsonWithRetry(`${ESPN_SITE}/summary?event=${rec.eventId}`, 2, 600, 15000);
+        if (!sum) return null;
+        const comp = sum.header?.competitions?.[0] || {};
+        const st = comp.status?.type?.state || '';
+        const meta = { id: rec.eventId, state: st, dateKey: rec.date, teams: (comp.competitors || []).map(c => normalizeEspnAbbr(c.team?.abbreviation || '')), shortDetail: '' };
+        box = { at: Date.now(), state: st, rows: st === 'post' ? parseEspnBoxScoreSummary(sum, meta) : [] };
+        ledger.boxes.set(rec.eventId, box);
+      }
+      if (box.state !== 'post' || !box.rows.length) return null;
+      const row = box.rows.find(x => x.athleteId === String(rec.athleteId)) || box.rows.find(x => x.normName === normalizeStr(rec.player));
+      if (!row || row.didNotPlay) return { final: true, dnp: true };
+      const v = computeMarketStat(row.stats, rec.market);
+      return v === null ? null : { final: true, dnp: false, actual: v };
+    }
     function ledgerBootNba() {
-      return ledgerInit({ sport: 'nba', snapBase: ledgerSnapBase('./'), typesFor: (m) => (LEDGER_NBA_TYPES[m] ? [LEDGER_NBA_TYPES[m]] : []), outcomeFor: ledgerNbaOutcome,
+      return ledgerInit({ sport: 'nba', snapBase: ledgerSnapBase('./'), typesFor: (m) => (LEDGER_NBA_TYPES[m] ? [LEDGER_NBA_TYPES[m]] : []), outcomeFor: ledgerNbaOutcome, scanOutcome: ledgerNbaScanOutcome,
         onReady: () => { if (typeof scheduleAutoTrack === 'function') scheduleAutoTrack(); } });
     }

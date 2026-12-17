@@ -182,6 +182,7 @@
         const b = bookLineFor(g.eventId, p.athleteId, m);
         if (!b) return;
         let best = null;
+        const evs = {};
         ['Over', 'Under'].forEach(side => {
           const s = side === 'Over' ? b.over : b.under;
           const pseudo = { id: `cand_${p.athleteId}_${m}`, player: p.fullName, athleteId: p.athleteId, team: p.team, opp, gameId: g.id, eventId: g.eventId, tipISO: g.tipISO,
@@ -191,10 +192,12 @@
             bookMkt: +bookNoVigOver(b).toFixed(4), bookTilt: +((bookState.tilt || {})[m] ?? 0).toFixed(4) };
           const ev = evaluateQuantProp(pseudo);
           if (!ev.dist || !isNum(ev.hitProb)) return;
+          evs[side] = ev;
           const row = { ev, ref: b.line, score: bookScore(ev), pseudo, dataThrough: profile.lastDateKey, book: true };
           if (!best || row.score > best.score) best = row;
         });
         if (best) rows.push(best);
+        if (evs.Over && evs.Under && typeof ledgerScanNba === 'function') ledgerSafe(() => ledgerScanNba(p, g, dateKey, m, b, evs, profile));   // forward ledger (v3.4.1)
       });
       return rows.sort((a, b) => b.score - a.score).slice(0, 2);
     }
