@@ -15,6 +15,8 @@ scanned at the line you can actually bet, Over or Under, ranked by chance of hit
 v3.4 adds a forward ledger behind the scenes (no screen changes): every pick is frozen with its line, both prices and
 the model's inputs, then compared with the closing line and graded (see `data/` below). v3.4.1 adds a walk-forward
 backtester on that record (v3.4.2: Tab 5 → Backtest → Run backtest; flat, ¼ and ½ Kelly; CLV; breakdowns by line range).
+v3.4.3 adds Monte Carlo in a background worker: "Simulate 10,000 games" in a prop's deep-dive, and "Simulate bankroll"
+(bootstrap, shuffled drawdowns, luck test) under the backtest.
 Courtside look by default (Terminal and Van Gogh in Settings). No API keys.
 
 - `index.html` — the whole app (data is saved in each visitor's own browser; nothing is stored here)
@@ -24,9 +26,9 @@ Courtside look by default (Terminal and Van Gogh in Settings). No API keys.
   The sites read them to find each pick's closing line. NFL player props come with lines only (no prices) in that feed.
   The Action can be paused in the repo's Actions tab (Line snapshots → ⋯ → Disable workflow).
 
-**NFL edition** (`nfl/`, v2.1.3): the same idea for football — weekly ESPN slates and box scores, paper picks that
+**NFL edition** (`nfl/`, v2.1.4): the same idea for football — weekly ESPN slates and box scores, paper picks that
 settle themselves when games go final, the weekly ladder, and its own brain that learns from the season. Gridiron look
 by default (Terminal and Van Gogh in Settings). Open it at `/nfl/`.
 
 Hosted with GitHub Pages (Settings → Pages → Deploy from branch → `main` / root).
-Restore points: `restore-v3.4.1`, `restore-v3.4.0`, `restore-v3.3.1` (NBA v3.3.1 + NFL v2.1, before the ledger), `restore-v3.3.0`, `restore-v3.2.1`, `restore-v3.2.0`, `restore-v3.1.3`, `restore-v3.1.2`, `restore-v3.1.1`, `restore-v3.1.0`, `restore-v3.0` (main before v3.1) and `restore-v2.17`; sources on the `source-*` branches.
+Restore points: `restore-v3.4.2`, `restore-v3.4.1`, `restore-v3.4.0`, `restore-v3.3.1` (NBA v3.3.1 + NFL v2.1, before the ledger), `restore-v3.3.0`, `restore-v3.2.1`, `restore-v3.2.0`, `restore-v3.1.3`, `restore-v3.1.2`, `restore-v3.1.1`, `restore-v3.1.0`, `restore-v3.0` (main before v3.1) and `restore-v2.17`; sources on the `source-*` branches.
