@@ -14,6 +14,48 @@
     const BOOK_MILESTONES = { 'Points Milestones': 'PTS', 'Rebounds Milestones': 'REB', 'Assists Milestones': 'AST',
       '3-Point Field Goals Milestones': '3PM', 'Steals Milestones': 'STL', 'Blocks Milestones': 'BLK' };
     const BOOK_PICK_MARKETS = ['PTS', 'REB', 'AST', '3PM', 'PRA', 'P+R', 'P+A', 'R+A'];
+    // How much the model's own (lean-removed) opinion moves the book's chance, on the log-odds scale. Fixed and modest
+    // until the DraftKings-line record (Report Card) has ~300 graded picks to fit it on.
+    const BOOK_MODEL_WEIGHT = 0.35;
+    const logitP = (p) => { const q = clamp(p, 1e-4, 1 - 1e-4); return Math.log(q / (1 - q)); };
+    const sigmoidP = (x) => 1 / (1 + Math.exp(-x));
+    function bookNoVigOver(b) { const io = 1 / b.over.dec, iu = 1 / b.under.dec; return io / (io + iu); }
+    function marketCheckOn() { return state.settings.marketCheck !== 'off'; }
+    // Engine hook: { win, market, model, lean } for a prop priced at a DraftKings line, else null.
+    function bookMarketBlend(prop, side, winModel, push) {
+      if (!marketCheckOn() || prop.bookSrc !== BOOK_SRC || !isNum(prop.bookMkt) || prop.noMarket) return null;
+      const dec = Math.max(1e-6, 1 - (push || 0));
+      const pOverModel = side === 'Over' ? winModel / dec : 1 - winModel / dec;
+      const lean = logitP(pOverModel) - logitP(prop.bookMkt) - (isNum(prop.bookTilt) ? prop.bookTilt : 0);
+      const pOver = sigmoidP(logitP(prop.bookMkt) + BOOK_MODEL_WEIGHT * lean);
+      const p = side === 'Over' ? pOver : 1 - pOver;
+      return { win: clamp(p * dec, 0.02, 0.97), market: side === 'Over' ? prop.bookMkt : 1 - prop.bookMkt, model: winModel / dec, lean: side === 'Over' ? lean : -lean };
+    }
+    // The model's overall lean against DraftKings tonight, per stat: median of logit(model Over) − logit(book Over) over every posted line.
+    function bookComputeTilt(players, games, dateKey) {
+      const by = {}, all = [];
+      players.forEach(p => {
+        const g = games.find(x => [x.away, x.home].includes(p.team));
+        if (!g || !bookHasEvent(g.eventId)) return;
+        const profile = getProfile(p.athleteId, dateKey);
+        if (!profile || profile.n < 5) return;
+        BOOK_PICK_MARKETS.forEach(m => {
+          const b = bookLineFor(g.eventId, p.athleteId, m);
+          if (!b) return;
+          const ev = evaluateQuantProp({ id: `tilt_${p.athleteId}_${m}`, player: p.fullName, athleteId: p.athleteId, team: p.team, opp: g.away === p.team ? g.home : g.away,
+            gameId: g.id, eventId: g.eventId, tipISO: g.tipISO, date: dateKey, market: m, side: 'Over', line: b.line, mult: b.over.dec, newsAdj: 0, l7: {}, pos: p.pos, status: 'Active', gradeByChance: true, noMarket: true });
+          if (!ev.dist || !isNum(ev.hitProb)) return;
+          const d = logitP(ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0))) - logitP(bookNoVigOver(b));
+          (by[m] || (by[m] = [])).push(d); all.push(d);
+        });
+      });
+      const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0; };
+      const pooled = med(all);
+      const out = { _all: pooled, _n: all.length };
+      BOOK_PICK_MARKETS.forEach(m => { const a = by[m] || []; out[m] = a.length >= 10 ? med(a) : pooled; });
+      bookState.tilt = out;
+      return out;
+    }
     const BOOK_REFRESH_MS = 10 * 60 * 1000;
     const BOOK_RETRY_MS = 2 * 60 * 1000;     // props not posted yet: look again sooner
     const ESPN_CORE_NBA = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
@@ -145,7 +187,8 @@
           const pseudo = { id: `cand_${p.athleteId}_${m}`, player: p.fullName, athleteId: p.athleteId, team: p.team, opp, gameId: g.id, eventId: g.eventId, tipISO: g.tipISO,
             date: dateKey, market: m, side, line: b.line, mult: s.dec, newsAdj: 0, l7: {}, pos: p.pos,
             status: !p.status || p.status === 'Active' || p.status === 'Probable' ? 'Active' : (p.injuryNote || p.status),
-            gradeByChance: true, bookSrc: BOOK_SRC, bookAm: s.am, bookOpenLine: b.openLine, bookOpenAm: s.openAm, bookOpenMult: s.openDec };
+            gradeByChance: true, bookSrc: BOOK_SRC, bookAm: s.am, bookOpenLine: b.openLine, bookOpenAm: s.openAm, bookOpenMult: s.openDec,
+            bookMkt: +bookNoVigOver(b).toFixed(4), bookTilt: +((bookState.tilt || {})[m] ?? 0).toFixed(4) };
           const ev = evaluateQuantProp(pseudo);
           if (!ev.dist || !isNum(ev.hitProb)) return;
           const row = { ev, ref: b.line, score: bookScore(ev), pseudo, dataThrough: profile.lastDateKey, book: true };
@@ -159,6 +202,11 @@
       state.settings.rankBy = mode === 'edge' ? 'edge' : 'chance';
       Persist.schedule();
       Promise.resolve(refreshBookLines({ force: true })).catch(() => {}).then(() => buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
+    }
+    function setMarketCheck(mode) {
+      state.settings.marketCheck = mode === 'off' ? 'off' : 'auto';
+      Persist.schedule();
+      Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
     }
     function setBookLines(mode) {
       state.settings.bookLines = mode === 'off' ? 'off' : 'auto';
@@ -178,5 +226,6 @@
     function bookChipHtml(ev) {
       if (ev.bookSrc !== BOOK_SRC) return '';
       const moved = isNum(ev.bookOpenLine) && ev.bookOpenLine !== ev.line ? `opened ${ev.bookOpenLine}` : (ev.bookOpenAm && ev.bookOpenAm !== ev.bookAm ? `opened ${ev.bookOpenAm}` : '');
-      return `<span class="text-[11px] font-mono font-bold text-emerald-300" title="DraftKings line and price (via ESPN)">DK ${escapeHtml(ev.bookAm || '')}</span>${moved ? `<span class="text-[10px] font-mono text-gray-500">${escapeHtml(moved)}</span>` : ''}`;
+      const mc = ev.marketCheck ? `<span class="text-[10px] font-mono text-gray-500" title="Book ${fmtPct(ev.marketCheck.market, 0)} (no-vig) · model alone ${fmtPct(ev.marketCheck.model, 0)}; the chance shown is the book's, moved by the model's lean on this prop">book ${fmtPct(ev.marketCheck.market, 0)} · model ${fmtPct(ev.marketCheck.model, 0)}</span>` : '';
+      return `<span class="text-[11px] font-mono font-bold text-emerald-300" title="DraftKings line and price (via ESPN)">DK ${escapeHtml(ev.bookAm || '')}</span>${moved ? `<span class="text-[10px] font-mono text-gray-500">${escapeHtml(moved)}</span>` : ''}${mc}`;
     }

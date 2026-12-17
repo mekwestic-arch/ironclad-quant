@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.3.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.3.0', 'v3.2'])
+    check('version 3.3.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.3.1', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -107,6 +107,15 @@ with sync_playwright() as p:
     check('each pick takes the side the model likes more', all(a['p'] >= a['other'] - 1e-9 for a in dk), json.dumps([(a['player'], a['side'], a['p'], a['other']) for a in dk if a['p'] < a['other']][:3]))
     check('Unders are picked where the line sits above the projection', any(a['side'] == 'Under' for a in dk) and any(a['side'] == 'Over' for a in dk), json.dumps(sorted({a['side'] for a in dk})))
     check('grades stay chance grades with a price on (not EV grades)', all(a['basis'] == 'model' for a in dk) and all(a['grade'] in ('B', 'FLAG') or a['grade'] == a['chance'] or (a['grade'] == 'A+' and a['chance'] == 'A++') for a in dk), json.dumps([(a['grade'], a['chance']) for a in dk][:6]))
+    mk = page.evaluate("""(() => { const I = __ironclad; const p = I.state.customProps.find(x => x.isAuto && x.bookSrc === 'DK'); const ev = I.evaluateQuantProp(p);
+        const L = (q) => Math.log(q / (1 - q)), S = (x) => 1 / (1 + Math.exp(-x)), dec = 1 - (ev.pushProb || 0);
+        const pOverModel = p.side === 'Over' ? ev.modelOnlyProb / dec : 1 - ev.modelOnlyProb / dec;
+        const want = S(L(p.bookMkt) + I.BOOK_MODEL_WEIGHT * (L(pOverModel) - L(p.bookMkt) - p.bookTilt));
+        return { got: ev.hitProb / dec, want: p.side === 'Over' ? want : 1 - want, tilt: I.bookState.tilt._all, mkt: p.bookMkt }; })()""")
+    check('market check: the chance is the book\'s no-vig price moved by the model\'s lean (overall lean removed)', abs(mk['got'] - mk['want']) < 1e-6 and mk['tilt'] is not None, json.dumps(mk))
+    spread = page.evaluate("""(() => { const I = __ironclad; const ps = I.state.customProps.filter(x => x.isAuto && x.bookSrc === 'DK').map(p => { const ev = I.evaluateQuantProp(p); return [ev.hitProb, ev.marketCheck.market, Math.abs(ev.proj - p.line)]; }).filter(x => x[2] < 2);
+        return { maxGap: Math.max(...ps.map(([a, b]) => Math.abs(a - b))), n: ps.length }; })()""")
+    check('market check keeps chances near the book (within ~15 points)', spread['n'] >= 1 and spread['maxGap'] < 0.15, json.dumps(spread))
     ranked = sorted(autos, key=lambda a: a['rank'])
     check('ranks run 1..N with no repeats', [a['rank'] for a in ranked] == list(range(1, len(ranked) + 1)), str([a['rank'] for a in ranked]))
     sc = [100 * a['p'] - 4 * a['flags'] for a in ranked]

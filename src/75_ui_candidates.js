@@ -34,6 +34,7 @@
       if (state.slate.dateKey !== dateKey) { candState.loading = false; return; }
       // v3.3: DraftKings' real lines (69b_book.js); a game without posted props keeps the model's typical line
       if (bookOn()) { try { await Promise.race([refreshBookLines(), sleep(20000)]); } catch (e) { console.warn('Book lines:', e); } startBookTimer(); }
+      if (bookOn()) bookComputeTilt(players, games, dateKey);   // the model's overall lean against DraftKings tonight (market check)
       const rows = [];
       players.forEach(p => {
         const g = games.find(x => [x.away, x.home].includes(p.team));
@@ -92,14 +93,15 @@
       else {
         const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
         msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
-          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (Over or Under, whichever side the model likes more)${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}.`
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (Over or Under, whichever side the model likes more)${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance starts from DraftKings' price and moves with the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
             : `Shown at the model's typical line (no DraftKings props posted yet), ranked by chance of hitting.`);
       }
-      const nextBook = bookOn() ? 'off' : 'auto';
+      const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto';
       const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
       el.innerHTML = `<div class="text-xs text-gray-400">${msg}</div>
         <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Rank by</span>${btn('chance', 'Chance of hitting')}${btn('edge', 'Edge over price')}<span id="book-status" class="text-gray-500">${escapeHtml(bookStatusText())}</span>
-          <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button></div>`;
+          <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button>
+          <button onclick="setMarketCheck('${nextMk}')" class="underline hover:text-white">${nextMk === 'off' ? 'market check off (model alone)' : 'market check on'}</button></div>`;
     }
 
     function candInputs(idx) {
@@ -170,7 +172,7 @@
         const cur = existing.get(k);
         // the line, side and price this pick should carry now (v3.3: DraftKings' line and price when posted)
         const live = { autoRank: i + 1, side: p.side || 'Over', line: r.ref, mult: p.bookSrc ? p.mult : null, gradeByChance: !!p.gradeByChance,
-          bookSrc: p.bookSrc || '', bookAm: p.bookAm || '', bookOpenLine: p.bookSrc ? p.bookOpenLine : null, bookOpenAm: p.bookOpenAm || '', bookOpenMult: p.bookSrc ? p.bookOpenMult : null,
+          bookSrc: p.bookSrc || '', bookAm: p.bookAm || '', bookMkt: p.bookSrc ? p.bookMkt : null, bookTilt: p.bookSrc ? p.bookTilt : null, bookOpenLine: p.bookSrc ? p.bookOpenLine : null, bookOpenAm: p.bookOpenAm || '', bookOpenMult: p.bookSrc ? p.bookOpenMult : null,
           note: p.bookSrc ? `Auto-candidate #${i + 1}: DraftKings line ${p.side} ${r.ref} at ${p.bookAm}.` : `Auto-candidate #${i + 1}: line shown is the model's typical line (median − 0.5).` };
         if (cur) {
           if (cur.isAuto && !inSlip.has(cur.id) && Object.keys(live).some(f => (cur[f] ?? '') !== (live[f] ?? ''))) { Object.assign(cur, live); saveDoc('customProps', cur.id, cur); updated++; }

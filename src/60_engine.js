@@ -286,7 +286,11 @@
         ingr: ingr.m, modelGrade: fGrade, p: win0 / Math.max(1e-6, 1 - push0), line, market: prop.market
       });
       const brainCall = fGrade !== 'FLAG' ? brainAdjust(brainMask, BRAIN_MARKETS.indexOf(prop.market), asOf) : null;
-      const win = brainCall ? clamp(win0 + (side === 'Over' ? brainCall.adj : -brainCall.adj), 0.02, 0.97) : win0;
+      const winModel = brainCall ? clamp(win0 + (side === 'Over' ? brainCall.adj : -brainCall.adj), 0.02, 0.97) : win0;
+      // v3.3.1 market check (69b_book.js): at a DraftKings line the chance starts from the book's no-vig price and moves by how
+      // much more or less the model likes this prop than tonight's other lines in the stat (its overall lean removed).
+      const mk = typeof bookMarketBlend === 'function' ? bookMarketBlend(prop, side, winModel, push0) : null;
+      const win = mk ? mk.win : winModel;
       const push = Math.min(push0, 1 - win);
       const evPct = mult ? +(expectedValue(win, push, mult) * 100).toFixed(1) : null;
       const kelly = mult ? kellyFull(win, push, mult) : 0;
@@ -329,7 +333,7 @@
         impliedProb: mult ? 1 / mult : null, evPct, fairMult, qKellyStake, insul, flags, grade, gradeColor, gradeBasis, tsSignal,
         gradeUncapped, oldGrade, stackedBy, ingr: ingr.m, ingrRelaxed: ingr.r, recipeActive: recipe ? recipe.active : null, seasonRate, l10Rate, matchupLift, consistency,
         dataSource: pr.source, nGames: profile?.n || 0, hitL10, hitSeason, build: pr, pf, ftr, threePar, learn, rawWin,
-        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing, distModel,
+        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing, distModel, modelOnlyProb: winModel, marketCheck: mk,
         tailNote: lp.kind === 'long shot' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0, pb: side === 'Under' ? 1 - +prop.tailCheck.pb : +prop.tailCheck.pb } : null,
         altNote: lp.kind === 'alt line' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0 } : null };
     }
