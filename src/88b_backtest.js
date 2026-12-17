@@ -43,10 +43,17 @@
             });
           });
         } else {
+          // One row per pick: its FIRST decision (the price you could have bet). Keeping the last refresh instead would
+          // bet near the close with knowledge of how the line moved (audit fix v3.4.4).
+          const first = new Map();
           (set.decisions || []).forEach(d => {
-            if (d.supersededAt) return;
             if (c.universe === 'auto' && d.kind !== 'auto') return;
             if (c.universe === 'paper' && d.kind !== 'paper') return;
+            const k = `${d.kind}|${d.ref}`;
+            const prev = first.get(k);
+            if (!prev || d.decidedAt < prev.decidedAt) first.set(k, d);
+          });
+          first.forEach(d => {
             const g = d.grade;
             out.push({
               id: d.id, src: d.kind, sport, date: d.date, eventId: d.eventId, start: d.start, decidedAt: d.decidedAt, player: d.player, pos: d.features?.pos || d.pos || '',
@@ -57,7 +64,8 @@
         }
       });
       firstSeen.forEach(r => out.push(r));
-      return out.filter(r => !c.sports || c.sports.includes(r.sport));
+      return out.filter(r => (!c.sports || c.sports.includes(r.sport)) && (!c.markets || c.markets.includes(r.market))
+        && (!c.dateFrom || r.date >= c.dateFrom) && (!c.dateTo || r.date <= c.dateTo));
     }
 
     // ---- Small helpers --------------------------------------------------------------------------------------------
@@ -138,10 +146,12 @@
       // The gate: sealed fields leave this closure only for a day whose picks are locked.
       const sealed = new Map(), locked = new Set();
       const pub = [];
-      let late = 0, noPrice = 0;
+      let late = 0, noPrice = 0, noStart = 0;
       rows.forEach(r => {
         const t = Date.parse(r.start), dAt = Date.parse(r.decidedAt);
-        if (Number.isFinite(t) && Number.isFinite(dAt) && dAt >= t) { late++; return; }
+        // No start or decision time: can't prove it was decided before the game, so it isn't used (audit fix v3.4.4).
+        if (!Number.isFinite(t) || !Number.isFinite(dAt)) { noStart++; return; }
+        if (dAt >= t) { late++; return; }
         sealed.set(r.id, r.sealed);
         const { sealed: _s, ...rest } = r;
         pub.push(Object.freeze(rest));
@@ -155,7 +165,8 @@
       const dates = [...byDate.keys()].sort();
       const tracks = c.tracks.map(tr => ({ ...tr, bank: c.bankroll, peak: c.bankroll, maxDD: 0, bets: [] }));
       let pending = 0, excluded = 0;
-      const excludedWhy = {};
+      const excludedWhy = {}, quarantined = [];   // flat-track results of the bets the data audit kept out (bias check)
+      const gradeQ = c.quarantine === 'grade';
       dates.forEach(T => {
         // 1) Picks for T, from pre-game fields only.
         const day = byDate.get(T).slice().sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.id < b.id ? -1 : 1));
@@ -174,7 +185,9 @@
           picks.forEach((k, i) => byGame.set(k.row.eventId || k.row.id, (byGame.get(k.row.eventId || k.row.id) || 0) + raw[i]));
           return raw.map((s, i) => {
             const tot = byGame.get(picks[i].row.eventId || picks[i].row.id);
-            const cap = c.perGameCap * B;
+            // Flat stakes are units: their cap is 5% of the starting bankroll (5 units), so a losing run can't shrink or
+            // stop them (audit fix v3.4.4: 5% of a falling bankroll cut "1 unit" bets and stopped them below 0).
+            const cap = c.perGameCap * (tr.id === 'flat' ? c.bankroll : B);
             return tot > cap && tot > 0 ? s * cap / tot : s;
           });
         });
@@ -189,12 +202,13 @@
             const res = btResult(k.side, k.row.line, s.outcome);
             if (ti === 0) {
               if (why) { excluded++; excludedWhy[why] = (excludedWhy[why] || 0) + 1; } else if (!res) pending++;
+              if (why && res && res !== 'void') quarantined.push({ res, profit: res === 'win' ? k.dec - 1 : res === 'loss' ? -1 : 0, why });
             }
-            if (why || !res || res === 'void') return;
+            if ((why && !gradeQ) || !res || res === 'void') return;
             const stake = stakes[ti][i];
             if (!(stake > 0)) return;
             const profit = res === 'win' ? stake * (k.dec - 1) : res === 'loss' ? -stake : 0;
-            const fair = btFairClose(s.close, k.side, k.row.line, c.devig);
+            const fair = why ? null : btFairClose(s.close, k.side, k.row.line, c.devig);   // a quarantined close is never used for CLV
             tr.bank += profit;
             tr.peak = Math.max(tr.peak, tr.bank);
             tr.maxDD = Math.max(tr.maxDD, tr.peak > 0 ? (tr.peak - tr.bank) / tr.peak : 0);
@@ -203,11 +217,14 @@
           });
         });
       });
-      return { tracks, dates, counts: { rows: rows.length, late, noPrice, pending, excluded, excludedWhy } };
+      return { tracks, dates, quarantined, counts: { rows: rows.length, late, noStart, noPrice, pending, excluded, excludedWhy } };
     }
 
     // ---- Metrics -----------------------------------------------------------------------------------------------------
-    function btMetrics(bets, c) {
+    function btMetrics(all, c) {
+      // Pushes are refunded: not turnover, not an action bet (audit fix v3.4.4). Counted separately.
+      const pushes = all.filter(b => b.res === 'push').length;
+      const bets = all.filter(b => b.res !== 'push');
       const n = bets.length;
       const staked = bets.reduce((a, b) => a + b.stake, 0), profit = bets.reduce((a, b) => a + b.profit, 0);
       const wins = bets.filter(b => b.res === 'win').length, losses = bets.filter(b => b.res === 'loss').length;
@@ -219,7 +236,7 @@
       const beat = cl.length ? cl.filter(b => b.clv > 0).length / cl.length : null;
       const clvExp = cl.reduce((a, b) => a + b.stake * b.clv, 0), clvAct = cl.reduce((a, b) => a + b.profit, 0);
       return {
-        bets: n, staked, profit, roi, roiSE: se, hit: wins + losses ? wins / (wins + losses) : null, wins, losses, pushes: n - wins - losses,
+        bets: n, staked, profit, roi, roiSE: se, hit: wins + losses ? wins / (wins + losses) : null, wins, losses, pushes,
         clvN: cl.length, clvAvg, beatClose: beat, clvExpProfit: clvExp, clvActProfit: clvAct,
         roiLabel: n < c.minRoiN ? 'too early' : '', clvLabel: cl.length < c.minClvN ? 'too early' : ''
       };
@@ -255,10 +272,22 @@
       const base = btWalkForward(rows, { ...c, tracks: [c.tracks[0]] }, (r) => btFavored(r));
       const tracks = strat.tracks.map((tr, i) => ({ id: tr.id, label: tr.label, endBank: tr.bank, maxDD: tr.maxDD, ...btMetrics(tr.bets, c), robust: btRobust(tr.bets, c, c.seed + i) }));
       const bt = base.tracks[0];
+      // Do the quarantined bets lose more than the kept ones? If so, the data audit is flattering the record.
+      const kept = strat.tracks[0].bets.filter(b => b.res !== 'push');
+      const q = strat.quarantined.filter(b => b.res !== 'push');
+      const qroi = q.length ? q.reduce((a, b) => a + b.profit, 0) / q.length : null;
+      const kroi = kept.length ? kept.reduce((a, b) => a + b.profit / b.stake, 0) / kept.length : null;
+      // Standard error of the gap between the two groups' ROI (both groups' spreads).
+      const kv = kept.length > 1 ? kept.reduce((a, b) => a + (b.profit / b.stake - kroi) ** 2, 0) / (kept.length - 1) : null;
+      const qv = q.length > 1 ? q.reduce((a, b) => a + (b.profit - qroi) ** 2, 0) / (q.length - 1) : null;
+      const qse = qv !== null && kv !== null ? Math.sqrt(qv / q.length + kv / kept.length) : null;
+      const quarantine = { mode: c.quarantine === 'grade' ? 'grade' : 'exclude', bets: q.length, roi: qroi, keptRoi: kroi, se: qse,
+        bias: qroi !== null && kroi !== null && qse !== null && qse > 0 && kroi - qroi > 2 * qse,
+        byWhy: q.reduce((m, b) => { m[b.why] = (m[b.why] || 0) + 1; return m; }, {}) };
       const baseline = { id: 'baseline', label: 'Baseline: every line, model\'s side, flat', endBank: bt.bank, maxDD: bt.maxDD, ...btMetrics(bt.bets, c), robust: btRobust(bt.bets, c, c.seed + 99) };
       return {
-        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN },
-        days: strat.dates.length, first: strat.dates[0] || null, last: strat.dates[strat.dates.length - 1] || null, counts: strat.counts, baseCounts: base.counts,
+        cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN, quarantine: c.quarantine === 'grade' ? 'grade' : 'exclude' },
+        days: strat.dates.length, first: strat.dates[0] || null, last: strat.dates[strat.dates.length - 1] || null, counts: strat.counts, baseCounts: base.counts, quarantine,
         tracks, baseline, breakdowns: btBreakdowns(strat.tracks[0].bets, c), baselineBreakdowns: btBreakdowns(bt.bets, c),
         raw: { tracks: strat.tracks.map(tr => ({ id: tr.id, label: tr.label, bets: tr.bets })), baseline: { id: 'baseline', label: baseline.label, bets: bt.bets } }
       };
@@ -290,8 +319,9 @@
       const out = [
         `IRONCLAD QUANT — walk-forward backtest (${R.first ? `${R.first} to ${R.last}, ${R.days} days` : 'no days yet'})`,
         `Universe: ${c.universe} · chance: ${c.prob === 'model' ? 'model only (before the market check)' : 'as the site shows it'} · bet when chance × decimal − 1 ≥ ${pc(c.minEv)} · fair close: ${c.devig === 'mult' ? 'multiplicative' : 'power'} devig · ≤${pc(c.perGameCap, 0)} of bankroll per game`,
-        `Rows ${cnt.rows} · no price ${cnt.noPrice} · decided after the start (dropped) ${cnt.late} · picks still pending ${cnt.pending} · kept out by the data audit ${cnt.excluded}${Object.keys(cnt.excludedWhy).length ? ` (${Object.entries(cnt.excludedWhy).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`,
+        `Rows ${cnt.rows} · no price ${cnt.noPrice} · decided after the start (dropped) ${cnt.late} · no start time (dropped) ${cnt.noStart} · picks still pending ${cnt.pending} · kept out by the data audit ${cnt.excluded}${Object.keys(cnt.excludedWhy).length ? ` (${Object.entries(cnt.excludedWhy).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`,
         `Labels: ROI is "too early" under ${c.minRoiN} graded bets, CLV under ${c.minClvN}; an ROI marked too early is not an edge.`,
+        `Quarantined bets (${R.quarantine.mode === 'grade' ? 'graded for ROI, never for CLV' : 'kept out of grading'}): ${R.quarantine.bets}${R.quarantine.bets ? ` · their flat ROI ${sg(R.quarantine.roi)} vs kept ${sg(R.quarantine.keptRoi)}${R.quarantine.bias ? ' — QUARANTINE BIAS: the audit removes losers; grade them to see the honest record' : ''}` : ''}`,
         '',
         ...R.tracks.map(m => `${m.label}\n${block(m)}`),
         '',

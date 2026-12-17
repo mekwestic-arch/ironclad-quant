@@ -100,7 +100,7 @@
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs gi-hide">// NFL EDGE &amp; USAGE TERMINAL</span><span class="gi-only gi-tagline">NFL edge &amp; usage</span>
             </h1>
-            <span class="gi-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30" id="app-version-badge">NFL v2.1.4</span>
+            <span class="gi-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30" id="app-version-badge">NFL v2.1.5</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="gi-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -407,6 +407,7 @@
                 <select id="bt-universe" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which lines to replay"><option value="scans">Every DraftKings line</option><option value="picks">Tracked picks + slips</option><option value="paper">My paper slips</option></select>
                 <select id="bt-sport" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Sport"><option value="both">NBA + NFL</option><option value="nba">NBA</option><option value="nfl">NFL</option></select>
                 <select id="bt-prob" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which chance to bet on"><option value="site">Chance as shown</option><option value="model">Model only</option></select>
+                <button id="ql-open" onclick="qlOpen()" class="px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-xs font-extrabold text-[#07090F] transition">Open Quant Lab</button>
                 <button id="bt-run" onclick="btRunUI()" class="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-xs font-bold text-violet-200 transition">Run backtest</button>
                 <button id="bt-dl" onclick="btDownloadUI()" class="hidden px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300">Download report</button>
                 <button id="mc-bank-run" onclick="mcBankrollUI()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-violet-500/30 text-[11px] font-semibold text-violet-200" title="10,000 bootstrap and shuffled runs of the graded bets, plus a luck test against the fair closes">Simulate bankroll</button>

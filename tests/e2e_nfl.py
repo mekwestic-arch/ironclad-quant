@@ -162,6 +162,11 @@ with sync_playwright() as p:
         pg.wait_for_function("!document.getElementById('mc-bank-out').classList.contains('hidden') && document.getElementById('mc-bank-run').textContent === 'Simulate bankroll'", timeout=30000)
         nw = pg.evaluate("(async () => { const r = await mcRun('bankroll', { seed: 2, tracks: [{ id: 'f', label: 'F', mode: 'add', items: Array.from({ length: 200 }, (_, i) => ({ stake: 1, frac: 0.01, r: i % 2 ? 0.87 : -1, pc: 0.5, dec: 1.87 })) }] }); return [r.inWorker, r.tracks[0].runs, !!r.tracks[0].luck.p]; })()")
         check('NFL page: "Simulate bankroll" runs, and the bankroll engine runs in the worker', len(pg.inner_text('#mc-bank-out')) > 10 and nw == [True, 10000, True], json.dumps(nw))
+        pg.click('#ql-open')
+        pg.wait_for_function("document.getElementById('ql-kpis') && document.getElementById('ql-kpis').innerText.includes('Graded bets') && document.getElementById('ql-health').innerText.includes('Scan rules')", timeout=30000)
+        check('NFL page: Quant Lab opens with KPIs, data health and the NFL scan rule', 'no prices' in pg.inner_text('#ql-health'), pg.inner_text('#ql-health')[-300:])
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        check('NFL page: Escape closes Quant Lab', pg.evaluate("document.getElementById('ql-root').classList.contains('hidden')"))
         bk = pg.evaluate("(() => { const s = Persist.snapshot(); s.ledger = ledgerExport(); return [s.ledger.decisions.length, Array.isArray(s.ledger.audit)]; })()")
         check('ledger: the Backup file carries the decision records and audit', bk[0] > 0 and bk[1], str(bk))
 
