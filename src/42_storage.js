@@ -8,9 +8,9 @@
     const PACK_VERSION = 1;
     const AUTO_PACK_FIELDS = ['date', 'player', 'team', 'opp', 'eventId', 'market', 'side', 'line', 'mult', 'isModelLine', 'grade', 'gradeBasis',
       'insulation', 'flags', 'gold', 'modelProb', 'pushProb', 'evPct', 'proj', 'sd', 'hitL10', 'nGames', 'usgSpike', 'source', 'autoRank',
-      'learned', 'rawProb', 'status', 'actualStat', 'autoSettled', 'lockedAt', 'dataThrough', 'modelVersion', 'gv', 'oldGrade', 'ingr', 'seasonRate', 'brainAdj'];
+      'learned', 'rawProb', 'status', 'actualStat', 'autoSettled', 'lockedAt', 'dataThrough', 'modelVersion', 'gv', 'oldGrade', 'ingr', 'seasonRate', 'brainAdj', 'book', 'openLine', 'openMult'];
     const AUTO_PACK_BOOL = new Set(['isModelLine', 'gold', 'usgSpike', 'learned']);
-    const LADDER_LEG_FIELDS = ['player', 'team', 'opp', 'market', 'rung', 'modelProb', 'est', 'hitL10', 'seasonRate', 'status', 'actualStat', 'autoSettled', 'athleteId'];
+    const LADDER_LEG_FIELDS = ['player', 'team', 'opp', 'market', 'rung', 'modelProb', 'est', 'hitL10', 'seasonRate', 'status', 'actualStat', 'autoSettled', 'athleteId', 'dk'];
     const LOG_PACK_FIELDS = ['eventId', 'gameDate', 'opp', 'atVs', 'result', 'margin', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'pf', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta'];
 
     function packTuple(obj, fields, bools) {

@@ -304,7 +304,7 @@
                 ${roleSignal(ev)} ${brainBadgeHtml(ev)} ${dataBadgeHtml(ev)} ${ev.isAuto ? `<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">AUTO #${ev.autoRank}</span>` : ''} ${dateChip}
               </div>
               <div class="flex items-center gap-2 mt-1 flex-wrap">
-                <span class="text-xs font-mono font-extrabold text-cyan-400">${fmtLine(ev.side, ev.line, ev.market)}</span>
+                <span class="text-xs font-mono font-extrabold text-cyan-400">${fmtLine(ev.side, ev.line, ev.market)}</span>${bookChipHtml(ev)}
                 ${ev.mult ? `<span class="text-[11px] font-mono text-gray-300">@ ${ev.mult.toFixed(2)}x</span><span class="text-[10px] font-mono text-gray-500">fair ${fmtMult(ev.fairMult)}</span>` : `<span class="text-[10px] font-mono text-gray-500">${ev.isAuto ? 'model typical line' : 'no price'}</span>`}
                 ${ev.archetype ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#07090F] text-gray-400 border border-[#1B253A]">${escapeHtml(ev.archetype)}</span>` : ''}
               </div>

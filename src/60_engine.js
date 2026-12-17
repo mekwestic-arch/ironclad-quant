@@ -263,7 +263,7 @@
 
       const redCount = flags.filter(f => f.sev === 'red').length;
       let grade = 'A', gradeColor = 'cyan';
-      const gradeBasis = mult ? 'ev' : 'model';
+      const gradeBasis = mult && !prop.gradeByChance ? 'ev' : 'model';   // v3.3: today's DraftKings-line picks keep chance grades (price shown, not graded on)
       // Model grade (no book price): same red-flag/insulation gates, then the A++ recipe that has earned
       // its place on past results (64_grading.js) instead of EV.
       const consistency = pr.proj / Math.max(1, Math.sqrt(dist.variance));

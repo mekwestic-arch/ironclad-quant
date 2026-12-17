@@ -119,7 +119,9 @@
             out.push({
               key: `${base.athleteId}|${market}|${rung}`, player: base.player, athleteId: base.athleteId, team: base.team, opp: base.opp,
               game: base.gameId || [base.team, base.opp].sort().join('@'), gameId: base.gameId, eventId: base.eventId, tipISO: base.tipISO,
-              market, rung, line, side: 'Over', p: ev.hitProb, est: ladderEstMult(ev.hitProb, margin),
+              // v3.3: DraftKings' own milestone price when posted (rebuilt days and combos keep the estimate)
+              ...(() => { const dk = typeof bookMilestoneFor === 'function' ? bookMilestoneFor(base.eventId, base.athleteId, market, rung) : null; return { est: dk ? dk.dec : ladderEstMult(ev.hitProb, margin), dk: dk ? dk.am : '' }; })(),
+              market, rung, line, side: 'Over', p: ev.hitProb,
               hitL10: fmtHit(h10), seasonRate: hs.hits / ns, insul: ev.insul, proj: ev.proj, date: dateKey
             });
           });
@@ -131,7 +133,7 @@
       if (!pick) return null;
       const legs = pick.legs.map(l => ({
         player: l.player, athleteId: l.athleteId, team: l.team, opp: l.opp, gameId: l.gameId, eventId: l.eventId, tipISO: l.tipISO,
-        market: l.market, rung: l.rung, line: l.line, side: 'Over', modelProb: +l.p.toFixed(4), est: l.est, hitL10: l.hitL10,
+        market: l.market, rung: l.rung, line: l.line, side: 'Over', modelProb: +l.p.toFixed(4), est: l.est, dk: l.dk || '', hitL10: l.hitL10,
         seasonRate: +l.seasonRate.toFixed(3), date: dateKey, status: 'Pending', actualStat: '', autoSettled: ''
       }));
       const sim = simulateParlay(legs.map(l => ({ ...l, win: l.modelProb, push: 0, mult: l.est })), { draws: 12000 });
@@ -244,7 +246,7 @@
             <td class="pl-2 text-right font-mono text-white">${fmtPct(l.modelProb, 0)}</td>
             <td class="pl-2 text-right font-mono text-gray-300">${escapeHtml(l.hitL10)}</td>
             <td class="pl-2 text-right font-mono text-gray-300 hidden sm:table-cell">${fmtPct(l.seasonRate, 0)}</td>
-            <td class="pl-2 text-right font-mono text-gray-300">${l.est.toFixed(2)}x</td>
+            <td class="pl-2 text-right font-mono text-gray-300">${l.est.toFixed(2)}x${l.dk ? `<span class="text-emerald-300 text-[9px] ml-1" title="DraftKings milestone price">DK ${escapeHtml(l.dk)}</span>` : ''}</td>
             <td class="pl-2 text-right font-mono whitespace-nowrap">${ladderLegStatusHtml(l)}</td></tr>`).join('')}
         </tbody></table>
         <div class="flex items-center justify-between gap-2">

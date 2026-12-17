@@ -1,0 +1,170 @@
+"""End-to-end checks for DraftKings book lines on today's board (v3.3), on the e2e ESPN mocks plus a mocked
+ESPN core odds feed built from the mock slate's own players.
+Usage: python3 tests/e2e_book.py"""
+import os, sys, json, re
+from urllib.parse import urlparse, parse_qs
+HERE = os.path.dirname(os.path.abspath(__file__))
+_src = open(os.path.join(HERE, 'e2e.py')).read()
+exec(_src.split('with sync_playwright() as p:')[0])   # mocks, fixtures, handler, check()
+PAGE = os.environ.get('NBA_PAGE', PAGE)
+
+BOOK = {'on': False, 'events': {}, 'calls': 0}   # eventId -> list of propBets items (None = no props posted)
+
+def core_handler(route):
+    url = route.request.url
+    u = urlparse(url)
+    BOOK['calls'] += 1
+    hdr = {'content-type': 'application/json', 'access-control-allow-origin': '*'}
+    if not BOOK['on']:
+        return route.fulfill(status=404, body='{}', headers=hdr)
+    m = re.search(r'/events/(\d+)/competitions/\d+/odds/100/propBets', u.path)
+    if m:
+        items = BOOK['events'].get(m.group(1)) or []
+        q = parse_qs(u.query); page = int(q.get('page', ['1'])[0]); lim = int(q.get('limit', ['25'])[0])
+        chunk = items[(page - 1) * lim: page * lim]
+        return route.fulfill(status=200, body=json.dumps({'count': len(items), 'pageIndex': page, 'pageSize': lim, 'pageCount': max(1, -(-len(items) // lim)), 'items': chunk}), headers=hdr)
+    m = re.search(r'/events/(\d+)/competitions/\d+/odds$', u.path)
+    if m:
+        ev = m.group(1)
+        if ev not in BOOK['events']:
+            return route.fulfill(status=200, body=json.dumps({'count': 0, 'items': []}), headers=hdr)
+        item = {'provider': {'id': '100', 'name': 'Draft Kings'}, 'details': 'x'}
+        if BOOK['events'][ev] is not None:
+            item['propBets'] = {'$ref': f'http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/{ev}/competitions/{ev}/odds/100/propBets?lang=en&region=us'}
+        return route.fulfill(status=200, body=json.dumps({'count': 1, 'items': [item]}), headers=hdr)
+    return route.fulfill(status=404, body='{}', headers=hdr)
+
+TYPES = {'PTS': 'Total Points', 'REB': 'Total Rebounds', 'AST': 'Total Assists', '3PM': 'Total 3-Point Field Goals', 'P+R': 'Total Points and Rebounds',
+         'P+A': 'Total Points and Assists', 'R+A': 'Total Assists and Rebounds', 'PRA': 'Total Points, Rebounds, and Assists'}
+MILES = {'PTS': 'Points Milestones', 'REB': 'Rebounds Milestones', 'AST': 'Assists Milestones', '3PM': '3-Point Field Goals Milestones'}
+
+def item(aid, tname, line, am, am_open, open_line=None):
+    return {'athlete': {'$ref': f'http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/athletes/{aid}?lang=en&region=us'},
+            'provider': {'$ref': 'x'}, 'type': {'id': '1', 'name': tname},
+            'odds': {'american': {'value': am, 'open': am_open}, 'total': {'value': str(line), 'open': str(line)}},
+            'current': {'target': {'value': line, 'displayValue': str(line)}}, 'open': {'target': {'value': open_line if open_line is not None else line}}}
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
+    ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else (core_handler(route) if 'sports.core.api.espn.com' in route.request.url else handler(route)))
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+    page.on('console', lambda m: errors.append(f'console.{m.type}: {m.text}') if m.type == 'error' and 'net::ERR' not in m.text and 'Failed to load resource' not in m.text else None)
+    page.add_init_script("window.__IRONCLAD_NO_AUTO_HISTORY = true; window.__IRONCLAD_NO_LIVE_POLL = true")
+    page.clock.set_fixed_time('2026-12-07T19:00:00Z')
+    page.goto(PAGE)
+    page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
+    page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
+    check('version 3.3.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.3.0', 'v3.2'])
+    base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
+    check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
+
+    # ---- build DraftKings props from the mock slate's own players (lines near the projection, prices around -115/-105)
+    rows = page.evaluate("""__ironclad.candState.rows.map(r => ({ aid: String(r.ev.athleteId), ev: String(r.ev.eventId), m: r.ev.market, proj: r.ev.proj, player: r.ev.player }))""")
+    events = sorted({r['ev'] for r in rows})
+    no_props = events[-1]                                   # one game where DraftKings hasn't posted props yet
+    seen, built, unders = set(), {}, []
+    for i, r in enumerate(rows):
+        if r['ev'] == no_props or (r['aid'], r['m']) in seen or not r['proj']:
+            continue
+        seen.add((r['aid'], r['m']))
+        hi = i % 4 == 0                                     # a quarter of the lines hung well above the projection (Under country)
+        line = max(0.5, int(r['proj'] + 3.5) + 0.5) if hi else max(0.5, int(r['proj']) - 0.5)
+        L = built.setdefault(r['ev'], [])
+        L.append(item(r['aid'], TYPES[r['m']], line, '-115', '-110', open_line=(line - 1 if i % 7 == 0 else line)))
+        L.append(item(r['aid'], TYPES[r['m']], line, '-105', '-110', open_line=(line - 1 if i % 7 == 0 else line)))
+        if hi: unders.append((r['player'], r['m'], line))
+    for aid in sorted({r['aid'] for r in rows if r['ev'] != no_props}):
+        ev = next(r['ev'] for r in rows if r['aid'] == aid)
+        for m, ks in (('PTS', range(5, 61)), ('REB', range(2, 26)), ('AST', range(2, 21)), ('3PM', range(1, 13))):
+            for k in ks:
+                built[ev].append(item(aid, MILES[m], k, '+400' if k >= 15 else '-250', '+400' if k >= 15 else '-250'))
+    BOOK['events'] = {ev: built.get(ev, []) for ev in events}
+    BOOK['events'][no_props] = None
+    BOOK['on'] = True
+    n_items = sum(len(v or []) for v in BOOK['events'].values())
+    page.evaluate("setRankBy('chance')")   # forces a rescan, which loads the lines
+    page.wait_for_function("__ironclad.state.customProps.some(p => p.isAuto && p.bookSrc === 'DK')", timeout=60000)
+    page.wait_for_timeout(600)
+
+    parsed = page.evaluate("""(() => { const I = __ironclad, recs = [...I.bookState.byEvent.values()];
+        return { events: recs.length, ok: recs.filter(r => r.ok).length, lines: recs.reduce((s, r) => s + r.lines.size, 0), miles: recs.reduce((s, r) => s + r.miles.size, 0) }; })()""")
+    check('the feed is read for every game, all pages (over 1,000 items)', parsed['events'] == len(events) and parsed['ok'] == len(events) - 1 and n_items > 1000, json.dumps(parsed) + f' items={n_items}')
+    one = page.evaluate("""(() => { const I = __ironclad; const r = I.candState.rows.find(x => x.book); const b = I.bookLineFor(r.pseudo.eventId, r.pseudo.athleteId, r.pseudo.market);
+        return { over: b.over, under: b.under, line: b.line }; })()""")
+    check('Over is the first price of each pair, Under the second', one['over']['am'] == '-115' and one['under']['am'] == '-105' and abs(one['over']['dec'] - (1 + 100 / 115)) < 1e-3, json.dumps(one))
+
+    autos = page.evaluate("""(() => { const I = __ironclad; return I.state.customProps.filter(p => p.isAuto && p.date === I.state.todayKey).map(p => { const ev = I.evaluateQuantProp(p); const b = I.bookLineFor(p.eventId, p.athleteId, p.market);
+        return { player: p.player, ev: String(p.eventId), m: p.market, side: p.side, line: p.line, mult: p.mult, book: p.bookSrc, am: p.bookAm, rank: p.autoRank, p: ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0)),
+          grade: ev.grade, basis: ev.gradeBasis, chance: I.chanceGrade(ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0))), flags: ev.flags.filter(f => f.sev === 'red').length, evPct: ev.evPct,
+          bline: b && b.line, bdec: b && (p.side === 'Over' ? b.over.dec : b.under.dec), other: b && I.evaluateQuantProp({ ...p, id: p.id + '_o', side: p.side === 'Over' ? 'Under' : 'Over', mult: p.side === 'Over' ? b.under.dec : b.over.dec }).hitProb }; }); })()""")
+    dk = [a for a in autos if a['book'] == 'DK']
+    model = [a for a in autos if not a['book']]
+    check('picks in games with DraftKings props carry the real line and that side\'s price', dk and all(a['line'] == a['bline'] and abs(a['mult'] - a['bdec']) < 1e-9 for a in dk), json.dumps(dk[:2]))
+    check('the game without props keeps the model\'s typical line', all(a['ev'] == no_props for a in model) and all(a['ev'] != no_props for a in dk), json.dumps([(a['player'], a['ev']) for a in model][:4]))
+    check('each pick takes the side the model likes more', all(a['p'] >= a['other'] - 1e-9 for a in dk), json.dumps([(a['player'], a['side'], a['p'], a['other']) for a in dk if a['p'] < a['other']][:3]))
+    check('Unders are picked where the line sits above the projection', any(a['side'] == 'Under' for a in dk) and any(a['side'] == 'Over' for a in dk), json.dumps(sorted({a['side'] for a in dk})))
+    check('grades stay chance grades with a price on (not EV grades)', all(a['basis'] == 'model' for a in dk) and all(a['grade'] in ('B', 'FLAG') or a['grade'] == a['chance'] or (a['grade'] == 'A+' and a['chance'] == 'A++') for a in dk), json.dumps([(a['grade'], a['chance']) for a in dk][:6]))
+    ranked = sorted(autos, key=lambda a: a['rank'])
+    check('ranks run 1..N with no repeats', [a['rank'] for a in ranked] == list(range(1, len(ranked) + 1)), str([a['rank'] for a in ranked]))
+    sc = [100 * a['p'] - 4 * a['flags'] for a in ranked]
+    check('ranked by chance of hitting', all(sc[i] >= sc[i + 1] - 1e-9 for i in range(len(sc) - 1)), str([round(x, 1) for x in sc]))
+
+    # ---- card chip, line movement, panel text
+    page.evaluate("switchTab('board')"); page.wait_for_timeout(300)
+    board = page.inner_text('#board-grid') if page.query_selector('#board-grid') else page.inner_text('body')
+    check('cards show the DraftKings price', 'DK -115' in board or 'DK -105' in board, board[:200])
+    check('cards show where a line opened when it moved', 'opened ' in board, '')
+    cand = page.inner_text('#candidates-body')
+    check('the board says the picks are at DraftKings lines, ranked by chance', 'DraftKings' in cand and 'chance of hitting' in cand.lower() and 'DraftKings lines for' in cand, cand[:300])
+    page.screenshot(path=os.path.join(SHOTS, '33_book_lines.png'))
+
+    # ---- tracking keeps the book, the opening line and price; survives a reload
+    trk = page.evaluate("""(() => { const I = __ironclad; I.runAutoTrack(); return I.state.autoTracked.filter(r => r.date === I.state.todayKey && r.book === 'DK').map(r => [r.id, r.line, r.mult, r.openLine, r.openMult, r.isModelLine, r.side]); })()""")
+    check('tracked picks record DraftKings, the line, price and where it opened', trk and all(t[3] is not None and t[4] and not t[5] for t in trk), json.dumps(trk[:2]))
+    packed = page.evaluate("""(() => { const I = __ironclad; const r = { ...I.state.autoTracked.find(x => x.book === 'DK'), status: 'Hit', locked: true };
+        const u = I.unpackAutoRecords(JSON.parse(JSON.stringify(I.packAutoRecords([r])))); return [u[0].book, u[0].openLine, u[0].openMult, r.openLine, r.openMult]; })()""")
+    check('the compact save keeps the book fields', packed[0] == 'DK' and packed[1] == packed[3] and packed[2] == packed[4], str(packed))
+
+    # ---- rank by edge, then back
+    page.evaluate("setRankBy('edge')")
+    page.wait_for_function("__ironclad.state.settings.rankBy === 'edge' && !__ironclad.candState.loading", timeout=30000); page.wait_for_timeout(500)
+    edge = page.evaluate("""(() => { const I = __ironclad; return I.state.customProps.filter(p => p.isAuto && p.bookSrc === 'DK' && p.date === I.state.todayKey).sort((a, b) => a.autoRank - b.autoRank).map(p => { const ev = I.evaluateQuantProp(p); return ev.evPct - 4 * ev.flags.filter(f => f.sev === 'red').length; }); })()""")
+    check('"Edge over price" ranks by EV instead', len(edge) > 5 and all(edge[i] >= edge[i + 1] - 1e-9 for i in range(len(edge) - 1)), str(edge[:8]))
+    page.evaluate("setRankBy('chance')")
+    page.wait_for_function("__ironclad.state.settings.rankBy === 'chance' && !__ironclad.candState.loading", timeout=30000); page.wait_for_timeout(500)
+
+    # ---- the Daily Ladder uses DraftKings milestone prices; long shots prefill them
+    page.evaluate("__ironclad.runLadders({ force: true })"); page.wait_for_timeout(800)
+    lad = page.evaluate("""(() => { const I = __ironclad; const out = []; I.state.ladderLog.filter(l => l.date === I.state.todayKey).forEach(l => l.legs.forEach(x => { const d = I.bookMilestoneFor(x.eventId, x.athleteId, x.market, x.rung); out.push([x.player, x.market, x.rung, x.est, x.dk, d && d.dec]); })); return out; })()""")
+    priced = [l for l in lad if l[5]]
+    check('ladder legs with a DraftKings milestone use its price', lad and all(abs(l[3] - l[5]) < 1e-9 and l[4] for l in priced) and all(not l[4] for l in lad if not l[5]), json.dumps(lad[:4]))
+    page.evaluate("switchTab('parlays')"); page.wait_for_timeout(600)
+    page.evaluate("setDarkSort('likely'); setDarkMarket('PTS')"); page.wait_for_timeout(600)   # points plays sit on DraftKings milestones
+    nplays = page.evaluate("__ironclad.darkState.plays.filter(p => p.market === 'PTS').length")
+    dkv = page.evaluate("""(() => { const I = __ironclad; return [...document.querySelectorAll('[id^="dk-odds-"]')].map(e => { const i = +e.id.replace('dk-odds-', ''); const pl = I.darkState.view[i]; const d = pl && I.bookMilestoneFor(pl.read.eventId, pl.read.athleteId, pl.market, pl.k); return [e.value, d ? d.am : '', pl && pl.market, pl && pl.k, pl && String(pl.read.eventId), pl && I.bookState.byEvent.has(String(pl.read.eventId)), I.darkState.view.length]; }); })()""")
+    check('long-shot odds boxes are filled with the DraftKings price when posted', dkv and all(x[0] == x[1] for x in dkv) and (any(x[1] for x in dkv) or nplays == 0), json.dumps(dkv)[:300] + f' pts plays {nplays}')
+
+    # ---- switch off: back to the model's typical line
+    page.evaluate("setBookLines('off')")
+    page.wait_for_function("__ironclad.state.settings.bookLines === 'off' && !__ironclad.candState.loading && !__ironclad.state.customProps.some(p => p.isAuto && p.bookSrc)", timeout=30000)
+    off = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => [p.line, p.mult, p.side])""")
+    check('"use model lines instead" goes back to unpriced typical lines', off and all(o[1] is None and o[2] == 'Over' for o in off), json.dumps(off[:3]))
+    page.evaluate("setBookLines('auto')")
+    page.wait_for_function("__ironclad.state.customProps.some(p => p.isAuto && p.bookSrc === 'DK')", timeout=30000)
+
+    # ---- the history replay is untouched by book lines (no past lines)
+    hist = page.evaluate("""__ironclad.state.autoTracked.filter(r => r.source === 'rebuilt' && r.book).length""")
+    check('rebuilt days never carry book lines', hist == 0, str(hist))
+    page.reload()
+    page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
+    page.wait_for_function("__ironclad.state.customProps.some(p => p.isAuto && p.bookSrc === 'DK')", timeout=60000)
+    check('after a reload the board comes back at DraftKings lines', True)
+    check('no JS errors', not errors, '\n'.join(errors[:5]))
+    browser.close()
+
+failed = [c for c in checks if not c[1]]
+print(f"\n{len(checks) - len(failed)}/{len(checks)} book-line e2e checks passed")
+sys.exit(1 if failed else 0)

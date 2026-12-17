@@ -1,0 +1,182 @@
+    // =========================================================================
+    // 12F. BOOK LINES (v3.3) — DraftKings player props from ESPN's public odds feed
+    // =========================================================================
+    // ESPN's core API (the same no-key ESPN servers the rest of the site uses) carries DraftKings' player
+    // props for every game: main lines with both prices (points, rebounds, assists, threes, PRA, P+R, P+A,
+    // R+A), their opening line and prices, and the milestone ladders (10+, 15+ … with one price each).
+    // In each Over/Under pair the Over comes first: checked on real games, where the first price matches
+    // DraftKings' own milestone price for the next whole number exactly.
+    // Today's board scans at these real lines (both sides); the history replay can't (no past lines), so
+    // rebuilt days keep the model's typical line. Nothing here needs a key.
+    const BOOK_SRC = 'DK';
+    const BOOK_TYPES = { 'Total Points': 'PTS', 'Total Rebounds': 'REB', 'Total Assists': 'AST', 'Total 3-Point Field Goals': '3PM',
+      'Total Points and Rebounds': 'P+R', 'Total Points and Assists': 'P+A', 'Total Assists and Rebounds': 'R+A', 'Total Points, Rebounds, and Assists': 'PRA' };
+    const BOOK_MILESTONES = { 'Points Milestones': 'PTS', 'Rebounds Milestones': 'REB', 'Assists Milestones': 'AST',
+      '3-Point Field Goals Milestones': '3PM', 'Steals Milestones': 'STL', 'Blocks Milestones': 'BLK' };
+    const BOOK_PICK_MARKETS = ['PTS', 'REB', 'AST', '3PM', 'PRA', 'P+R', 'P+A', 'R+A'];
+    const BOOK_REFRESH_MS = 10 * 60 * 1000;
+    const BOOK_RETRY_MS = 2 * 60 * 1000;     // props not posted yet: look again sooner
+    const ESPN_CORE_NBA = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
+    const bookState = { byEvent: new Map(), loading: null, lastRun: 0, timer: null, rev: 0 };
+
+    function bookOn() { return state.settings.bookLines !== 'off'; }
+    function bookAmToDec(a) {
+      const n = Number(String(a ?? '').replace(/^\+/, ''));
+      if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
+      return +(n > 0 ? 1 + n / 100 : 1 + 100 / -n).toFixed(4);
+    }
+    function bookAmText(a) { const n = Number(String(a ?? '').replace(/^\+/, '')); return Number.isFinite(n) ? (n > 0 ? `+${n}` : `${n}`) : ''; }
+    function bookAthleteId(item) { const m = String(item?.athlete?.$ref || '').match(/athletes\/(\d+)/); return m ? m[1] : null; }
+    function bookSideOf(item) {
+      const am = item?.odds?.american;
+      return am ? { am: bookAmText(am.value), dec: bookAmToDec(am.value), openAm: bookAmText(am.open), openDec: bookAmToDec(am.open) } : null;
+    }
+    // items (ESPN order) -> { lines: Map('aid|market' -> { line, openLine, over, under }), miles: Map('aid|market' -> Map(k -> side)) }
+    function parseBookProps(items) {
+      const lines = new Map(), miles = new Map();
+      const list = Array.isArray(items) ? items : [];
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i], name = a?.type?.name, aid = bookAthleteId(a), line = +a?.current?.target?.value;
+        if (!aid || !Number.isFinite(line)) continue;
+        const mm = BOOK_MILESTONES[name];
+        if (mm) {
+          const side = bookSideOf(a);
+          if (!side?.dec) continue;
+          const key = `${aid}|${mm}`;
+          if (!miles.has(key)) miles.set(key, new Map());
+          miles.get(key).set(Math.round(line), side);
+          continue;
+        }
+        const m = BOOK_TYPES[name];
+        if (!m) continue;
+        const b = list[i + 1];
+        if (!b || b.type?.name !== name || bookAthleteId(b) !== aid || +b?.current?.target?.value !== line) continue;   // need the pair
+        i++;
+        const over = bookSideOf(a), under = bookSideOf(b);
+        if (!over?.dec || !under?.dec) continue;
+        const openLine = +a?.open?.target?.value;
+        lines.set(`${aid}|${m}`, { line, openLine: Number.isFinite(openLine) ? openLine : line, over, under });
+      }
+      return { lines, miles };
+    }
+    async function fetchBookEvent(eventId) {
+      const odds = await fetchJsonWithRetry(`${ESPN_CORE_NBA}/events/${eventId}/competitions/${eventId}/odds`, 2, 600, 10000);
+      if (!odds) return null;   // network trouble: try again next time
+      const items = odds.items || [];
+      const prov = items.find(i => i?.propBets?.$ref && /draft\s*kings/i.test(i?.provider?.name || '')) || items.find(i => i?.propBets?.$ref);
+      if (!prov) return { at: Date.now(), ok: false, lines: new Map(), miles: new Map(), provider: '' };
+      const ref = String(prov.propBets.$ref).replace(/^http:/, 'https:');
+      const sep = ref.includes('?') ? '&' : '?';
+      const first = await fetchJsonWithRetry(`${ref}${sep}limit=1000`, 2, 600, 15000);
+      if (!first) return null;   // network trouble: keep what we had
+      let all = first.items || [];
+      const pages = Math.min(6, +first.pageCount || 1);
+      for (let p = 2; p <= pages; p++) {
+        const more = await fetchJsonWithRetry(`${ref}${sep}limit=1000&page=${p}`, 2, 600, 15000);
+        if (more?.items) all = all.concat(more.items);
+      }
+      const parsed = parseBookProps(all);
+      return { at: Date.now(), ok: parsed.lines.size > 0 || parsed.miles.size > 0, provider: prov.provider?.name || 'DraftKings', ...parsed };
+    }
+    function bookSig(rec) { return rec ? [...rec.lines.entries()].map(([k, v]) => `${k}:${v.line}:${v.over.am}:${v.under.am}`).sort().join(',') : ''; }
+    // Fetch (or re-fetch when stale) the props for today's games that haven't tipped. Returns true when any line or price moved.
+    async function refreshBookLines({ force = false } = {}) {
+      if (!bookOn() || state.slate.source !== 'espn') return false;
+      if (bookState.loading) return bookState.loading;
+      const games = getSlateGames().filter(g => g.state === 'pre' && g.eventId);
+      const due = games.filter(g => { const r = bookState.byEvent.get(String(g.eventId)); return force || !r || Date.now() - r.at > (r.ok ? BOOK_REFRESH_MS : BOOK_RETRY_MS); });
+      if (!due.length) return false;
+      bookState.loading = (async () => {
+        let changed = false;
+        await mapLimit(due, 3, async (g) => {
+          try {
+            const rec = await fetchBookEvent(g.eventId);
+            if (!rec) return;
+            const old = bookState.byEvent.get(String(g.eventId));
+            if (bookSig(old) !== bookSig(rec)) changed = true;
+            bookState.byEvent.set(String(g.eventId), rec);
+          } catch (e) { console.warn('Book lines:', e); }
+        });
+        bookState.lastRun = Date.now();
+        if (changed) bookState.rev++;
+        return changed;
+      })();
+      try { return await bookState.loading; } finally { bookState.loading = null; }
+    }
+    function bookHasEvent(eventId) { const r = bookState.byEvent.get(String(eventId)); return !!(r && r.ok && r.lines.size); }
+    function bookLineFor(eventId, athleteId, market) {
+      const r = bookState.byEvent.get(String(eventId));
+      return r ? r.lines.get(`${athleteId}|${market}`) || null : null;
+    }
+    // The DraftKings price of "k or more" (a milestone), or null.
+    function bookMilestoneFor(eventId, athleteId, market, k) {
+      const r = bookState.byEvent.get(String(eventId));
+      return r ? r.miles.get(`${athleteId}|${market}`)?.get(Math.round(k)) || null : null;
+    }
+    function bookStatusText() {
+      if (!bookOn()) return 'Book lines off: the board uses the model\'s typical line.';
+      const recs = getSlateGames().filter(g => g.state === 'pre').map(g => bookState.byEvent.get(String(g.eventId))).filter(Boolean);
+      if (!recs.length) return bookState.loading ? 'Loading DraftKings lines…' : 'DraftKings lines not loaded yet.';
+      const ok = recs.filter(r => r.ok), n = ok.reduce((s, r) => s + r.lines.size, 0);
+      const t = Math.max(...recs.map(r => r.at));
+      return ok.length ? `DraftKings lines for ${ok.length} game${ok.length === 1 ? '' : 's'} (${n} player lines), checked ${new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+        : 'DraftKings hasn\'t posted player props for tonight\'s games yet; the board uses the model\'s typical line until it does.';
+    }
+
+    // ---- Today's scan at the real lines: both sides of every posted line, the better side per stat, two stats per player.
+    // Ranked by the chance of hitting (default) or by edge over the price (Settings: "Rank today's picks by").
+    function bookRankMode() { return state.settings.rankBy === 'edge' ? 'edge' : 'chance'; }
+    function bookScore(ev) {
+      const reds = ev.flags.filter(f => f.sev === 'red').length;
+      if (bookRankMode() === 'edge') return (isNum(ev.evPct) ? ev.evPct : -99) - 4 * reds;
+      return scoreCandidate(ev);
+    }
+    function bookRowsForPlayer(p, g, dateKey) {
+      const opp = g.away === p.team ? g.home : g.away;
+      const profile = getProfile(p.athleteId, dateKey);
+      if (!profile || profile.n < 5 || profile.ewMin.avgMin < 15) return [];
+      const rows = [];
+      BOOK_PICK_MARKETS.forEach(m => {
+        const b = bookLineFor(g.eventId, p.athleteId, m);
+        if (!b) return;
+        let best = null;
+        ['Over', 'Under'].forEach(side => {
+          const s = side === 'Over' ? b.over : b.under;
+          const pseudo = { id: `cand_${p.athleteId}_${m}`, player: p.fullName, athleteId: p.athleteId, team: p.team, opp, gameId: g.id, eventId: g.eventId, tipISO: g.tipISO,
+            date: dateKey, market: m, side, line: b.line, mult: s.dec, newsAdj: 0, l7: {}, pos: p.pos,
+            status: !p.status || p.status === 'Active' || p.status === 'Probable' ? 'Active' : (p.injuryNote || p.status),
+            gradeByChance: true, bookSrc: BOOK_SRC, bookAm: s.am, bookOpenLine: b.openLine, bookOpenAm: s.openAm, bookOpenMult: s.openDec };
+          const ev = evaluateQuantProp(pseudo);
+          if (!ev.dist || !isNum(ev.hitProb)) return;
+          const row = { ev, ref: b.line, score: bookScore(ev), pseudo, dataThrough: profile.lastDateKey, book: true };
+          if (!best || row.score > best.score) best = row;
+        });
+        if (best) rows.push(best);
+      });
+      return rows.sort((a, b) => b.score - a.score).slice(0, 2);
+    }
+    function setRankBy(mode) {
+      state.settings.rankBy = mode === 'edge' ? 'edge' : 'chance';
+      Persist.schedule();
+      Promise.resolve(refreshBookLines({ force: true })).catch(() => {}).then(() => buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
+    }
+    function setBookLines(mode) {
+      state.settings.bookLines = mode === 'off' ? 'off' : 'auto';
+      Persist.schedule();
+      Promise.resolve(refreshBookLines({ force: true })).catch(() => {}).then(() => buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
+    }
+    // Re-check the lines every 10 minutes while the page is open and a game hasn't tipped; rescan when anything moved.
+    function startBookTimer() {
+      if (bookState.timer) return;
+      bookState.timer = setInterval(async () => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (!bookOn() || !getSlateGames().some(g => g.state === 'pre')) return;
+        try { if (await refreshBookLines()) await buildCandidates({ force: true }); } catch (e) { console.warn('Book refresh:', e); }
+      }, BOOK_RETRY_MS);
+    }
+    // Card chip: the book's price and how the line moved since it opened.
+    function bookChipHtml(ev) {
+      if (ev.bookSrc !== BOOK_SRC) return '';
+      const moved = isNum(ev.bookOpenLine) && ev.bookOpenLine !== ev.line ? `opened ${ev.bookOpenLine}` : (ev.bookOpenAm && ev.bookOpenAm !== ev.bookAm ? `opened ${ev.bookOpenAm}` : '');
+      return `<span class="text-[11px] font-mono font-bold text-emerald-300" title="DraftKings line and price (via ESPN)">DK ${escapeHtml(ev.bookAm || '')}</span>${moved ? `<span class="text-[10px] font-mono text-gray-500">${escapeHtml(moved)}</span>` : ''}`;
+    }

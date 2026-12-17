@@ -78,7 +78,7 @@
       const groups = [
         ['A++', l => l.grade === 'A++'], ['A+', l => l.grade === 'A+'], ['A', l => l.grade === 'A'], ['All A grades', isA, true],
         ['EV grade (book price)', l => isA(l) && l.gradeBasis !== 'model' && +l.mult > 1], ['Model grade (no price)', l => isA(l) && l.gradeBasis === 'model'],
-        ['Model line (auto pick)', l => isA(l) && l.isModelLine], ['★ Gold Motor players', l => isA(l) && l.gold],
+        ['Model line (auto pick)', l => isA(l) && l.isModelLine], ['DraftKings line (auto pick, v3.3)', l => isA(l) && l.book === 'DK'], ['DraftKings line: Unders', l => isA(l) && l.book === 'DK' && l.side === 'Under'], ['★ Gold Motor players', l => isA(l) && l.gold],
         ['Auto ranks 1–15 (on the board)', l => isA(l) && +l.autoRank >= 1 && +l.autoRank <= 15], ['Auto ranks 16–30 (tracked only)', l => isA(l) && +l.autoRank >= 16 && +l.autoRank <= 30],
         // Same picks, both recipes (only picks graded since v2.12 carry both grades; v3.2 grades by the calibrated chance)
         ['Old A++ recipe (same picks)', l => +l.gv === 2 && l.gradeBasis === 'model' && l.oldGrade === 'A++'], ['New A++ recipe (same picks)', l => +l.gv === 2 && l.gradeBasis === 'model' && l.grade === 'A++'],

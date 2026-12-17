@@ -32,11 +32,13 @@
       renderCandidates();
       await mapLimit(players, 5, async (p) => { await ensureGameLog(p.athleteId); candState.done++; if (candState.done % 6 === 0) renderCandidates(); });
       if (state.slate.dateKey !== dateKey) { candState.loading = false; return; }
+      // v3.3: DraftKings' real lines (69b_book.js); a game without posted props keeps the model's typical line
+      if (bookOn()) { try { await Promise.race([refreshBookLines(), sleep(20000)]); } catch (e) { console.warn('Book lines:', e); } startBookTimer(); }
       const rows = [];
       players.forEach(p => {
         const g = games.find(x => [x.away, x.home].includes(p.team));
         if (!g) return;
-        candidateRowsForPlayer(p, g, dateKey).forEach(x => rows.push(x));
+        (bookOn() && bookHasEvent(g.eventId) ? bookRowsForPlayer(p, g, dateKey) : candidateRowsForPlayer(p, g, dateKey)).forEach(x => rows.push(x));
       });
       rows.sort((a, b) => b.score - a.score);
       candState.rows = rows;
@@ -87,8 +89,17 @@
       else if (!getSlateGames().some(g => g.state === 'pre')) msg = 'No upcoming games on this date — nothing left to price.';
       else if (candState.loading && !autos.length) msg = `<span class="text-cyan-300 animate-pulse">Scanning every rotation player's ESPN game log… ${candState.done}/${candState.total || '?'}</span>`;
       else if (gameLogsUnavailable()) msg = 'ESPN game logs are unreachable from this browser — auto-candidates need them.';
-      else msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. Shown model-only at the model's typical line: projection, win %, fair price and L10 hit rate. Ranked by steadiness, insulation, season record at the line and role spikes.`;
-      el.innerHTML = `<div class="text-xs text-gray-400">${msg}</div>`;
+      else {
+        const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
+        msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (Over or Under, whichever side the model likes more)${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}.`
+            : `Shown at the model's typical line (no DraftKings props posted yet), ranked by chance of hitting.`);
+      }
+      const nextBook = bookOn() ? 'off' : 'auto';
+      const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
+      el.innerHTML = `<div class="text-xs text-gray-400">${msg}</div>
+        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Rank by</span>${btn('chance', 'Chance of hitting')}${btn('edge', 'Edge over price')}<span id="book-status" class="text-gray-500">${escapeHtml(bookStatusText())}</span>
+          <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button></div>`;
     }
 
     function candInputs(idx) {
@@ -145,7 +156,7 @@
       const before = state.customProps.length;
       // drop stale unpriced autos: older dates, or no longer in today's top list
       const topKeys = new Set(top.map(r => autoKey(r.pseudo)));
-      const removed = state.customProps.filter(p => p.isAuto && (!(+p.mult > 1) || p.book) && !inSlip.has(p.id) && (p.date < state.todayKey || (p.date === dateKey && !topKeys.has(autoKey(p)))));
+      const removed = state.customProps.filter(p => p.isAuto && (!(+p.mult > 1) || p.book || p.bookSrc) && !inSlip.has(p.id) && (p.date < state.todayKey || (p.date === dateKey && !topKeys.has(autoKey(p)))));
       if (removed.length) {
         const ids = new Set(removed.map(p => p.id));
         state.customProps = state.customProps.filter(p => !ids.has(p.id));
@@ -157,14 +168,20 @@
         const k = autoKey(r.pseudo);
         const p = r.pseudo;
         const cur = existing.get(k);
-        if (cur) return;
+        // the line, side and price this pick should carry now (v3.3: DraftKings' line and price when posted)
+        const live = { autoRank: i + 1, side: p.side || 'Over', line: r.ref, mult: p.bookSrc ? p.mult : null, gradeByChance: !!p.gradeByChance,
+          bookSrc: p.bookSrc || '', bookAm: p.bookAm || '', bookOpenLine: p.bookSrc ? p.bookOpenLine : null, bookOpenAm: p.bookOpenAm || '', bookOpenMult: p.bookSrc ? p.bookOpenMult : null,
+          note: p.bookSrc ? `Auto-candidate #${i + 1}: DraftKings line ${p.side} ${r.ref} at ${p.bookAm}.` : `Auto-candidate #${i + 1}: line shown is the model's typical line (median − 0.5).` };
+        if (cur) {
+          if (cur.isAuto && !inSlip.has(cur.id) && Object.keys(live).some(f => (cur[f] ?? '') !== (live[f] ?? ''))) { Object.assign(cur, live); saveDoc('customProps', cur.id, cur); updated++; }
+          return;
+        }
         if (dismissed.has(k)) return;
         const np = {
-          id: uid('auto'), isAuto: true, autoRank: i + 1, player: p.player, athleteId: p.athleteId, pos: p.pos || 'G/F', team: p.team, opp: p.opp,
-          gameId: p.gameId, eventId: p.eventId, tipISO: p.tipISO, date: p.date, side: 'Over', market: p.market, line: r.ref, mult: null,
+          id: uid('auto'), isAuto: true, player: p.player, athleteId: p.athleteId, pos: p.pos || 'G/F', team: p.team, opp: p.opp,
+          gameId: p.gameId, eventId: p.eventId, tipISO: p.tipISO, date: p.date, market: p.market,
           baseAvg: null, newsAdj: 0, pfOverride: null, spread: teamSpreadFromGame(findSlateGameById(p.gameId), p.team) ?? 0, archetype: '',
-          status: p.status, tankingVetBig: false, secondaryPlaymaker: false, l7: {},
-          note: `Auto-candidate #${i + 1}: line shown is the model's typical line (median − 0.5).`, createdAt: new Date().toISOString()
+          status: p.status, tankingVetBig: false, secondaryPlaymaker: false, l7: {}, ...live, createdAt: new Date().toISOString()
         };
         state.customProps.push(np);
         saveDoc('customProps', np.id, np);

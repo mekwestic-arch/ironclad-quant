@@ -871,7 +871,7 @@
         if (el && document.activeElement === el) focusId = pl.id;
       });
       const list = fresh ? darkRank(darkState.plays, { sort: darkState.sort, market: darkState.market, all: darkState.all }) : [];
-      const sig = [today, fresh ? darkState.lastRun : 0, darkState.market, darkState.sort, darkState.all, darkStore.rev, darkLive.lastAt ? darkLive.lastAt.getTime() : 0,
+      const sig = [today, fresh ? darkState.lastRun : 0, darkState.market, darkState.sort, darkState.all, darkStore.rev, typeof bookState !== 'undefined' ? bookState.rev : 0, darkLive.lastAt ? darkLive.lastAt.getTime() : 0,
         list.map(p => p.id).join(','), [...recs.values()].map(r => `${r.id}${r.status}${r.actualStat}${r.locked ? 1 : 0}${r.liveStat ?? ''}`).join(',')].join('|');
       const cardsSame = cards.dataset.sig === sig;
       let html = '';
@@ -896,8 +896,10 @@
         cards.innerHTML = html;
         cards.dataset.sig = sig;
         darkState.view.forEach((pl, i) => {
-          const v = typed.get(pl.id);
           const el = document.getElementById(`dk-odds-${i}`);
+          const dkp = typeof bookMilestoneFor === 'function' && pl.read ? bookMilestoneFor(pl.read.eventId, pl.read.athleteId, pl.market, pl.k) : null;
+          const v = typed.get(pl.id) || (dkp ? dkp.am : '');   // v3.3: DraftKings' price for this milestone, if posted
+          if (el && dkp && !typed.get(pl.id)) el.title = 'DraftKings price (via ESPN) — type over it to use your own';
           if (!el || !v) return;
           el.value = v; darkOddsPreview(i);
           if (focusId === pl.id) el.focus();

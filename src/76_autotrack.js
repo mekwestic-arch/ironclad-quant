@@ -17,14 +17,15 @@
       return Number.isFinite(t) && Date.now() >= t;
     }
     // Fields that matter for accuracy; used to avoid rewriting storage when nothing changed.
-    function autoSig(r) { return [r.autoRank, r.line, r.side, r.mult, r.grade, r.gradeBasis, r.modelProb, r.rawProb, r.pushProb, r.evPct, r.proj, r.sd, r.insulation, (r.flags || []).join(','), r.gold, r.tipISO, r.eventId].join('|'); }
+    function autoSig(r) { return [r.autoRank, r.line, r.side, r.mult, r.book, r.openLine, r.openMult, r.grade, r.gradeBasis, r.modelProb, r.rawProb, r.pushProb, r.evPct, r.proj, r.sd, r.insulation, (r.flags || []).join(','), r.gold, r.tipISO, r.eventId].join('|'); }
 
     function autoSnapshot(p, ev, prev) {
       const now = new Date().toISOString();
       return {
         id: autoTrackId(p.date, p.player, p.market, ev.side), date: p.date, propId: p.id, sport: 'NBA',
         player: p.player, team: ev.team || p.team, opp: ev.opp || p.opp, gameId: ev.game?.id || p.gameId || '', eventId: ev.game?.eventId || '',
-        market: p.market, side: ev.side, line: +ev.line, mult: ev.mult ? +ev.mult : null, isModelLine: !!p.isAuto,
+        market: p.market, side: ev.side, line: +ev.line, mult: ev.mult ? +ev.mult : null, isModelLine: !!p.isAuto && !p.bookSrc,
+        book: p.bookSrc || '', openLine: p.bookSrc && isNum(p.bookOpenLine) ? +p.bookOpenLine : null, openMult: p.bookSrc && isNum(p.bookOpenMult) ? +p.bookOpenMult : null,
         grade: ev.grade, gradeBasis: ev.gradeBasis || (isNum(ev.evPct) ? 'ev' : 'model'), insulation: ev.insul ?? null,
         gv: GRADE_VERSION, oldGrade: ev.oldGrade || null, ingr: isNum(ev.ingr) ? ev.ingr : null, seasonRate: isNum(ev.seasonRate) ? +ev.seasonRate.toFixed(3) : null,
         flags: (ev.flags || []).map(f => f.code), usgSpike: !!ev.isUsgSpike,
