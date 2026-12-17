@@ -235,10 +235,12 @@
               <select id="bt-prob" class="bg-[#07090F] border border-[#1B253A] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none" title="Which chance to bet on"><option value="site">Chance as shown</option><option value="model">Model only</option></select>
               <button id="bt-run" onclick="btRunUI()" class="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-xs font-bold text-violet-200 transition">Run backtest</button>
               <button id="bt-dl" onclick="btDownloadUI()" class="hidden px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300">Download report</button>
+              <button id="mc-bank-run" onclick="mcBankrollUI()" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-violet-500/30 text-[11px] font-semibold text-violet-200" title="10,000 bootstrap and shuffled runs of the graded bets, plus a luck test against the fair closes">Simulate bankroll</button>
             </div>
           </div>
           <p id="bt-status" class="text-[11px] text-gray-400"></p>
           <pre id="bt-out" class="hidden bg-[#07090F] border border-[#1B253A] rounded-xl p-3 text-[11px] leading-snug text-gray-200 font-mono overflow-x-auto max-h-[32rem] overflow-y-auto whitespace-pre"></pre>
+          <div id="mc-bank-out" class="hidden"></div>
         </div>
 
         <!-- LEARNING FROM PAST RESULTS -->

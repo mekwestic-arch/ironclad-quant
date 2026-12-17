@@ -166,6 +166,7 @@
           else if (!['Over', 'Under'].some(s => r.dec[s] > 1)) noPrice++;
         });
         // 2) Stakes per track from the bankroll after T−1, then the 5%-per-game cap.
+        const dayBank = tracks.map(tr => tr.bank);
         const stakes = tracks.map(tr => {
           const B = tr.bank;
           const raw = picks.map(k => (tr.id === 'flat' ? 1 : Math.min(tr.frac * btKellyFrac(k.p, k.dec), tr.cap) * B));
@@ -198,7 +199,7 @@
             tr.peak = Math.max(tr.peak, tr.bank);
             tr.maxDD = Math.max(tr.maxDD, tr.peak > 0 ? (tr.peak - tr.bank) / tr.peak : 0);
             tr.bets.push({ id: k.row.id, date: T, sport: k.row.sport, market: k.row.market, pos: BT_POS(k.row.pos, k.row.sport), range: btRange(k.row.market, k.row.line),
-              line: k.row.line, side: k.side, p: k.p, dec: k.dec, ev: k.ev, stake, res, profit, clv: fair ? k.dec / fair - 1 : null });
+              line: k.row.line, side: k.side, p: k.p, dec: k.dec, ev: k.ev, stake, bank: dayBank[ti], res, profit, clv: fair ? k.dec / fair - 1 : null, pClose: fair ? 1 / fair : null });
           });
         });
       });
@@ -258,7 +259,8 @@
       return {
         cfg: { minEv: c.minEv, universe: c.universe, prob: c.prob, devig: c.devig, bankroll: c.bankroll, perGameCap: c.perGameCap, minClvN: c.minClvN, minRoiN: c.minRoiN },
         days: strat.dates.length, first: strat.dates[0] || null, last: strat.dates[strat.dates.length - 1] || null, counts: strat.counts, baseCounts: base.counts,
-        tracks, baseline, breakdowns: btBreakdowns(strat.tracks[0].bets, c), baselineBreakdowns: btBreakdowns(bt.bets, c)
+        tracks, baseline, breakdowns: btBreakdowns(strat.tracks[0].bets, c), baselineBreakdowns: btBreakdowns(bt.bets, c),
+        raw: { tracks: strat.tracks.map(tr => ({ id: tr.id, label: tr.label, bets: tr.bets })), baseline: { id: 'baseline', label: baseline.label, bets: bt.bets } }
       };
     }
 

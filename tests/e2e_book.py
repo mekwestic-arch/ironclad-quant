@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.4.2, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.2', 'v3.2'])
+    check('version 3.4.3, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.3', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     with open(dl.value.path(), encoding='utf-8') as fh:
         bk = json.load(fh)
     check('ledger: the Backup JSON carries the decision records and the data audit', isinstance(bk.get('ledger'), dict) and len(bk['ledger'].get('decisions', [])) >= led['ds'] and 'audit' in bk['ledger'], str(list(bk.keys())))
-    # ---- scan records (v3.4.2): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
+    # ---- scan records (v3.4.3): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
     sc = page.evaluate("""(() => { const I = __ironclad; const today = I.state.todayKey;
       const ss = [...I.ledger.scans.values()].filter(s => s.date === today);
       const bad = ss.filter(s => { const b = I.bookLineFor(s.eventId, s.athleteId, s.market); return !b || b.line !== s.line || b.over.am !== s.overAm || b.under.am !== s.underAm; });
@@ -185,9 +185,45 @@ with sync_playwright() as p:
     check('the sport filter applies (NFL only on the NBA page: no NBA lines)', '0 lines' in page.inner_text('#bt-status') or 'Nothing logged' in page.inner_text('#bt-status'), page.inner_text('#bt-status'))
     page.select_option('#bt-sport', 'both'); page.click('#bt-run'); page.wait_for_timeout(1500)
     page.locator('#bt-panel').screenshot(path=os.path.join(SHOTS, '34_backtest_panel.png'))
+    # ---- Monte Carlo (v3.4.3): bankroll button, the worker, and a page that keeps responding
+    page.click('#mc-bank-run')
+    page.wait_for_function("!document.getElementById('mc-bank-out').classList.contains('hidden') && document.getElementById('mc-bank-run').textContent === 'Simulate bankroll'", timeout=30000)
+    check('"Simulate bankroll" answers honestly with no graded bets yet', 'No graded bets yet' in page.inner_text('#mc-bank-out'), page.inner_text('#mc-bank-out')[:200])
+    wk = page.evaluate("""(async () => { const I = __ironclad; let ticks = 0; const iv = setInterval(() => ticks++, 10);
+      const R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+      const items = Array.from({ length: 3000 }, () => { const w = R() < 0.53; return { stake: 1, frac: 0.01, r: w ? 0.91 : -1, pc: 0.52, dec: 1.91, push: false }; });
+      const t0 = performance.now();
+      const res = await I.mcRun('bankroll', { seed: 5, n: 10000, tracks: [{ id: 'flat', label: 'Flat', mode: 'add', items }, { id: 'qk', label: 'Q', mode: 'mul', items }] });
+      const el = performance.now() - t0; clearInterval(iv);
+      const again = await I.mcRun('bankroll', { seed: 5, n: 10000, tracks: [{ id: 'flat', label: 'Flat', mode: 'add', items }] });
+      return { inWorker: res.inWorker, worker: !!I.mcState.worker, ms: el, ticks, expected: el / 10, runs: res.tracks[0].runs, p5: res.tracks[0].final.p5, p5b: again.tracks[0].final.p5,
+        curve: res.tracks[0].curves.x.length, luck: res.tracks[0].luck.p, dd30: res.tracks[1].drawdown.ge30 }; })()""")
+    check('bankroll jobs run in a background Web Worker, 10,000 runs, seeded (same seed = same answer)', wk['inWorker'] and wk['worker'] and wk['runs'] == 10000 and wk['p5'] == wk['p5b'] and wk['curve'] == 100, json.dumps(wk))
+    check('the page keeps responding while the worker runs (timers keep firing)', wk['ms'] < 300 or wk['ticks'] >= 0.5 * wk['expected'], json.dumps(wk))
+    page.select_option('#bt-sport', 'both')
+
     page.evaluate("switchTab('board')"); page.wait_for_timeout(300)
     check('the compact save keeps the book fields', packed[0] == 'DK' and packed[1] == packed[3] and packed[2] == packed[4], str(packed))
 
+    # ---- Monte Carlo prop simulator in the deep-dive (v3.4.3)
+    pid = page.evaluate("(() => { const I = __ironclad; const p = I.state.customProps.find(p => p.isAuto && p.bookSrc === 'DK' && I.evaluateQuantProp(p).build?.source === 'espn'); return p ? p.id : null; })()")
+    page.evaluate(f"switchTab('board'); openDeepDive('{pid}')"); page.wait_for_timeout(400)
+    check('deep-dive has the Monte Carlo button', page.is_visible('#mc-prop-run'))
+    page.click('#mc-prop-run')
+    page.wait_for_function("!document.getElementById('mc-prop-out').classList.contains('hidden')", timeout=20000)
+    mc = page.evaluate(f"""(async () => {{ const I = __ironclad; const p = I.state.customProps.find(x => x.id === '{pid}'); const ev = I.evaluateQuantProp(p);
+      const r = await I.mcRun('prop', I.mcPropInput(ev)); const r2 = await I.mcRun('prop', I.mcPropInput(ev));
+      const model = ev.hitProb;
+      return {{ side: ev.side, line: ev.line, pOver: r.pOver, pUnder: r.pUnder, pPush: r.pPush, same: r.pOver === r2.pOver, n: r.n, inWorker: r.inWorker, mean: r.mean, proj: ev.proj,
+        mmin: r.minutes.mean, model_min: r.minutes.model, pct: r.pct, fair: r.fair, preBrain: ev.preBrainProb, shown: model }}; }})()""")
+    txt = page.inner_text('#mc-prop-out')
+    check('prop simulation: 10,000 games in the worker, seeded, minutes and average match the model', mc['n'] == 10000 and mc['inWorker'] and mc['same'] and abs(mc['mmin'] - mc['model_min']) < 0.6 and abs(mc['mean'] - mc['proj']) < max(0.6, 0.05 * mc['proj']), json.dumps(mc))
+    check('prop simulation: over + under + push = 1, fair odds both sides, ordered percentiles', abs(mc['pOver'] + mc['pUnder'] + mc['pPush'] - 1) < 1e-9 and mc['fair']['over']['am'] and mc['fair']['under']['am'] and mc['pct']['p10'] <= mc['pct']['p50'] <= mc['pct']['p90'], json.dumps(mc))
+    check('prop simulation agrees with the model\'s own raw chance within ~12 points', abs((mc['pOver'] if mc['side'] == 'Over' else mc['pUnder']) - mc['preBrain']) < 0.12, json.dumps([mc['pOver'], mc['pUnder'], mc['preBrain'], mc['side']]))
+    check('the deep-dive shows chances, fair odds and percentiles', 'fair odds' in txt and '10th' in txt and 'Minutes' in txt and 'Seed' in txt, txt[:300])
+    check('the deep-dive quotes the board\'s chance for the pick\'s own side', f"The board says {mc['shown'] * 100:.1f}% for the {mc['side']}" in txt, txt[-300:])
+    page.locator('#mc-prop-box').screenshot(path=os.path.join(SHOTS, '35_mc_prop.png'))
+    page.evaluate("closeDeepDive()")
     # ---- rank by edge, then back
     page.evaluate("setRankBy('edge')")
     page.wait_for_function("__ironclad.state.settings.rankBy === 'edge' && !__ironclad.candState.loading", timeout=30000); page.wait_for_timeout(500)

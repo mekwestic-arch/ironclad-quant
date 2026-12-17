@@ -709,6 +709,7 @@
       document.getElementById('dd-body').innerHTML = `
         ${modelBuildHtml(ev)}
         ${distChartHtml(ev)}
+        ${typeof mcDeepDiveHtml === 'function' ? mcDeepDiveHtml(ev, propId) : ''}
         ${recentGamesHtml(ev)}
         ${goldBreakdownHtml(gm)}
         ${oppHtml}
