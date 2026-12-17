@@ -1,4 +1,4 @@
-# Ironclad Quant v3.3.0 source (DraftKings book lines on today's board; the model checks itself: calibration, chance grades and ranking, a sequential brain, pre-tip absences, measured slip correlations)
+# Ironclad Quant v3.4.1 source (walk-forward backtester; forward ledger: frozen decisions, closing lines, devig, data audit, leak guard; DraftKings book lines on today's board; the model checks itself: calibration, chance grades and ranking, a sequential brain, pre-tip absences, measured slip correlations)
 
 Build: `python3 build.py && python3 inline_tailwind.py` -> dist/ironclad_quant_terminal_v2.html; packages with
 `python3 web/build_web.py` and `python3 desktop/build_desktop.py`. The Courtside theme embeds `assets/anton-latin.woff`
@@ -21,7 +21,15 @@ calibration study that chose the design. v3.2.1: `CALIB_CFG.kThin` (the thin-pla
 walk-forward) and `calibWalkForward()` (the panel's check).
 New in v3.3: `src/69b_book.js` (DraftKings props from ESPN's core odds feed; today's scan at the real lines; ladder and
 long-shot prices). Tests: `tests/book.test.mjs` (unit), `tests/e2e_book.py` (browser, mocked feed). Release notes: docs/release_notes.md.
+New in v3.4: `src/69c_ledger.js` (the forward ledger, same code as the NFL site's `src/88_ledger.js`), `src/69d_ledger_nba.js`
+(NBA hooks: auto-track, paper slips, outcomes), the leak guard `assertNoLeak` in `src/20_utils.js` (called by every feature
+builder). Line snapshots are written by the site repo's `main` branch: `.github/workflows/snapshots.yml` + `scripts/snapshot.mjs`.
+Tests: `tests/ledger.test.mjs` (unit, incl. broken-filter proofs), ledger checks in `tests/e2e_book.py` and `tests/e2e.py`.
+New in v3.4.1: `src/69e_backtest.js` (walk-forward backtester, same code as the NFL site's `src/88b_backtest.js`), scan records
+in the ledger (both sides of every DraftKings line priced before tip), `tools/backtest.mjs` (backtest from Backup JSON files:
+`node tools/backtest.mjs <nba backup> [<nfl backup>] [--min-ev 0.03] [--universe scans|picks] [--prob site|model]`).
+Tests: `tests/backtest.test.mjs`, scan tests in `tests/ledger.test.mjs`, checks in `tests/e2e_book.py`.
 
-Restore points: v3.2.1 on `restore-v3.2.1` (site); v3.2.0 on `restore-v3.2.0` (site); v3.1.3 on `restore-v3.1.3` (site); v3.1.2 on `restore-v3.1.2` (site); v3.1.1 on `restore-v3.1.1` (site);
+Restore points: v3.4.0 on `restore-v3.4.0` (site, with NFL v2.1.1); v3.3.1 on `restore-v3.3.1` (site, with NFL v2.1); v3.3.0 on `restore-v3.3.0` (site); v3.2.1 on `restore-v3.2.1` (site); v3.2.0 on `restore-v3.2.0` (site); v3.1.3 on `restore-v3.1.3` (site); v3.1.2 on `restore-v3.1.2` (site); v3.1.1 on `restore-v3.1.1` (site);
 v3.1.0 on `restore-v3.1.0` (site); v3.0 on `restore-v3.0` (site) and `source-v3.0` (source); v2.17 on `restore-v2.17` /
 `source-v2.17`.
