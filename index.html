@@ -615,7 +615,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.3.0</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.3.1</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -1575,7 +1575,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.3.0';
+    const APP_VERSION = '3.3.1';
     const MODEL_VERSION = 'v3.2';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -3486,7 +3486,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         ingr: ingr.m, modelGrade: fGrade, p: win0 / Math.max(1e-6, 1 - push0), line, market: prop.market
       });
       const brainCall = fGrade !== 'FLAG' ? brainAdjust(brainMask, BRAIN_MARKETS.indexOf(prop.market), asOf) : null;
-      const win = brainCall ? clamp(win0 + (side === 'Over' ? brainCall.adj : -brainCall.adj), 0.02, 0.97) : win0;
+      const winModel = brainCall ? clamp(win0 + (side === 'Over' ? brainCall.adj : -brainCall.adj), 0.02, 0.97) : win0;
+      // v3.3.1 market check (69b_book.js): at a DraftKings line the chance starts from the book's no-vig price and moves by how
+      // much more or less the model likes this prop than tonight's other lines in the stat (its overall lean removed).
+      const mk = typeof bookMarketBlend === 'function' ? bookMarketBlend(prop, side, winModel, push0) : null;
+      const win = mk ? mk.win : winModel;
       const push = Math.min(push0, 1 - win);
       const evPct = mult ? +(expectedValue(win, push, mult) * 100).toFixed(1) : null;
       const kelly = mult ? kellyFull(win, push, mult) : 0;
@@ -3529,7 +3533,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         impliedProb: mult ? 1 / mult : null, evPct, fairMult, qKellyStake, insul, flags, grade, gradeColor, gradeBasis, tsSignal,
         gradeUncapped, oldGrade, stackedBy, ingr: ingr.m, ingrRelaxed: ingr.r, recipeActive: recipe ? recipe.active : null, seasonRate, l10Rate, matchupLift, consistency,
         dataSource: pr.source, nGames: profile?.n || 0, hitL10, hitSeason, build: pr, pf, ftr, threePar, learn, rawWin,
-        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing, distModel,
+        preBrainProb: win0, prePush: push0, brain: brainCall, brainMask, linePricing, distModel, modelOnlyProb: winModel, marketCheck: mk,
         tailNote: lp.kind === 'long shot' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0, pb: side === 'Under' ? 1 - +prop.tailCheck.pb : +prop.tailCheck.pb } : null,
         altNote: lp.kind === 'alt line' ? { model: clamp(lp.raw, 0.02, 0.97), checked: win0 } : null };
     }
@@ -5519,6 +5523,48 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     const BOOK_MILESTONES = { 'Points Milestones': 'PTS', 'Rebounds Milestones': 'REB', 'Assists Milestones': 'AST',
       '3-Point Field Goals Milestones': '3PM', 'Steals Milestones': 'STL', 'Blocks Milestones': 'BLK' };
     const BOOK_PICK_MARKETS = ['PTS', 'REB', 'AST', '3PM', 'PRA', 'P+R', 'P+A', 'R+A'];
+    // How much the model's own (lean-removed) opinion moves the book's chance, on the log-odds scale. Fixed and modest
+    // until the DraftKings-line record (Report Card) has ~300 graded picks to fit it on.
+    const BOOK_MODEL_WEIGHT = 0.35;
+    const logitP = (p) => { const q = clamp(p, 1e-4, 1 - 1e-4); return Math.log(q / (1 - q)); };
+    const sigmoidP = (x) => 1 / (1 + Math.exp(-x));
+    function bookNoVigOver(b) { const io = 1 / b.over.dec, iu = 1 / b.under.dec; return io / (io + iu); }
+    function marketCheckOn() { return state.settings.marketCheck !== 'off'; }
+    // Engine hook: { win, market, model, lean } for a prop priced at a DraftKings line, else null.
+    function bookMarketBlend(prop, side, winModel, push) {
+      if (!marketCheckOn() || prop.bookSrc !== BOOK_SRC || !isNum(prop.bookMkt) || prop.noMarket) return null;
+      const dec = Math.max(1e-6, 1 - (push || 0));
+      const pOverModel = side === 'Over' ? winModel / dec : 1 - winModel / dec;
+      const lean = logitP(pOverModel) - logitP(prop.bookMkt) - (isNum(prop.bookTilt) ? prop.bookTilt : 0);
+      const pOver = sigmoidP(logitP(prop.bookMkt) + BOOK_MODEL_WEIGHT * lean);
+      const p = side === 'Over' ? pOver : 1 - pOver;
+      return { win: clamp(p * dec, 0.02, 0.97), market: side === 'Over' ? prop.bookMkt : 1 - prop.bookMkt, model: winModel / dec, lean: side === 'Over' ? lean : -lean };
+    }
+    // The model's overall lean against DraftKings tonight, per stat: median of logit(model Over) − logit(book Over) over every posted line.
+    function bookComputeTilt(players, games, dateKey) {
+      const by = {}, all = [];
+      players.forEach(p => {
+        const g = games.find(x => [x.away, x.home].includes(p.team));
+        if (!g || !bookHasEvent(g.eventId)) return;
+        const profile = getProfile(p.athleteId, dateKey);
+        if (!profile || profile.n < 5) return;
+        BOOK_PICK_MARKETS.forEach(m => {
+          const b = bookLineFor(g.eventId, p.athleteId, m);
+          if (!b) return;
+          const ev = evaluateQuantProp({ id: `tilt_${p.athleteId}_${m}`, player: p.fullName, athleteId: p.athleteId, team: p.team, opp: g.away === p.team ? g.home : g.away,
+            gameId: g.id, eventId: g.eventId, tipISO: g.tipISO, date: dateKey, market: m, side: 'Over', line: b.line, mult: b.over.dec, newsAdj: 0, l7: {}, pos: p.pos, status: 'Active', gradeByChance: true, noMarket: true });
+          if (!ev.dist || !isNum(ev.hitProb)) return;
+          const d = logitP(ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0))) - logitP(bookNoVigOver(b));
+          (by[m] || (by[m] = [])).push(d); all.push(d);
+        });
+      });
+      const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0; };
+      const pooled = med(all);
+      const out = { _all: pooled, _n: all.length };
+      BOOK_PICK_MARKETS.forEach(m => { const a = by[m] || []; out[m] = a.length >= 10 ? med(a) : pooled; });
+      bookState.tilt = out;
+      return out;
+    }
     const BOOK_REFRESH_MS = 10 * 60 * 1000;
     const BOOK_RETRY_MS = 2 * 60 * 1000;     // props not posted yet: look again sooner
     const ESPN_CORE_NBA = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
@@ -5650,7 +5696,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           const pseudo = { id: `cand_${p.athleteId}_${m}`, player: p.fullName, athleteId: p.athleteId, team: p.team, opp, gameId: g.id, eventId: g.eventId, tipISO: g.tipISO,
             date: dateKey, market: m, side, line: b.line, mult: s.dec, newsAdj: 0, l7: {}, pos: p.pos,
             status: !p.status || p.status === 'Active' || p.status === 'Probable' ? 'Active' : (p.injuryNote || p.status),
-            gradeByChance: true, bookSrc: BOOK_SRC, bookAm: s.am, bookOpenLine: b.openLine, bookOpenAm: s.openAm, bookOpenMult: s.openDec };
+            gradeByChance: true, bookSrc: BOOK_SRC, bookAm: s.am, bookOpenLine: b.openLine, bookOpenAm: s.openAm, bookOpenMult: s.openDec,
+            bookMkt: +bookNoVigOver(b).toFixed(4), bookTilt: +((bookState.tilt || {})[m] ?? 0).toFixed(4) };
           const ev = evaluateQuantProp(pseudo);
           if (!ev.dist || !isNum(ev.hitProb)) return;
           const row = { ev, ref: b.line, score: bookScore(ev), pseudo, dataThrough: profile.lastDateKey, book: true };
@@ -5664,6 +5711,11 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       state.settings.rankBy = mode === 'edge' ? 'edge' : 'chance';
       Persist.schedule();
       Promise.resolve(refreshBookLines({ force: true })).catch(() => {}).then(() => buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
+    }
+    function setMarketCheck(mode) {
+      state.settings.marketCheck = mode === 'off' ? 'off' : 'auto';
+      Persist.schedule();
+      Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
     }
     function setBookLines(mode) {
       state.settings.bookLines = mode === 'off' ? 'off' : 'auto';
@@ -5683,7 +5735,8 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     function bookChipHtml(ev) {
       if (ev.bookSrc !== BOOK_SRC) return '';
       const moved = isNum(ev.bookOpenLine) && ev.bookOpenLine !== ev.line ? `opened ${ev.bookOpenLine}` : (ev.bookOpenAm && ev.bookOpenAm !== ev.bookAm ? `opened ${ev.bookOpenAm}` : '');
-      return `<span class="text-[11px] font-mono font-bold text-emerald-300" title="DraftKings line and price (via ESPN)">DK ${escapeHtml(ev.bookAm || '')}</span>${moved ? `<span class="text-[10px] font-mono text-gray-500">${escapeHtml(moved)}</span>` : ''}`;
+      const mc = ev.marketCheck ? `<span class="text-[10px] font-mono text-gray-500" title="Book ${fmtPct(ev.marketCheck.market, 0)} (no-vig) · model alone ${fmtPct(ev.marketCheck.model, 0)}; the chance shown is the book's, moved by the model's lean on this prop">book ${fmtPct(ev.marketCheck.market, 0)} · model ${fmtPct(ev.marketCheck.model, 0)}</span>` : '';
+      return `<span class="text-[11px] font-mono font-bold text-emerald-300" title="DraftKings line and price (via ESPN)">DK ${escapeHtml(ev.bookAm || '')}</span>${moved ? `<span class="text-[10px] font-mono text-gray-500">${escapeHtml(moved)}</span>` : ''}${mc}`;
     }
 
     // =========================================================================
@@ -7672,6 +7725,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       if (state.slate.dateKey !== dateKey) { candState.loading = false; return; }
       // v3.3: DraftKings' real lines (69b_book.js); a game without posted props keeps the model's typical line
       if (bookOn()) { try { await Promise.race([refreshBookLines(), sleep(20000)]); } catch (e) { console.warn('Book lines:', e); } startBookTimer(); }
+      if (bookOn()) bookComputeTilt(players, games, dateKey);   // the model's overall lean against DraftKings tonight (market check)
       const rows = [];
       players.forEach(p => {
         const g = games.find(x => [x.away, x.home].includes(p.team));
@@ -7730,14 +7784,15 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       else {
         const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
         msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
-          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (Over or Under, whichever side the model likes more)${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}.`
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (Over or Under, whichever side the model likes more)${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance starts from DraftKings' price and moves with the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
             : `Shown at the model's typical line (no DraftKings props posted yet), ranked by chance of hitting.`);
       }
-      const nextBook = bookOn() ? 'off' : 'auto';
+      const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto';
       const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
       el.innerHTML = `<div class="text-xs text-gray-400">${msg}</div>
         <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Rank by</span>${btn('chance', 'Chance of hitting')}${btn('edge', 'Edge over price')}<span id="book-status" class="text-gray-500">${escapeHtml(bookStatusText())}</span>
-          <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button></div>`;
+          <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button>
+          <button onclick="setMarketCheck('${nextMk}')" class="underline hover:text-white">${nextMk === 'off' ? 'market check off (model alone)' : 'market check on'}</button></div>`;
     }
 
     function candInputs(idx) {
@@ -7808,7 +7863,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
         const cur = existing.get(k);
         // the line, side and price this pick should carry now (v3.3: DraftKings' line and price when posted)
         const live = { autoRank: i + 1, side: p.side || 'Over', line: r.ref, mult: p.bookSrc ? p.mult : null, gradeByChance: !!p.gradeByChance,
-          bookSrc: p.bookSrc || '', bookAm: p.bookAm || '', bookOpenLine: p.bookSrc ? p.bookOpenLine : null, bookOpenAm: p.bookOpenAm || '', bookOpenMult: p.bookSrc ? p.bookOpenMult : null,
+          bookSrc: p.bookSrc || '', bookAm: p.bookAm || '', bookMkt: p.bookSrc ? p.bookMkt : null, bookTilt: p.bookSrc ? p.bookTilt : null, bookOpenLine: p.bookSrc ? p.bookOpenLine : null, bookOpenAm: p.bookOpenAm || '', bookOpenMult: p.bookSrc ? p.bookOpenMult : null,
           note: p.bookSrc ? `Auto-candidate #${i + 1}: DraftKings line ${p.side} ${r.ref} at ${p.bookAm}.` : `Auto-candidate #${i + 1}: line shown is the model's typical line (median − 0.5).` };
         if (cur) {
           if (cur.isAuto && !inSlip.has(cur.id) && Object.keys(live).some(f => (cur[f] ?? '') !== (live[f] ?? ''))) { Object.assign(cur, live); saveDoc('customProps', cur.id, cur); updated++; }
@@ -12285,7 +12340,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
       // board / slate
       switchTab, toggleFilter, setGradeFilter, renderBoard, resetBoardFilters, togglePastProps, openDeepDive, closeDeepDive, openAddPropForPlayer,
       addAltToSlip, addAltFromLadder, updateLadderEv, setCustomAltSide, updateCustomAlt, addCustomAlt,
-      setLearningMode, setCalibrationMode, setRankBy, setBookLines, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
+      setLearningMode, setCalibrationMode, setRankBy, setBookLines, setMarketCheck, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
       openGoldMotorPanel, closeGoldMotorPanel, saveGoldSettings, resetGoldSettings, renderGoldPanelList, refreshGoldMotorNow, deleteCustomProp, shiftSlateDate, goToTodaySlate, refreshSlateAndData,
       toggleProjectionSheet, openPropFromSheet, focusBoardGame, buildCandidates,
       // usage / matrix
@@ -12305,7 +12360,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     });
 
     // Debug handle for the browser console (and automated tests).
-    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK, propLineProbs, altSurvPair, altUsualFor, altFade, ALT_TAIL, calibStore, CALIB_VERSION, bookState, packAutoRecords, unpackAutoRecords, parseBookProps, refreshBookLines, bookLineFor, bookMilestoneFor, bookRowsForPlayer, bookAmToDec, BOOK_SRC, calibWalkForward, calibMapsFor, calibrateDist, calibApply, calibCollectDay, calibAddObs, calibSummary, calibDayDone, CALIB_CFG, CALIB_EDGES, chanceGrade, CHANCE_GRADE, histPreTipOuts, histLineupsBefore };
+    window.__ironclad = { state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK, propLineProbs, altSurvPair, altUsualFor, altFade, ALT_TAIL, calibStore, CALIB_VERSION, bookState, bookMarketBlend, bookComputeTilt, BOOK_MODEL_WEIGHT, packAutoRecords, unpackAutoRecords, parseBookProps, refreshBookLines, bookLineFor, bookMilestoneFor, bookRowsForPlayer, bookAmToDec, BOOK_SRC, calibWalkForward, calibMapsFor, calibrateDist, calibApply, calibCollectDay, calibAddObs, calibSummary, calibDayDone, CALIB_CFG, CALIB_EDGES, chanceGrade, CHANCE_GRADE, histPreTipOuts, histLineupsBefore };
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeDeepDive(); closeCustomPropModal(); closeGoldMotorPanel(); }
