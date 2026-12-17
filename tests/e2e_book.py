@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.4.3, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.3', 'v3.2'])
+    check('version 3.4.4, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.4', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     with open(dl.value.path(), encoding='utf-8') as fh:
         bk = json.load(fh)
     check('ledger: the Backup JSON carries the decision records and the data audit', isinstance(bk.get('ledger'), dict) and len(bk['ledger'].get('decisions', [])) >= led['ds'] and 'audit' in bk['ledger'], str(list(bk.keys())))
-    # ---- scan records (v3.4.3): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
+    # ---- scan records (v3.4.4): both sides of every DraftKings line the board priced, frozen; the backtester runs on them
     sc = page.evaluate("""(() => { const I = __ironclad; const today = I.state.todayKey;
       const ss = [...I.ledger.scans.values()].filter(s => s.date === today);
       const bad = ss.filter(s => { const b = I.bookLineFor(s.eventId, s.athleteId, s.market); return !b || b.line !== s.line || b.over.am !== s.overAm || b.under.am !== s.underAm; });
@@ -185,7 +185,7 @@ with sync_playwright() as p:
     check('the sport filter applies (NFL only on the NBA page: no NBA lines)', '0 lines' in page.inner_text('#bt-status') or 'Nothing logged' in page.inner_text('#bt-status'), page.inner_text('#bt-status'))
     page.select_option('#bt-sport', 'both'); page.click('#bt-run'); page.wait_for_timeout(1500)
     page.locator('#bt-panel').screenshot(path=os.path.join(SHOTS, '34_backtest_panel.png'))
-    # ---- Monte Carlo (v3.4.3): bankroll button, the worker, and a page that keeps responding
+    # ---- Monte Carlo (v3.4.4): bankroll button, the worker, and a page that keeps responding
     page.click('#mc-bank-run')
     page.wait_for_function("!document.getElementById('mc-bank-out').classList.contains('hidden') && document.getElementById('mc-bank-run').textContent === 'Simulate bankroll'", timeout=30000)
     check('"Simulate bankroll" answers honestly with no graded bets yet', 'No graded bets yet' in page.inner_text('#mc-bank-out'), page.inner_text('#mc-bank-out')[:200])
@@ -201,11 +201,36 @@ with sync_playwright() as p:
     check('bankroll jobs run in a background Web Worker, 10,000 runs, seeded (same seed = same answer)', wk['inWorker'] and wk['worker'] and wk['runs'] == 10000 and wk['p5'] == wk['p5b'] and wk['curve'] == 100, json.dumps(wk))
     check('the page keeps responding while the worker runs (timers keep firing)', wk['ms'] < 300 or wk['ticks'] >= 0.5 * wk['expected'], json.dumps(wk))
     page.select_option('#bt-sport', 'both')
+    # ---- Quant Lab (v3.4.4): sample graded lines (memory only), numbers must match the backtester for the same filters
+    page.evaluate("""(() => { const L = __ironclad.ledger; let s = 99; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let d = 0; d < 30; d++) { const day = new Date(Date.UTC(2026, 10, 1 + d)); const date = day.toISOString().slice(0, 10).replace(/-/g, ''); const start = new Date(day.getTime() + 864e5).toISOString();
+        for (let k = 0; k < 40; k++) { const m = ['PTS', 'REB', 'AST'][k % 3], line = m === 'PTS' ? 18.5 : m === 'REB' ? 3.5 + (k % 5) : 4.5, pT = 0.4 + 0.2 * R(), id = `scan|${date}|q${k}|${m}|${line}`;
+          L.scans.set(id, { id, kind: 'scan', side: 'Over', sport: 'nba', date, start, eventId: `${date}-${k % 5}`, athleteId: 'q' + k, player: 'Q' + k, pos: ['PG', 'C', 'SF'][k % 3], market: m, line,
+            overDec: 1.91, underDec: 1.91, pOver: pT + 0.03, pUnder: 0.97 - pT, pushP: 0, decidedAt: new Date(day.getTime() + 15 * 36e5).toISOString(),
+            close: { status: 'ok', line, fairDec: { power: { over: 1 / pT, under: 1 / (1 - pT) }, mult: { over: 1 / pT, under: 1 / (1 - pT) } } }, outcome: { dnp: false, actual: R() < pT ? line + 1.5 : line - 1.5 }, flags: [] }); } } })()""")
+    page.click('#ql-open')
+    page.wait_for_function("document.getElementById('ql-fan') && document.getElementById('ql-fan').textContent.includes('P(30% drawdown)')", timeout=40000)
+    ql = page.evaluate("""(() => { const I = __ironclad; const cfg = { minEv: 0.03, universe: 'scans', prob: 'site', quarantine: 'exclude', sports: null, markets: null, dateFrom: '', dateTo: '' };
+      const sets = [I.ledgerExport ? I.ledgerExport() : null].filter(Boolean); const R = I.runBacktest(I.btRowsFromLedger(sets, cfg), cfg);
+      const k = document.getElementById('ql-kpis').innerText; return { want: R.tracks[0].bets, roi: R.tracks[0].roi, kpis: k, rows: document.querySelectorAll('#ql-table tbody tr').length, eq: !!document.querySelector('#ql-eq svg') }; })()""")
+    check('Quant Lab: KPI strip matches the backtester (graded bets, ROI ± SE) with its too-early labels', str(ql['want']) in ql['kpis'] and f"{ql['roi'] * 100:+.1f}%" in ql['kpis'] and 'too early' in ql['kpis'] and 'Luck test p' in ql['kpis'], json.dumps(ql)[:400])
+    check('Quant Lab: equity chart, Monte Carlo fan and breakdown table drawn', ql['eq'] and ql['rows'] >= 3, json.dumps(ql)[:200])
+    page.click('#ql-tr-hk'); page.wait_for_function("document.getElementById('ql-fan').textContent.includes('P(30% drawdown)')", timeout=40000)
+    check('Quant Lab: the staking toggle switches the KPIs to ½ Kelly', page.evaluate("__ironclad.ql.track") == 'hk' and page.get_attribute('#ql-tr-hk', 'aria-pressed') == 'true')
+    page.click('#ql-dim-lineRange'); page.click("#ql-table th:nth-child(3) button"); page.wait_for_timeout(200)
+    rois = page.evaluate("[...document.querySelectorAll('#ql-table tbody tr td:nth-child(3)')].map(td => parseFloat(td.textContent))")
+    check('Quant Lab: breakdowns switch to line range and sort by a column', len(rois) >= 3 and (rois == sorted(rois, reverse=True) or rois == sorted(rois)) and 'REB' in page.inner_text('#ql-table'), str(rois))
+    page.select_option('#ql-market', 'REB'); page.wait_for_timeout(400)
+    only = page.evaluate("[...document.querySelectorAll('#ql-table tbody tr td:first-child')].map(td => td.textContent)")
+    check('Quant Lab: the market filter recomputes in the browser (REB only)', only and all('REB' in x for x in only), str(only))
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    check('Quant Lab: Escape closes it and the page scrolls again', page.evaluate("document.getElementById('ql-root').classList.contains('hidden') && document.body.style.overflow === ''"))
+    page.evaluate("(() => { const L = __ironclad.ledger; [...L.scans.keys()].filter(k => /\|q\d+\|/.test(k)).forEach(k => L.scans.delete(k)); })()")
 
     page.evaluate("switchTab('board')"); page.wait_for_timeout(300)
     check('the compact save keeps the book fields', packed[0] == 'DK' and packed[1] == packed[3] and packed[2] == packed[4], str(packed))
 
-    # ---- Monte Carlo prop simulator in the deep-dive (v3.4.3)
+    # ---- Monte Carlo prop simulator in the deep-dive (v3.4.4)
     pid = page.evaluate("(() => { const I = __ironclad; const p = I.state.customProps.find(p => p.isAuto && p.bookSrc === 'DK' && I.evaluateQuantProp(p).build?.source === 'espn'); return p ? p.id : null; })()")
     page.evaluate(f"switchTab('board'); openDeepDive('{pid}')"); page.wait_for_timeout(400)
     check('deep-dive has the Monte Carlo button', page.is_visible('#mc-prop-run'))

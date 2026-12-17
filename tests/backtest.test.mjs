@@ -92,7 +92,7 @@ t('void (DNP) is not a bet; a push returns the stake; audit-flagged rows are kep
     row({ pOver: 0.7, actual: 30, flags: ['spike'] }), row({ pOver: 0.7, actual: 30, flags: ['missing-close'] }), row({ pOver: 0.7 })];
   const R = M.runBacktest(rows, { minEv: 0 });
   const f = R.tracks[0];
-  assert.equal(f.bets, 2); assert.equal(f.pushes, 2); near(f.profit, 0);
+  assert.equal(f.bets, 0); assert.equal(f.pushes, 2); near(f.profit, 0); assert.equal(f.staked, 0);   // pushes are refunded: not turnover
   assert.equal(R.counts.excluded, 2); assert.deepEqual(R.counts.excludedWhy, { spike: 1, 'missing-close': 1 }); assert.equal(R.counts.pending, 1);
 });
 
@@ -121,7 +121,8 @@ t('line ranges: rebounds 2.5–4.5 vs 5.5+, and the breakdowns split by sport, m
 function season(nDays, perDay, edge, seed) {
   const rnd = M.btRng(seed); const rows = [];
   for (let d = 0; d < nDays; d++) {
-    const date = String(20261101 + d).padStart(8, '0');
+    const day = new Date(Date.UTC(2026, 9, 1 + d));
+    const date = day.toISOString().slice(0, 10).replace(/-/g, '');
     for (let k = 0; k < perDay; k++) {
       const pTrue = 0.35 + 0.3 * rnd();
       const fairDec = 1 / pTrue;
@@ -189,8 +190,10 @@ t('rows from ledger scans: first line seen per player, stat and day; prices and 
   const dec = [{ sport: 'nfl', decisions: [{ id: 'd1', kind: 'paper', date: '20261218', side: 'Under', line: 40.5, takenDec: 1.87, modelProb: 0.6, start: 'x', decidedAt: 'y', market: 'rec_yds', features: { pos: 'WR' }, grade: { result: 'win', actual: 30 }, flags: [] },
     { id: 'd2', kind: 'auto', date: '20261218', side: 'Over', line: 4.5, takenDec: null, modelProb: 0.6, supersededAt: 'z', flags: [] }] }];
   const pr = M.btRowsFromLedger(dec, { universe: 'picks' });
-  assert.equal(pr.length, 1); assert.equal(pr[0].side, 'Under'); assert.equal(pr[0].pos, 'WR'); assert.deepEqual(pr[0].sealed.outcome, { dnp: false, actual: 30 });
-  assert.equal(M.btRowsFromLedger(dec, { universe: 'auto' }).length, 0);
+  const paper = pr.find(r => r.id === 'd1');
+  assert.equal(pr.length, 2); assert.equal(paper.side, 'Under'); assert.equal(paper.pos, 'WR'); assert.deepEqual(paper.sealed.outcome, { dnp: false, actual: 30 });
+  assert.equal(M.btRowsFromLedger(dec, { universe: 'auto' }).length, 1);    // a pick's first decision counts even if a later one superseded it
+  assert.equal(M.btRowsFromLedger(dec, { universe: 'paper' }).length, 1);
 });
 
 console.log(`backtest: ${passed} passed`);

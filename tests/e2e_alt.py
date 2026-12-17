@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.evaluate(HELP)
-    check('version 3.4.3, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.3', 'v3.2'])
+    check('version 3.4.4, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.4.4', 'v3.2'])
 
     # ---- every ESPN-log prop on the board: the posted line and near-center alt lines are unchanged to the bit
     sweep = page.evaluate("""(() => { const S = __ironclad, T = __altT, out = { props: 0, same: 0, checked: 0, bad: [], own: 0 };
