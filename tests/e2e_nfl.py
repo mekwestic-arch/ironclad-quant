@@ -158,6 +158,10 @@ with sync_playwright() as p:
         pg.wait_for_function("!document.getElementById('bt-out').classList.contains('hidden') && document.getElementById('bt-run').textContent === 'Run backtest'", timeout=20000)
         check('Tab 5 "Run backtest" button works on the NFL page', 'walk-forward backtest' in pg.inner_text('#bt-out') and 'lines' in pg.inner_text('#bt-status'), pg.inner_text('#bt-status'))
         pg.locator('#bt-panel').screenshot(path='/tmp/nfl_bt_panel.png')
+        pg.click('#mc-bank-run')
+        pg.wait_for_function("!document.getElementById('mc-bank-out').classList.contains('hidden') && document.getElementById('mc-bank-run').textContent === 'Simulate bankroll'", timeout=30000)
+        nw = pg.evaluate("(async () => { const r = await mcRun('bankroll', { seed: 2, tracks: [{ id: 'f', label: 'F', mode: 'add', items: Array.from({ length: 200 }, (_, i) => ({ stake: 1, frac: 0.01, r: i % 2 ? 0.87 : -1, pc: 0.5, dec: 1.87 })) }] }); return [r.inWorker, r.tracks[0].runs, !!r.tracks[0].luck.p]; })()")
+        check('NFL page: "Simulate bankroll" runs, and the bankroll engine runs in the worker', len(pg.inner_text('#mc-bank-out')) > 10 and nw == [True, 10000, True], json.dumps(nw))
         bk = pg.evaluate("(() => { const s = Persist.snapshot(); s.ledger = ledgerExport(); return [s.ledger.decisions.length, Array.isArray(s.ledger.audit)]; })()")
         check('ledger: the Backup file carries the decision records and audit', bk[0] > 0 and bk[1], str(bk))
 

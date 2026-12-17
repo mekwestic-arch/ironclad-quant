@@ -2,7 +2,7 @@
 import os, re
 ROOT = os.path.dirname(os.path.abspath(__file__))
 S = lambda f: open(os.path.join(ROOT, 'src', f), encoding='utf-8').read()
-JS_PARTS = ['10_app.js', '60_brain.js', '75_matrix.js', '80_results.js', '83_brain_ui.js', '86_field.js', '88_ledger.js', '88b_backtest.js', '89_ledger_nfl.js', '90_boot.js']
+JS_PARTS = ['10_app.js', '60_brain.js', '75_matrix.js', '80_results.js', '83_brain_ui.js', '86_field.js', '88_ledger.js', '88b_backtest.js', '88c_montecarlo.js', '89_ledger_nfl.js', '90_boot.js']
 html = S('00_head.html') + '  <script>\n' + ''.join(S(p) for p in JS_PARTS) + S('99_tail.html')
 os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
 open(os.path.join(ROOT, 'dist', 'ironclad_quant_nfl_terminal.html'), 'w', encoding='utf-8').write(html)
