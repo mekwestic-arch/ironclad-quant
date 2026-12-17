@@ -1,4 +1,4 @@
-# Ironclad Quant NFL — source (v2.1.5)
+# Ironclad Quant NFL — source (v2.1.6)
 
 The NFL edge & usage terminal is one HTML file built from these parts.
 

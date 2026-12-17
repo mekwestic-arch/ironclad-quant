@@ -48,6 +48,7 @@
 
     // ---- Odds and devig ----------------------------------------------------------------------------------------------
     function ledgerAmToDec(a) {
+      if (/^\s*even\s*$/i.test(String(a ?? ''))) return 2;
       const n = Number(String(a ?? '').replace(/^\+/, ''));
       if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
       return n > 0 ? 1 + n / 100 : 1 + 100 / -n;
@@ -315,7 +316,13 @@
           }
           if (!rec.outcome && ledger.adapter?.scanOutcome && now - t >= 2.5 * 3600e3) {
             const o = await ledger.adapter.scanOutcome(rec);
-            if (o && o.final) { rec.outcome = { dnp: !!o.dnp, actual: o.dnp ? null : +o.actual, at: new Date().toISOString() }; ledgerPut('scans', rec); n++; }
+            if (o && o.final) {
+              rec.outcome = { dnp: !!o.dnp, actual: o.dnp ? null : +o.actual };
+              // Finished: keep only what the backtest reads, so a season of lines stays small (v3.5).
+              if (rec.close) { const c = rec.close; rec.close = { status: c.status, line: c.line ?? null, lineMove: c.lineMove ?? null, fairDec: c.fairDec || null, ...(c.reason ? { reason: c.reason } : {}) }; }
+              delete rec.v; delete rec.modelVersion; delete rec.asOf;
+              ledgerPut('scans', rec); n++;
+            }
           }
         }
       } finally { ledger.busy = false; }
