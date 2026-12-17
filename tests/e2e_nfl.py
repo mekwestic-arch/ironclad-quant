@@ -153,6 +153,11 @@ with sync_playwright() as p:
         check('ledger: a paper slip freezes one decision per leg with the price you typed', paper['made'] and paper['n'] == paper['legs'] == paper['priced'] and paper['n'] > 0, json.dumps(paper))
         btn = pg.evaluate("(async () => { const r = await ledgerBacktest({ universe: 'picks' }); return [r.report.counts.rows, r.text.includes('walk-forward backtest'), r.report.tracks.length]; })()")
         check('backtester runs on the NFL page (picks without a price are not bets)', btn[1] and btn[2] == 3 and btn[0] > 0, json.dumps(btn))
+        pg.evaluate("switchTab('history'); setHistSub('model')"); pg.wait_for_timeout(300)
+        pg.select_option('#bt-universe', 'picks'); pg.click('#bt-run')
+        pg.wait_for_function("!document.getElementById('bt-out').classList.contains('hidden') && document.getElementById('bt-run').textContent === 'Run backtest'", timeout=20000)
+        check('Tab 5 "Run backtest" button works on the NFL page', 'walk-forward backtest' in pg.inner_text('#bt-out') and 'lines' in pg.inner_text('#bt-status'), pg.inner_text('#bt-status'))
+        pg.locator('#bt-panel').screenshot(path='/tmp/nfl_bt_panel.png')
         bk = pg.evaluate("(() => { const s = Persist.snapshot(); s.ledger = ledgerExport(); return [s.ledger.decisions.length, Array.isArray(s.ledger.audit)]; })()")
         check('ledger: the Backup file carries the decision records and audit', bk[0] > 0 and bk[1], str(bk))
 
