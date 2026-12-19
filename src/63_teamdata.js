@@ -142,6 +142,17 @@
         if (posThin[i]) { ab.forEach(a => { dvpRanks[a][p] = 15; }); return; }
         [...ab].sort((x, y) => idx[x][i] - idx[y][i] || (x < y ? -1 : 1)).forEach((a, r) => { dvpRanks[a][p] = r + 1; });   // 1 = allows the least
       });
+      // v3.5.1: the same, stat by stat (points, rebounds, assists allowed per 36 to each position), for the card badges.
+      const DVP_STATS = ['PTS', 'REB', 'AST'];
+      const dvpStat = {};
+      ab.forEach(a => { dvpStat[a] = {}; TD_POS.forEach(p => { dvpStat[a][p] = {}; }); });
+      TD_POS.forEach((p, i) => DVP_STATS.forEach((st, j) => {
+        const lgv = lg.pos[i * 4] > 0 ? 36 * lg.pos[i * 4 + 1 + j] / lg.pos[i * 4] : null;
+        if (posThin[i] || !(lgv > 0)) { ab.forEach(a => { dvpStat[a][p][st] = 15; }); return; }
+        const v = {};
+        ab.forEach(a => { const t = T[a], m = t.allowed[i * 4]; v[a] = tdShrink(m > 0 ? 36 * t.allowed[i * 4 + 1 + j] / m / lgv : null, t.n, K.dvp, 1); });
+        [...ab].sort((x, y) => v[x] - v[y] || (x < y ? -1 : 1)).forEach((a, r) => { dvpStat[a][p][st] = r + 1; });   // 1 = allows the least
+      }));
       if (D) assertNoLeak(lastUsed, D, 'team ratings / matchup ranks');
       const r1 = (v) => Math.round(v * 10) / 10;
       const teams = {};
@@ -159,7 +170,7 @@
           oppFtr: r1(tdShrink(t.ofga > 0 ? 100 * t.ofta / t.ofga : null, t.n, K.ff, L.oppFtr)),
           oppOrb: r1(tdShrink(t.ooreb + t.dreb > 0 ? 100 * t.ooreb / (t.ooreb + t.dreb) : null, t.n, K.ff, L.oppOrb)),
           forcedTov: r1(tdShrink(t.poss > 0 ? 100 * t.otov / t.poss : null, t.n, K.ff, L.forcedTov)),
-          dvp: dvpRanks[a], dvpIndex: idx[a].map(v => Math.round(v * 1000) / 1000)
+          dvp: dvpRanks[a], dvpStat: dvpStat[a], dvpIndex: idx[a].map(v => Math.round(v * 1000) / 1000)
         };
       });
       return { lg: { pace: r1(L.pace), rtg: r1(L.rtg), adjDrtg: r1(L.rtg), oppOrb: r1(L.oppOrb), oppEfg: r1(L.oppEfg), oppFtr: r1(L.oppFtr), forcedTov: r1(L.forcedTov) }, teams, games: lg.games };
@@ -253,6 +264,8 @@
         if (!src) return;
         TD_APPLY_FIELDS.forEach(k => { if (isNum(src[k]) && t[k] !== src[k]) { t[k] = src[k]; changed = true; } });
         if (JSON.stringify(src.dvp) !== JSON.stringify(t.dvp)) { t.dvp = { ...src.dvp }; changed = true; }
+        const ds = src.dvpStat || null;
+        if (JSON.stringify(ds) !== JSON.stringify(t.dvpStat || null)) { t.dvpStat = ds ? JSON.parse(JSON.stringify(ds)) : null; changed = true; }
         if (!t.onSlate) { t.w = src.w; t.l = src.l; }   // today's teams get their record live from the scoreboard
         t.autoN = S ? src.n : 0;
       });

@@ -1,4 +1,4 @@
-# IRONCLAD QUANT — release notes (updated Dec 17, 2026 · v3.5.0)
+# IRONCLAD QUANT — release notes (updated Dec 18, 2026 · v3.5.1)
 
 **Live site:** https://mekwestic-arch.github.io/ironclad-quant/ (GitHub `main`; a single ~1 MB file; line snapshots in `data/snapshots/`). The Project copy `claude/ironclad_quant_terminal_v2.html` can lag behind the live site. **Restore points:** v3.4.4 on `restore-v3.4.4`, and `restore-v3.4.0` … `restore-v3.4.3` (site, each with its NFL version); v3.3.1 on `restore-v3.3.1` (site, with NFL v2.1; before the ledger); v3.3.0 on `restore-v3.3.0` (site); v3.2.1 on `restore-v3.2.1` (site); v3.2.0 on `restore-v3.2.0` (site); v3.1.3 on `restore-v3.1.3` (site); v3.1.2 on `restore-v3.1.2` (site); v3.1.1 on `restore-v3.1.1` (site); v3.1.0 on `restore-v3.1.0` (site); v3.0 on GitHub branches `restore-v3.0` (site) and `source-v3.0` (source); v2.17 (safeword "blue") on `restore-v2.17` (site) and `source-v2.17` (source); v1 = `ironclad_quant_nba_edge_usage_terminal (4).html` (unchanged).
 **Deploy:** drag the file onto Netlify Drop, or upload to GitHub Pages as `index.html`. It also runs by double-clicking it locally. (The claude.ai preview pane blocks outside requests, so live ESPN data only loads once hosted or opened in a normal browser tab.)
@@ -145,7 +145,12 @@ v1's "edge" mostly came from hand-typed baselines, the same injury was counted t
    - **Finished lines are stored compactly** (only what the backtest reads), so a season of logged lines stays small in the browser and in the Backup file.
    - **Snapshot schedule keeps itself alive:** with no games for a week it still commits once, because GitHub switches a schedule off after 60 quiet days.
    - **Nothing needs doing to keep it running.** Lines are logged while the site is open before tips; closes, grades, the backtest and Quant Lab fill in on their own. A Backup JSON now and then is still the only protection against a cleared browser.
-35. **Persistence & safety.** Everything saved in the browser; JSON backup/restore includes prop history. No API keys anywhere (the Gemini Co-Pilot and its key field were removed in v2.17; any saved key is deleted on first load). Tailwind pre-built (no CDN).
+35. **Position badges and matchup highlights (v3.5.1, NFL v2.1.7; model unchanged).** Every prop card shows the player's position as a badge (ESPN's listing: G / F / C or PG–C; NFL QB / RB / WR / TE), and a highlight when the matchup stands out:
+   - **"Soft vs F #28"** (green) when the opponent ranks 24th–30th against his position in the prop's own stat; **"Tough vs G #3"** (red) at 1st–7th. NBA ranks are now built per stat from box scores (points, rebounds, assists allowed per 36 to each position, shrunk like the combined rank); 3PM reads points allowed, combos average their stats' ranks, and before the season's box scores are in the combined snapshot rank is used. NFL uses the Defensive Matrix's vs-position column for the stat (e.g. rec yds allowed to WRs); for interceptions the colors flip (a ball-hawking defense helps an INT Over).
+   - When the position read is middling, **"Bad defense #29"** / **"Elite defense #4"** flag the defense overall (NBA: adjusted defensive rating; NFL: points allowed per game).
+   - Hover or long-press a badge for the plain-English reason. The deep-dive's opponent profile now lists the combined rank, the stat's rank and the overall defense rank.
+   - Display only: the projections already include the matchup; nothing about picks or chances changes.
+36. **Persistence & safety.** Everything saved in the browser; JSON backup/restore includes prop history. No API keys anywhere (the Gemini Co-Pilot and its key field were removed in v2.17; any saved key is deleted on first load). Tailwind pre-built (no CDN).
 
 ## Known limits
 - **Long shots: fair odds, not book prices.** There is no book feed, so value is only known once you type the book's price. Books see role changes and injuries too: a big lift is a reason to check the price, not an edge by itself. Long shots miss most nights; the record (Tab 4) shows whether the tail-checked chances hold up, by chance band and against his usual night. On real games the checked chances only just beat his usual night on log loss (0.2768 vs 0.2772), so lifts are modest by design.
@@ -176,6 +181,8 @@ v1's "edge" mostly came from hand-typed baselines, the same injury was counted t
 - Don't hand-retune grades, rules or weights until ~300 graded *live* picks. Then keep rules whose flagged picks hit clearly worse than clean ones. Let the learning loop handle market-level bias and spread.
 
 ## Verification
+**v3.5.1:** team-data unit test for the per-stat ranks (planted center scoring recovered, thin data unranked); browser 56/56 book-line (badges on every card, highlights present, ranks 1–30), NFL 75/75 (badges QB/RB/WR/TE, highlights present); all other suites passing.
+
 **v3.5.0:** all unit suites (audit now 9: Overs-only default, "both" brings Unders back, EVEN = +100); browser 53/53 book-line (picks all Overs, the switch on the board), 284/284, 55/55, 23/23; NFL 73/73.
 
 **v3.4.4:** 8 audit tests (the four synthetic markets, the leak guard, and one per fix) + all earlier unit suites; browser 53/53 book-line (new: Quant Lab's KPIs equal the backtester's for the same filters with too-early labels, charts and table drawn, the staking toggle, line-range breakdown sorted by a column, the market filter recomputing, Escape closing), 284/284, 55/55, 23/23; NFL 73/73 (new: Quant Lab opens with the NFL scan rule; Escape closes). Rendered with a 4,050-line sample ledger at 1366 px and 390 px: no sideways scroll, no page errors, on both sites.

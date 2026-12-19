@@ -117,9 +117,13 @@ t('defense vs position: 1 = allows the least, 30-style ranks follow what positio
   const R = M.tdRatings(lines, '20261102', ['H1', 'H2', 'H3', 'V1', 'V2', 'V3'], M.TD_PRIOR, ZERO_K);
   assert.ok(R.teams.H1.dvp.C < R.teams.H2.dvp.C && R.teams.H2.dvp.C < R.teams.H3.dvp.C, JSON.stringify([R.teams.H1.dvp, R.teams.H3.dvp]));
   assert.equal(R.teams.H1.dvp.C, 1);
+  // v3.5.1: stat by stat. Centers' points vary (100/200/300) and their rebounds/assists don't.
+  assert.ok(R.teams.H1.dvpStat.C.PTS < R.teams.H2.dvpStat.C.PTS && R.teams.H2.dvpStat.C.PTS < R.teams.H3.dvpStat.C.PTS);
+  assert.equal(R.teams.H1.dvpStat.C.PTS, 1);
+  ['H1', 'H2', 'H3'].forEach(a => ['PTS', 'REB', 'AST'].forEach(st => assert.ok(R.teams[a].dvpStat.PG[st] >= 1 && R.teams[a].dvpStat.PG[st] <= 6)));
   // thin position data is not ranked
   const thin = M.tdRatings([['20261101', 'H1', 'V1', tot(T), tot(T), posVec(), posVec()]], '20261102', ['H1', 'V1']);
-  assert.equal(thin.teams.H1.dvp.PG, 15);
+  assert.equal(thin.teams.H1.dvp.PG, 15); assert.equal(thin.teams.H1.dvpStat.PG.REB, 15);
 });
 
 // ---------- usage ----------

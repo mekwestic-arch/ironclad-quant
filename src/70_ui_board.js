@@ -300,7 +300,9 @@
             <div class="min-w-0 cursor-pointer" onclick="openDeepDive('${ev.id}')">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h3 class="text-sm font-bold text-white hover:text-cyan-300 transition">${goldNameHtml(ev.player, { athleteId: ev.athleteId, team: ev.team })}</h3>
+                ${posBadgeHtml(ev)}
                 <span class="text-[10px] font-mono text-gray-400">${escapeHtml(ev.team)} vs ${escapeHtml(ev.opp)}</span>
+                ${matchupBadgeHtml(ev)}
                 ${roleSignal(ev)} ${brainBadgeHtml(ev)} ${dataBadgeHtml(ev)} ${ev.isAuto ? `<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">AUTO #${ev.autoRank}</span>` : ''} ${dateChip}
               </div>
               <div class="flex items-center gap-2 mt-1 flex-wrap">
@@ -702,7 +704,10 @@
             <div>Adj DRtg: <strong class="${opp.adjDrtg >= (opp.lg || LEAGUE).adjDrtg + 2 ? 'text-emerald-400' : 'text-white'}">${opp.adjDrtg}</strong></div>
             <div>Pace: <strong class="${opp.pace <= tdFlagCuts(opp.lg || LEAGUE).slowPace ? 'text-amber-400' : 'text-white'}">${opp.pace}</strong></div>
             <div>Paint Rk${teamAuto.on || opp.auto ? ` <span class="text-gray-500">(${escapeHtml(RATINGS_SNAPSHOT_LABEL)})</span>` : ''}: <strong class="${opp.paintRk >= 24 ? 'text-emerald-400' : 'text-white'}">#${opp.paintRk}</strong></div>
-            ${(() => { const d = dvpRank(opp, ev.pos); return `<div>DvP ${escapeHtml(d.label)}: <strong class="${isNum(d.rank) && d.rank >= 24 ? 'text-emerald-400' : 'text-white'}">${isNum(d.rank) ? '#' + d.rank : '—'}</strong></div>`; })()}
+            ${(() => { const d = dvpRank(opp, ev.pos), s = dvpFor(opp, ev.pos, ev.market), r = defRankOf(opp); const c = (k) => (isNum(k) && k >= DVP_SOFT ? 'text-emerald-400' : isNum(k) && k <= DVP_TOUGH ? 'text-rose-400' : 'text-white');
+              return `<div>DvP ${escapeHtml(d.label)}: <strong class="${c(d.rank)}">${isNum(d.rank) ? '#' + d.rank : '—'}</strong></div>
+              <div>vs ${escapeHtml(s.pos || '—')} (${escapeHtml(s.stat || '—')}): <strong class="${c(s.rank)}">${isNum(s.rank) ? '#' + s.rank : '—'}</strong></div>
+              <div>Defense overall: <strong class="${isNum(r) && r >= DEF_WEAK ? 'text-emerald-400' : isNum(r) && r <= DEF_STRONG ? 'text-rose-400' : 'text-white'}">${isNum(r) ? '#' + r : '—'}</strong> <span class="text-gray-500">(30 = worst)</span></div>`; })()}
           </div>
           ${ev.note ? `<p class="text-[11px] text-gray-400 pt-1">${escapeHtml(ev.note)}</p>` : ''}
         </div>`;

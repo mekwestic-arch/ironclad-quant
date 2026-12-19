@@ -32,6 +32,51 @@
       return { label: p || '—', rank: null };
     }
 
+    // v3.5.1: defense vs position for the prop's own stat. Ranks 1–30: 1 = allows the least (tough), 30 = the most (soft).
+    // Points, rebounds and assists have their own ranks; 3PM reads points allowed; combos and the rest read the combined rank.
+    const DVP_MARKET_STATS = { PTS: ['PTS'], REB: ['REB'], AST: ['AST'], '3PM': ['PTS'], 'P+R': ['PTS', 'REB'], 'P+A': ['PTS', 'AST'], 'R+A': ['REB', 'AST'] };
+    function dvpFor(team, pos, market) {
+      const p = String(pos || '').toUpperCase();
+      const keys = team?.dvp && isNum(team.dvp[p]) ? [p] : (POS_GROUPS[p] || []).filter(k => team?.dvp && isNum(team.dvp[k]));
+      if (!keys.length) return { pos: p || '', rank: null, stat: '' };
+      const stats = DVP_MARKET_STATS[market];
+      const vals = [];
+      keys.forEach(k => {
+        if (stats && team.dvpStat?.[k]) stats.forEach(s => { if (isNum(team.dvpStat[k][s])) vals.push(team.dvpStat[k][s]); });
+        else if (isNum(team.dvp[k])) vals.push(team.dvp[k]);
+      });
+      if (!vals.length) keys.forEach(k => vals.push(team.dvp[k]));
+      const statLabel = stats && team.dvpStat && keys.some(k => team.dvpStat[k]) ? stats.join('+').toLowerCase() : 'pts+reb+ast';
+      return { pos: p, rank: Math.round(vals.reduce((a, b) => a + b, 0) / vals.length), stat: statLabel };
+    }
+    // Overall defense rank 1–30 by adjusted defensive rating (1 = best defense).
+    function defRankOf(team) {
+      if (!team || !isNum(team.adjDrtg)) return null;
+      const list = TEAMS_DATA.filter(t => isNum(t.adjDrtg)).map(t => t.adjDrtg).sort((a, b) => a - b);
+      return list.length >= 20 ? list.filter(v => v < team.adjDrtg).length + 1 : null;
+    }
+    const DVP_SOFT = 24, DVP_TOUGH = 7, DEF_WEAK = 25, DEF_STRONG = 6;
+    function posBadgeHtml(ev) {
+      const p = String(ev?.pos || '').toUpperCase();
+      if (!p) return '';
+      return `<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-200 border border-sky-500/30" title="Position">${escapeHtml(p)}</span>`;
+    }
+    // The matchup highlight: his position (for this stat) first; the defense overall when the position read is middling.
+    function matchupBadgeHtml(ev) {
+      const opp = ev?.oppTeam;
+      if (!opp || opp.isNeutral) return '';
+      const d = dvpFor(opp, ev.pos, ev.market);
+      const chip = (cls, txt, tip) => `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${cls}" title="${escapeHtml(tip)}">${escapeHtml(txt)}</span>`;
+      const good = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', bad = 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+      if (isNum(d.rank) && d.rank >= DVP_SOFT) return chip(good, `Soft vs ${d.pos} #${d.rank}`, `${ev.opp} allow the ${31 - d.rank === 1 ? 'most' : `${ordinal(31 - d.rank)} most`} ${d.stat} to ${d.pos}s (rank ${d.rank} of 30; 30 = softest)`);
+      if (isNum(d.rank) && d.rank <= DVP_TOUGH) return chip(bad, `Tough vs ${d.pos} #${d.rank}`, `${ev.opp} allow the ${d.rank === 1 ? 'fewest' : `${ordinal(d.rank)} fewest`} ${d.stat} to ${d.pos}s (rank ${d.rank} of 30; 1 = toughest)`);
+      const r = defRankOf(opp);
+      if (isNum(r) && r >= DEF_WEAK) return chip(good, `Bad defense #${r}`, `${ev.opp} have the ${r === 30 ? 'worst' : `${ordinal(31 - r)} worst`} adjusted defensive rating`);
+      if (isNum(r) && r <= DEF_STRONG) return chip(bad, `Elite defense #${r}`, `${ev.opp} have the ${r === 1 ? 'best' : `${ordinal(r)} best`} adjusted defensive rating`);
+      return '';
+    }
+    function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+
     function getAllProps() { return [...SAMPLE_PROPS, ...state.customProps]; }
     // Props shown on the board: the selected slate date, plus past/sample props when toggled on.
     function getBoardScopeProps() {
