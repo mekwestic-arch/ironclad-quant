@@ -469,12 +469,22 @@
           <div id="theme-row" class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-gray-400">Look</span>
             <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Theme">
+              <button id="theme-btn-apple" type="button" onclick="setTheme('apple')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Apple</button>
               <button id="theme-btn-courtside" type="button" onclick="setTheme('courtside')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Courtside</button>
               <button id="theme-btn-terminal" type="button" onclick="setTheme('terminal')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Terminal</button>
               <button id="theme-btn-vangogh" type="button" onclick="setTheme('vangogh')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Van Gogh · Starry Night</button>
             </div>
             <label id="theme-motion-label" class="inline-flex items-center gap-1.5 text-gray-400 cursor-pointer"><input id="theme-motion" type="checkbox" onchange="setThemeMotion(this.checked)" class="accent-cyan-500" checked /> Animations</label>
             <span class="text-[10px] text-gray-500">Saved in this browser.</span>
+          </div>
+          <div id="appearance-row" class="hidden flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-gray-400">Appearance</span>
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Appearance">
+              <button id="ap-btn-auto" type="button" onclick="setAppearance('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Automatic</button>
+              <button id="ap-btn-light" type="button" onclick="setAppearance('light')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Light</button>
+              <button id="ap-btn-dark" type="button" onclick="setAppearance('dark')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Dark</button>
+            </div>
+            <span class="text-[10px] text-gray-500">Automatic follows your device.</span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             <label class="block space-y-1"><span class="text-gray-400">Assumed book vig % (for the market baseline; ~0–1% for Novig)</span>

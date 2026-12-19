@@ -117,31 +117,45 @@
     }
     // Base layer (wood, paint, lines, zone decals), cached per size.
     const ctCourtCache = { key: '', canvas: null };
+    // Apple look (v3.6): a flat diagram in system colors instead of painted wood.
+    function ctApplePal() {
+      const d = document.documentElement;
+      if (d.dataset.theme !== 'apple') return null;
+      return d.dataset.appearance === 'dark'
+        ? { mode: 'dark', floor: '#2C2C2E', paint: 'rgba(10,132,255,0.16)', line: '#636366', label: '#AEAEB2', labelPaint: '#D1D1D6', rim: '#FF9F0A', font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif' }
+        : { mode: 'light', floor: '#F2F2F7', paint: 'rgba(0,122,255,0.10)', line: '#C7C7CC', label: '#6E6E73', labelPaint: '#3A3A3C', rim: '#FF9500', font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif' };
+    }
     function ctCourtBase(g, dpr, zones) {
-      const key = `${g.W}x${g.H}@${dpr}|${zones.map(z => z.label).join(',')}`;
+      const ap = ctApplePal();
+      const key = `${g.W}x${g.H}@${dpr}|${zones.map(z => z.label).join(',')}|${ap ? ap.mode : 'wood'}`;
       if (ctCourtCache.key === key) return ctCourtCache.canvas;
       const c = document.createElement('canvas');
       c.width = Math.round(g.W * dpr); c.height = Math.round(g.H * dpr);
       const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const { X, Y, s } = g;
-      ctWood(ctx, g.W, g.H, { vertical: true, board: Math.max(6, s * 0.62), seed: 5 });
-      // the key in team paint
-      ctx.fillStyle = CT_PAINT; ctx.globalAlpha = 0.93;
-      ctx.fillRect(X(-8), Y(0), 16 * s, 19 * s);
-      ctx.globalAlpha = 1;
-      ctGloss(ctx, g.W, g.H, [[X(0), Y(9), 15 * s, 12 * s, 0.34], [X(-15), Y(30), 12 * s, 16 * s, 0.16], [X(16), Y(34), 12 * s, 14 * s, 0.14]],
-        [[0, 0.12], [0.5, 0], [1, 0.26]]);
+      if (ap) {
+        ctx.fillStyle = ap.floor; ctx.fillRect(0, 0, g.W, g.H);
+        ctx.fillStyle = ap.paint; ctx.fillRect(X(-8), Y(0), 16 * s, 19 * s);
+      } else {
+        ctWood(ctx, g.W, g.H, { vertical: true, board: Math.max(6, s * 0.62), seed: 5 });
+        // the key in team paint
+        ctx.fillStyle = CT_PAINT; ctx.globalAlpha = 0.93;
+        ctx.fillRect(X(-8), Y(0), 16 * s, 19 * s);
+        ctx.globalAlpha = 1;
+        ctGloss(ctx, g.W, g.H, [[X(0), Y(9), 15 * s, 12 * s, 0.34], [X(-15), Y(30), 12 * s, 16 * s, 0.16], [X(16), Y(34), 12 * s, 14 * s, 0.14]],
+          [[0, 0.12], [0.5, 0], [1, 0.26]]);
+      }
       // zone decals (painted, under the lines)
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `${Math.max(11, Math.round(s * 1.25))}px Anton, 'Fira Sans', sans-serif`;
+      ctx.font = ap ? `500 ${Math.max(11, Math.round(s * 1.05))}px ${ap.font}` : `${Math.max(11, Math.round(s * 1.25))}px Anton, 'Fira Sans', sans-serif`;
       zones.forEach(z => {
         const inPaint = Math.abs(z.label[0]) <= 7.5 && z.label[1] <= 18.5;
-        ctx.fillStyle = inPaint ? 'rgba(250,245,236,0.5)' : 'rgba(22,40,74,0.55)';
+        ctx.fillStyle = ap ? (inPaint ? ap.labelPaint : ap.label) : inPaint ? 'rgba(250,245,236,0.5)' : 'rgba(22,40,74,0.55)';
         ctx.fillText(z.name, X(z.label[0]), Y(z.label[1]));
       });
       // lines
-      const lw = Math.max(1.6, s * 0.17);
-      ctx.strokeStyle = CT_LINE; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+      const lw = ap ? Math.max(1.2, s * 0.11) : Math.max(1.6, s * 0.17);
+      ctx.strokeStyle = ap ? ap.line : CT_LINE; ctx.lineWidth = lw; ctx.lineJoin = 'round';
       const arc = (x, y, r, a0, a1, dash) => { ctx.setLineDash(dash || []); ctx.beginPath(); ctx.arc(X(x), Y(y), r * s, a0, a1); ctx.stroke(); ctx.setLineDash([]); };
       const line = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); ctx.lineTo(X(x1), Y(y1)); ctx.stroke(); };
       ctx.strokeRect(X(-25), Y(0), 50 * s, 47 * s);                    // baseline, sidelines, half-court line
@@ -156,7 +170,7 @@
       [7, 8, 11, 14].forEach(y => { line(-8.7, y, -8, y); line(8, y, 8.7, y); });   // lane hash marks
       arc(0, 47, 6, Math.PI, Math.PI * 2); arc(0, 47, 2, Math.PI, Math.PI * 2);     // center circle
       ctx.lineWidth = lw * 1.8; line(-3, 4, 3, 4);                     // backboard
-      ctx.strokeStyle = CT_RIM; ctx.lineWidth = lw * 1.3; arc(0, CT_BASKET, 0.75, 0, Math.PI * 2);
+      ctx.strokeStyle = ap ? ap.rim : CT_RIM; ctx.lineWidth = lw * 1.3; arc(0, CT_BASKET, 0.75, 0, Math.PI * 2);
       ctCourtCache.key = key; ctCourtCache.canvas = c;
       return c;
     }
@@ -174,32 +188,37 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const placed = shots.map(sh => ({ ...sh, px: g.X(sh.x), py: g.Y(sh.y) }));
       const order = { retired: 0, test: 1, live: 2 };
+      // marker colors: the painted court's, or Apple's system colors for the flat diagram
+      const ap = ctApplePal(), dk = ap && ap.mode === 'dark';
+      const M = ap
+        ? { miss: dk ? '#FF453A' : '#FF3B30', ring: dk ? 'rgba(235,235,245,0.22)' : 'rgba(60,60,67,0.2)', test: dk ? '#0A84FF' : '#007AFF', live: dk ? '#30D158' : '#34C759', edge: ap.floor, pulse: dk ? '255,159,10' : '255,149,0' }
+        : { miss: 'rgba(178,40,52,0.88)', ring: 'rgba(22,40,74,0.3)', test: CT_PAINT, live: '#1F8F57', edge: CT_LINE, pulse: '242,106,46' };
       placed.slice().sort((a, b) => order[a.stage] - order[b.stage]).forEach(sh => {
         const { px, py } = sh;
         if (sh.stage === 'retired') {
           const r = Math.max(3.6, g.s * 0.42);
-          ctx.strokeStyle = 'rgba(178,40,52,0.88)'; ctx.lineWidth = 2.3; ctx.lineCap = 'round';
+          ctx.strokeStyle = M.miss; ctx.lineWidth = 2.3; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(px - r, py - r); ctx.lineTo(px + r, py + r); ctx.moveTo(px + r, py - r); ctx.lineTo(px - r, py + r); ctx.stroke();
         } else if (sh.stage === 'test') {
           const r = Math.max(5, g.s * 0.55);
-          ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(22,40,74,0.3)';
+          ctx.lineWidth = 2.4; ctx.strokeStyle = M.ring;
           ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = CT_PAINT; ctx.lineCap = 'round';
+          ctx.strokeStyle = M.test; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.arc(px, py, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, Math.min(1, sh.progress || 0))); ctx.stroke();
-          ctx.fillStyle = CT_PAINT; ctx.beginPath(); ctx.arc(px, py, 1.7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = M.test; ctx.beginPath(); ctx.arc(px, py, 1.7, 0, Math.PI * 2); ctx.fill();
         } else {
           const r = Math.max(5, g.s * (0.5 + Math.min(1, Math.abs(sh.eff || 0) / 0.04) * 0.45));
           sh.r = r;
           ctx.lineWidth = 2;
           if (sh.on) {
-            ctx.fillStyle = '#1F8F57'; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = CT_LINE; ctx.stroke();
+            ctx.fillStyle = M.live; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = M.edge; ctx.stroke();
           } else {
-            ctx.setLineDash([3, 2.5]); ctx.strokeStyle = '#1F8F57'; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+            ctx.setLineDash([3, 2.5]); ctx.strokeStyle = M.live; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
           }
         }
         if (pulseId && sh.id === pulseId && pulse > 0 && pulse < 1) {
-          ctx.strokeStyle = `rgba(242,106,46,${(1 - pulse) * 0.9})`; ctx.lineWidth = 2.5;
+          ctx.strokeStyle = `rgba(${M.pulse},${(1 - pulse) * 0.9})`; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(px, py, 6 + pulse * 26, 0, Math.PI * 2); ctx.stroke();
         }
       });

@@ -25,7 +25,10 @@ block += '  <!-- Van Gogh theme: generated palette swap + handwritten layer (sco
 import theme_courtside
 ct_css, ct_n = theme_courtside.theme_css(css)
 block += '  <!-- Courtside theme (default): generated palette swap + handwritten layer (scoped to html[data-theme="courtside"]) -->\n  <style id="theme-courtside">\n' + ct_css + '\n  </style>\n'
+import theme_apple
+ap_css, ap_n = theme_apple.theme_css(css)
+block += '  <!-- Apple theme (default since v3.6): generated light + dark palette swaps + handwritten layer (scoped to html[data-theme="apple"]) -->\n  <style id="theme-apple">\n' + ap_css + '\n  </style>\n'
 doc = doc.replace(head_cdn.group(0), block)
 assert 'cdn.tailwindcss.com' not in doc
 open(OUT, 'w', encoding='utf-8').write(doc)
-print(f'inlined {len(css)/1024:.1f} KB of Tailwind CSS + {len(vg_css)/1024:.1f} KB Van Gogh + {len(ct_css)/1024:.1f} KB Courtside themes ({vg_n}/{ct_n} colors remapped) -> {len(doc)/1024:.1f} KB file')
+print(f'inlined {len(css)/1024:.1f} KB of Tailwind CSS + {len(vg_css)/1024:.1f} KB Van Gogh + {len(ct_css)/1024:.1f} KB Courtside + {len(ap_css)/1024:.1f} KB Apple themes ({vg_n}/{ct_n}/{ap_n} colors remapped) -> {len(doc)/1024:.1f} KB file')

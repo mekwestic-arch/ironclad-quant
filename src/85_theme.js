@@ -7,32 +7,60 @@
     // swirling flow field, haloed stars, a crescent moon, a cypress and a sleeping
     // village. Purely visual: nothing about the data or the model changes.
     // =========================================================================
-    const THEME_KEY = 'ironclad.v2.theme', THEME_MOTION_KEY = 'ironclad.v2.themeMotion';
-    const THEMES = ['courtside', 'terminal', 'vangogh'], THEME_V3_KEY = 'ironclad.v2.themeV3';
-    const THEME_NAMES = { courtside: 'Courtside', terminal: 'Terminal', vangogh: 'Van Gogh' };
-    const vg = { theme: 'courtside', motion: true, sky: null, glow: null, raf: 0, paintJob: 0, painted: false, size: null, glows: [], resizeTimer: null, fontAsked: false, paintMs: null, last: 0 };
+    // v3.6: "Apple" (Human Interface Guidelines look, light and dark) is the default; everyone is moved to it once.
+    const THEME_KEY = 'ironclad.v2.theme', THEME_MOTION_KEY = 'ironclad.v2.themeMotion', APPEARANCE_KEY = 'ironclad.v2.appearance';
+    const THEMES = ['apple', 'courtside', 'terminal', 'vangogh'], THEME_V3_KEY = 'ironclad.v2.themeV3', THEME_V36_KEY = 'ironclad.v2.themeV36';
+    const THEME_NAMES = { apple: 'Apple', courtside: 'Courtside', terminal: 'Terminal', vangogh: 'Van Gogh' };
+    const APPEARANCES = ['auto', 'light', 'dark'];
+    const vg = { theme: 'apple', appearance: 'auto', mq: null, motion: true, sky: null, glow: null, raf: 0, paintJob: 0, painted: false, size: null, glows: [], resizeTimer: null, fontAsked: false, paintMs: null, last: 0 };
 
-    function themeNow() { const t = document.documentElement.dataset.theme; return THEMES.includes(t) ? t : 'courtside'; }
+    function themeNow() { const t = document.documentElement.dataset.theme; return THEMES.includes(t) ? t : 'apple'; }
     function reducedMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
     function readThemePrefs() {
       try {
         let t = localStorage.getItem(THEME_KEY);
-        if (!localStorage.getItem(THEME_V3_KEY)) {   // v3.0: everyone gets the new look once; a later choice sticks
-          t = 'courtside';
-          localStorage.setItem(THEME_KEY, t); localStorage.setItem(THEME_V3_KEY, '1');
+        if (!localStorage.getItem(THEME_V36_KEY)) {   // v3.6: everyone gets the Apple look once; a later choice sticks
+          t = 'apple';
+          localStorage.setItem(THEME_KEY, t); localStorage.setItem(THEME_V36_KEY, '1'); localStorage.setItem(THEME_V3_KEY, '1');
         }
-        vg.theme = THEMES.includes(t) ? t : 'courtside';
+        vg.theme = THEMES.includes(t) ? t : 'apple';
         vg.motion = localStorage.getItem(THEME_MOTION_KEY) !== 'off';
+        const a = localStorage.getItem(APPEARANCE_KEY);
+        vg.appearance = APPEARANCES.includes(a) ? a : 'auto';
       } catch (e) { vg.theme = themeNow(); }
     }
-    function initTheme() { readThemePrefs(); applyTheme(); }
+    function initTheme() {
+      readThemePrefs();
+      try {   // follow the device's light / dark setting live (when Appearance is Automatic)
+        vg.mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const on = () => { if (vg.appearance === 'auto') applyAppearance(); };
+        if (vg.mq.addEventListener) vg.mq.addEventListener('change', on); else if (vg.mq.addListener) vg.mq.addListener(on);
+      } catch (e) { vg.mq = null; }
+      applyTheme();
+    }
+    function appearanceNow() {
+      if (vg.appearance === 'light' || vg.appearance === 'dark') return vg.appearance;
+      return vg.mq && vg.mq.matches ? 'dark' : 'light';
+    }
+    function applyAppearance() {
+      document.documentElement.dataset.appearance = appearanceNow();
+      const tc = document.querySelector('meta[name="theme-color"]');
+      if (tc && themeNow() === 'apple') tc.setAttribute('content', appearanceNow() === 'dark' ? '#000000' : '#F2F2F7');
+      try { if (typeof bc !== 'undefined' && bc.open) drawBrainCourt(); } catch (e) { /* the console redraws when it opens */ }
+      renderThemeControls();
+    }
+    function setAppearance(mode) {
+      vg.appearance = APPEARANCES.includes(mode) ? mode : 'auto';
+      try { localStorage.setItem(APPEARANCE_KEY, vg.appearance); } catch (e) { /* private mode */ }
+      applyAppearance();
+    }
     function setTheme(name) {
-      vg.theme = THEMES.includes(name) ? name : 'courtside';
+      vg.theme = THEMES.includes(name) ? name : 'apple';
       try { localStorage.setItem(THEME_KEY, vg.theme); } catch (e) { /* private mode: still switches for this visit */ }
       document.documentElement.classList.add('theme-switching');
       setTimeout(() => document.documentElement.classList.remove('theme-switching'), 700);
       applyTheme();
-      if (typeof showToast === 'function') showToast(vg.theme === 'vangogh' ? 'Van Gogh theme on: painting the night sky…' : vg.theme === 'courtside' ? 'Courtside theme on.' : 'Terminal theme on.');
+      if (typeof showToast === 'function') showToast(vg.theme === 'vangogh' ? 'Van Gogh theme on: painting the night sky…' : `${THEME_NAMES[vg.theme]} theme on.`);
     }
     function toggleTheme() { setTheme(THEMES[(THEMES.indexOf(themeNow()) + 1) % THEMES.length]); }
     function setThemeMotion(on) {
@@ -43,11 +71,13 @@
     }
     function applyTheme() {
       document.documentElement.dataset.theme = vg.theme;
+      document.documentElement.dataset.appearance = appearanceNow();
       const tc = document.querySelector('meta[name="theme-color"]');   // desktop-app title bar follows the theme
-      if (tc) tc.setAttribute('content', vg.theme === 'vangogh' ? '#0B1E3F' : vg.theme === 'courtside' ? '#0C121E' : '#07090F');
+      if (tc) tc.setAttribute('content', vg.theme === 'apple' ? (appearanceNow() === 'dark' ? '#000000' : '#F2F2F7') : vg.theme === 'vangogh' ? '#0B1E3F' : vg.theme === 'courtside' ? '#0C121E' : '#07090F');
       if (vg.theme === 'vangogh') { askThemeFont(); ensureSky(); }
       else teardownSky();
       if (vg.theme === 'courtside') ensureCourtFloor(); else teardownCourtFloor();
+      try { if (typeof bc !== 'undefined' && bc.open) drawBrainCourt(); } catch (e) { /* the console redraws when it opens */ }
       renderThemeControls();
     }
     function askThemeFont() {
@@ -65,9 +95,15 @@
         if (b) { b.className = t === k ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-[#07090F] transition' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition'; b.setAttribute('aria-pressed', String(t === k)); }
       });
       const m = document.getElementById('theme-motion');
-      if (m) { m.checked = vg.motion; m.disabled = t === 'terminal'; }
+      if (m) { m.checked = vg.motion; m.disabled = t === 'terminal' || t === 'apple'; }
+      APPEARANCES.forEach(k => {
+        const b = document.getElementById(`ap-btn-${k}`);
+        if (b) { b.className = vg.appearance === k ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-[#07090F] transition' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition'; b.setAttribute('aria-pressed', vg.appearance === k ? 'true' : 'false'); }
+      });
+      const ar = document.getElementById('appearance-row');
+      if (ar) ar.classList.toggle('hidden', t !== 'apple');
       const ml = document.getElementById('theme-motion-label');
-      if (ml) { ml.classList.toggle('opacity-40', t === 'terminal'); ml.title = t === 'vangogh' ? 'Twinkling stars' : t === 'courtside' ? 'The floor lights coming up, and the brain chart' : 'The Terminal theme has no animations'; }
+      if (ml) { ml.classList.toggle('opacity-40', t === 'terminal' || t === 'apple'); ml.title = t === 'vangogh' ? 'Twinkling stars' : t === 'courtside' ? 'The floor lights coming up, and the brain chart' : 'The Terminal theme has no animations'; }
       const hb = document.getElementById('theme-toggle');
       if (hb) { const nx = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length]; hb.title = `Switch to the ${THEME_NAMES[nx]} theme`; hb.setAttribute('aria-label', hb.title); }
     }

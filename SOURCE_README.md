@@ -1,8 +1,12 @@
-# Ironclad Quant v3.5.1 source (position badges and matchup highlights; Overs-only picks; Quant Lab; audit fixes; Monte Carlo prop and bankroll simulators in a Web Worker; walk-forward backtester with a Tab 5 button; forward ledger: frozen decisions, closing lines, devig, data audit, leak guard; DraftKings book lines on today's board; the model checks itself: calibration, chance grades and ranking, a sequential brain, pre-tip absences, measured slip correlations)
+# Ironclad Quant v3.6.0 source (the Apple look; position badges and matchup highlights; Overs-only picks; Quant Lab; audit fixes; Monte Carlo prop and bankroll simulators in a Web Worker; walk-forward backtester with a Tab 5 button; forward ledger: frozen decisions, closing lines, devig, data audit, leak guard; DraftKings book lines on today's board; the model checks itself: calibration, chance grades and ranking, a sequential brain, pre-tip absences, measured slip correlations)
 
 Build: `python3 build.py && python3 inline_tailwind.py` -> dist/ironclad_quant_terminal_v2.html; packages with
 `python3 web/build_web.py` and `python3 desktop/build_desktop.py`. The Courtside theme embeds `assets/anton-latin.woff`
 (Anton, SIL Open Font License). Test fixtures (ESPN captures) are not included.
+New in v3.6: `theme_apple.py` (the Apple palette for light and dark, with a 4.5:1 contrast check that fails the build),
+`src/theme_apple.css` (the handwritten Apple layer: type, surfaces, segmented control, iPhone tab bar), the Appearance
+setting in `src/85_theme.js` / `src/02_tabs.html`, the flat court in `src/86_court.js`; probes `tests/apple_tour.py`
+and `tests/apple_modals.py` (screenshots of every tab and sheet: `python3 tests/apple_tour.py OUTDIR [desk|phone] [light|dark]`).
 
 New in v3.1: `src/81_dark.js` (long shots, live "catching fire", record), hooks in 77_history.js (replay), 76_autotrack.js /
 50_espn.js (settling), 35_parsers.js (game clock), 02_tabs.html (Tab 4 section). Tests: `tests/dark.test.mjs` (unit),

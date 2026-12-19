@@ -5,7 +5,7 @@
       // board / slate
       switchTab, toggleFilter, setGradeFilter, renderBoard, resetBoardFilters, togglePastProps, openDeepDive, closeDeepDive, openAddPropForPlayer,
       addAltToSlip, addAltFromLadder, updateLadderEv, setCustomAltSide, updateCustomAlt, addCustomAlt,
-      setLearningMode, setCalibrationMode, setRankBy, setBookLines, setMarketCheck, setPickSides, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
+      setLearningMode, setCalibrationMode, setRankBy, setBookLines, setMarketCheck, setPickSides, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion, setAppearance,
       openGoldMotorPanel, closeGoldMotorPanel, saveGoldSettings, resetGoldSettings, renderGoldPanelList, refreshGoldMotorNow, deleteCustomProp, shiftSlateDate, goToTodaySlate, refreshSlateAndData,
       toggleProjectionSheet, openPropFromSheet, focusBoardGame, buildCandidates,
       // usage / matrix

@@ -1174,17 +1174,55 @@ with sync_playwright() as p:
     hs = page.evaluate("__ironclad.brainHelpStats()")
     check('brain: "is it helping" works out with vs without', isinstance(hs.get('n'), int), json.dumps(hs))
 
-    # ---- Courtside (default) / Terminal / Van Gogh themes
+    # ---- Apple (default since v3.6) / Courtside / Terminal / Van Gogh themes
     page.set_viewport_size({'width': 1440, 'height': 900})
-    check('Courtside is the default look, floor painted behind the header', page.evaluate("document.documentElement.dataset.theme") == 'courtside' and page.locator('header #ct-floor').count() == 1 and page.locator('#vg-sky').count() == 0)
-    check('app icon and a navy title bar for the desktop app', page.evaluate("!!document.querySelector('link[rel=icon][href^=\"data:image/svg+xml\"]')") and page.evaluate("document.querySelector('meta[name=theme-color]').content") == '#0C121E')
+    ap = page.evaluate("""(() => { const d = document.documentElement, cs = (q) => getComputedStyle(document.querySelector(q));
+      return { theme: d.dataset.theme, mode: d.dataset.appearance, floor: document.querySelectorAll('#ct-floor').length, sky: document.querySelectorAll('#vg-sky').length,
+        tc: document.querySelector('meta[name=theme-color]').content, font: cs('body').fontFamily, panel: cs('.panel-glass:not(nav)').backgroundColor, body: cs('body').backgroundColor,
+        title: document.querySelector('header h1').innerText, mono: cs('.font-mono').fontFamily, segOn: cs('.tab-btn.font-bold').backgroundColor, navPos: cs('nav:has(.tab-btn)').position }; })()""")
+    check('Apple is the default look: system font, white cards on grouped gray, light title bar', ap['theme'] == 'apple' and ap['mode'] == 'light' and ap['floor'] == 0 and ap['sky'] == 0 and ap['tc'] == '#F2F2F7'
+          and 'apple-system' in ap['font'] and ap['panel'] == 'rgb(255, 255, 255)' and ap['body'] == 'rgb(242, 242, 247)' and 'apple-system' in ap['mono'] and 'Ironclad Quant' in ap['title'], json.dumps(ap))
+    check('Apple: the tabs are a segmented control on desktop (selected segment white)', ap['segOn'] == 'rgb(255, 255, 255)' and ap['navPos'] != 'fixed', json.dumps(ap))
+    check('app icon for the desktop app', page.evaluate("!!document.querySelector('link[rel=icon][href^=\"data:image/svg+xml\"]')"))
+    contrast_js = """(() => {
+      const host = document.querySelector('.panel-glass:not(nav)'); const out = {};
+      const lum = (c) => { const v = c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const bg = lum(getComputedStyle(host).backgroundColor);
+      ['text-white', 'text-gray-200', 'text-gray-300', 'text-gray-400', 'text-gray-500', 'text-cyan-300', 'text-cyan-400', 'text-emerald-300', 'text-emerald-400', 'text-rose-300', 'text-rose-400', 'text-amber-300', 'text-violet-300', 'text-sky-300', 'text-fuchsia-200'].forEach(k => {
+        const el = document.createElement('span'); el.className = k; el.textContent = 'x'; host.appendChild(el);
+        const L = lum(getComputedStyle(el).color); out[k] = +((Math.max(L, bg) + 0.05) / (Math.min(L, bg) + 0.05)).toFixed(2); el.remove(); });
+      return out; })()"""
+    ap_light = page.evaluate(contrast_js)
+    check('Apple light: every main text color reads at 4.5:1 on the cards', all(v >= 4.5 for v in ap_light.values()), str(ap_light))
+    page.evaluate("switchTab('ai')"); page.wait_for_timeout(200)
+    check('Apple: the Appearance setting shows with the Apple look (Automatic selected)', page.is_visible('#appearance-row') and page.get_attribute('#ap-btn-auto', 'aria-pressed') == 'true')
+    page.click('#ap-btn-dark'); page.wait_for_timeout(250)
+    ap_dark = page.evaluate(contrast_js)
+    dk = page.evaluate("[document.documentElement.dataset.appearance, getComputedStyle(document.querySelector('.panel-glass:not(nav)')).backgroundColor, getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name=theme-color]').content, localStorage.getItem('ironclad.v2.appearance')]")
+    check('Apple dark: black background, #1C1C1E cards, black title bar, saved', dk == ['dark', 'rgb(28, 28, 30)', 'rgb(0, 0, 0)', '#000000', 'dark'], json.dumps(dk))
+    check('Apple dark: every main text color reads at 4.5:1 on the cards', all(v >= 4.5 for v in ap_dark.values()), str(ap_dark))
+    page.click('#ap-btn-auto'); page.wait_for_timeout(250)
+    check('Apple: Automatic follows the device again (light here)', page.evaluate("document.documentElement.dataset.appearance") == 'light')
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(300)
+    bar = page.evaluate("""(() => { const n = document.querySelector('nav:has(.tab-btn)'), r = n.getBoundingClientRect(), b = document.getElementById('tab-btn-board');
+      return { pos: getComputedStyle(n).position, bottom: Math.round(window.innerHeight - r.bottom), w: Math.round(r.width), label: getComputedStyle(b, '::after').content, icon: getComputedStyle(b.querySelector('.ap-tabicon')).display, sw: document.documentElement.scrollWidth }; })()""")
+    check('Apple on iPhone: the tabs become a bottom tab bar with icons and short labels', bar['pos'] == 'fixed' and bar['bottom'] == 0 and bar['w'] == 390 and bar['label'] == '"Today"' and bar['icon'] == 'block' and bar['sw'] <= 390, json.dumps(bar))
+    page.click('#tab-btn-history'); page.wait_for_timeout(250)
+    check('Apple on iPhone: tapping a tab bar item switches tabs', page.is_visible('#tab-history') and not page.is_visible('#tab-board'))
+    page.set_viewport_size({'width': 1440, 'height': 900}); page.wait_for_timeout(300)
+    page.evaluate("switchTab('ai')"); page.wait_for_timeout(200)
+    page.click('#theme-btn-courtside'); page.wait_for_timeout(400)
+    page.wait_for_function("!document.documentElement.classList.contains('theme-switching')", timeout=5000)
+    page.evaluate("switchTab('board')"); page.wait_for_timeout(300)
+    check('Courtside is one click away, floor painted behind the header', page.evaluate("document.documentElement.dataset.theme") == 'courtside' and page.locator('header #ct-floor').count() == 1 and page.locator('#vg-sky').count() == 0 and page.is_hidden('#appearance-row'))
+    check('Courtside keeps its navy title bar for the desktop app', page.evaluate("document.querySelector('meta[name=theme-color]').content") == '#0C121E')
     floor = page.evaluate("""(() => { const c = document.getElementById('ct-floor'), h = document.querySelector('header'); const x = c.getContext('2d'); const d = x.getImageData(0, 0, c.width, c.height).data;
       let n = 0, r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4 * 61) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; }
       return { cw: c.getBoundingClientRect().width, hw: h.getBoundingClientRect().width, ch: c.getBoundingClientRect().height, hh: h.getBoundingClientRect().height, r: r / n, g: g / n, b: b / n }; })()""")
     check('the floor covers the header and reads as maple', abs(floor['cw'] - floor['hw']) < 2 and abs(floor['ch'] - floor['hh']) < 2 and floor['r'] > floor['b'] + 50 and floor['r'] > 150, json.dumps(floor))
     check('the broadcast face (Anton) is embedded and used for names and grades', page.evaluate("document.fonts.check('16px Anton')") and 'Anton' in page.evaluate("getComputedStyle(document.querySelector('#board-grid h3')).fontFamily") and 'Anton' in page.evaluate("getComputedStyle(document.querySelector('.grade-chip')).fontFamily"))
     ct_contrast = page.evaluate("""(() => {
-      const host = document.querySelector('.panel-glass'); const out = {};
+      const host = document.querySelector('.panel-glass:not(nav)'); const out = {};
       const lum = (c) => { const v = c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
       const bg = lum(getComputedStyle(host).backgroundColor);
       ['text-white', 'text-gray-200', 'text-gray-300', 'text-gray-400', 'text-gray-500', 'text-cyan-300', 'text-cyan-400', 'text-emerald-300', 'text-emerald-400', 'text-rose-300', 'text-rose-400', 'text-amber-300', 'text-violet-300', 'text-sky-300'].forEach(k => {
@@ -1195,12 +1233,13 @@ with sync_playwright() as p:
     check('Courtside: every main text color stays readable on the panels (WCAG 4.5:1)', not ct_low, str(ct_contrast))
     page.evaluate("switchTab('ai')"); page.wait_for_timeout(200)
     page.click('#theme-btn-terminal'); page.wait_for_timeout(300)
+    page.wait_for_function("!document.documentElement.classList.contains('theme-switching')", timeout=5000)
     check('Terminal is still one click away (and drops the floor)', page.evaluate("document.documentElement.dataset.theme") == 'terminal' and page.locator('#ct-floor').count() == 0
-          and page.evaluate("getComputedStyle(document.querySelector('.panel-glass')).backgroundColor") in ('rgb(13, 19, 32)', 'rgb(13, 19, 33)') and page.evaluate("document.querySelector('meta[name=theme-color]').content") == '#07090F')
+          and page.evaluate("getComputedStyle(document.querySelector('.panel-glass:not(nav)')).backgroundColor") in ('rgb(13, 19, 32)', 'rgb(13, 19, 33)') and page.evaluate("document.querySelector('meta[name=theme-color]').content") == '#07090F')
     page.click('#theme-btn-courtside'); page.wait_for_timeout(300)
     check('…and Courtside comes back', page.evaluate("document.documentElement.dataset.theme") == 'courtside' and page.locator('header #ct-floor').count() == 1 and page.get_attribute('#theme-btn-courtside', 'aria-pressed') == 'true')
     page.wait_for_function("!document.documentElement.classList.contains('theme-switching')", timeout=5000)   # read the colour once the 0.45 s transition is over
-    panel_before = page.evaluate("getComputedStyle(document.querySelector('.panel-glass')).backgroundColor")
+    panel_before = page.evaluate("getComputedStyle(document.querySelector('.panel-glass:not(nav)')).backgroundColor")
     page.evaluate("switchTab('ai')"); page.wait_for_timeout(200)
     page.click('#theme-btn-vangogh')
     page.wait_for_function("window.__ironclad.vg.painted === true", timeout=15000)
@@ -1215,7 +1254,7 @@ with sync_playwright() as p:
       return { panel: cs('.panel-glass').backgroundColor, h1: cs('header h1').fontFamily, accent: cs('.text-cyan-300').color, btn: cs('.bg-cyan-500').backgroundColor, body: cs('body').backgroundColor }; })()""")
     check('panels, headings and accents take the Van Gogh palette', look['panel'] != panel_before and 'Fraunces' in look['h1'] and look['accent'].startswith('rgb(249, 216, 106') and look['btn'].startswith('rgb(237, 182, 43') and look['body'] in ('rgba(0, 0, 0, 0)', 'transparent'), str(look))
     contrast = page.evaluate("""(() => {
-      const host = document.querySelector('.panel-glass'); const out = {};
+      const host = document.querySelector('.panel-glass:not(nav)'); const out = {};
       const lum = (c) => { const v = c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
       const bg = lum('rgb(15, 35, 76)');
       ['text-white', 'text-gray-200', 'text-gray-300', 'text-gray-400', 'text-gray-500', 'text-cyan-300', 'text-cyan-400', 'text-emerald-300', 'text-emerald-400', 'text-rose-300', 'text-rose-400', 'text-amber-300', 'text-violet-300', 'text-sky-300'].forEach(k => {
@@ -1245,10 +1284,10 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, '10_vangogh_desktop.png'))
     page.click('#theme-toggle')
     try:   # the colour transition takes ~0.9-1.0 s on a 2-core machine: wait for it instead of a fixed 900 ms
-        page.wait_for_function("(b) => document.documentElement.dataset.theme === 'courtside' && !document.getElementById('vg-sky') && getComputedStyle(document.querySelector('.panel-glass')).backgroundColor === b", arg=panel_before, timeout=3000)
+        page.wait_for_function("() => document.documentElement.dataset.theme === 'apple' && !document.getElementById('vg-sky') && getComputedStyle(document.querySelector('.panel-glass:not(nav)')).backgroundColor === 'rgb(255, 255, 255)'", timeout=4000)
     except Exception: pass
-    check('header toggle moves on to Courtside and removes the painting', page.evaluate("document.documentElement.dataset.theme") == 'courtside' and page.locator('#vg-sky').count() == 0
-          and page.evaluate("getComputedStyle(document.querySelector('.panel-glass')).backgroundColor") == panel_before)
+    check('header toggle moves on to Apple and removes the painting', page.evaluate("document.documentElement.dataset.theme") == 'apple' and page.locator('#vg-sky').count() == 0
+          and page.evaluate("getComputedStyle(document.querySelector('.panel-glass:not(nav)')).backgroundColor") == 'rgb(255, 255, 255)')
 
     # ---- failure mode: ESPN unreachable
     page2 = ctx.new_page()
