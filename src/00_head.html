@@ -2,8 +2,12 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script>try { var t = localStorage.getItem('ironclad.nfl.theme'); if (!localStorage.getItem('ironclad.nfl.themeV2')) t = 'gridiron'; document.documentElement.setAttribute('data-theme', t === 'vangogh' || t === 'terminal' ? t : 'gridiron'); } catch (e) { document.documentElement.setAttribute('data-theme', 'gridiron'); }
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>(function () { var d = document.documentElement, t = 'apple', a = 'auto';
+    try { t = localStorage.getItem('ironclad.nfl.theme'); if (!localStorage.getItem('ironclad.nfl.themeV23')) t = 'apple'; a = localStorage.getItem('ironclad.nfl.appearance') || 'auto'; } catch (e) { t = 'apple'; }
+    d.setAttribute('data-theme', t === 'vangogh' || t === 'terminal' || t === 'gridiron' ? t : 'apple');
+    var dark = a === 'dark' || (a !== 'light' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    d.setAttribute('data-appearance', dark ? 'dark' : 'light'); })();
   // Home-screen icon + app manifest: only when served from a web address (the files sit next to index.html there)
   try { if (/^https?:$/.test(location.protocol)) { [['apple-touch-icon', 'apple-touch-icon.png'], ['manifest', 'manifest.webmanifest']].forEach(function (x) { var l = document.createElement('link'); l.rel = x[0]; l.href = x[1]; document.head.appendChild(l); }); } } catch (e) { }</script>
   <title>IRONCLAD QUANT // NFL Edge &amp; Usage Terminal</title>
@@ -90,7 +94,8 @@
             </g>
           </svg>
           <span class="gi-only gi-monogram" aria-hidden="true">IQ</span>
-          <svg class="vg-hide gi-hide w-6 h-6 text-[#07090F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <span class="ap-only ap-monogram" aria-hidden="true">IQ</span>
+          <svg class="vg-hide gi-hide ap-hide w-6 h-6 text-[#07090F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <ellipse cx="12" cy="12" rx="10" ry="6.2" transform="rotate(-35 12 12)" />
             <path stroke-linecap="round" d="M8.6 15.4l6.8-6.8M9.96 12.76l1.28 1.28M11.36 11.36l1.28 1.28M12.76 9.96l1.28 1.28" />
           </svg>
@@ -98,9 +103,9 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
-              IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs gi-hide">// NFL EDGE &amp; USAGE TERMINAL</span><span class="gi-only gi-tagline">NFL edge &amp; usage</span>
+              <span class="ap-hide">IRONCLAD QUANT</span><span class="ap-only">Ironclad Quant</span> <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs gi-hide ap-hide">// NFL EDGE &amp; USAGE TERMINAL</span><span class="gi-only gi-tagline">NFL edge &amp; usage</span><span class="ap-only ap-tagline">NFL</span>
             </h1>
-            <span class="gi-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30" id="app-version-badge">NFL v2.1.7</span>
+            <span class="gi-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30" id="app-version-badge">NFL v2.3.0</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="gi-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -173,15 +178,15 @@
     <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 min-w-0">
 
       <nav class="panel-glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto">
-        <button onclick="switchTab('board')" id="tab-btn-board" class="tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>1. Week Board</span></button>
-        <button onclick="switchTab('usage')" id="tab-btn-usage" class="tab-btn flex-1 min-w-[140px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>2. Usage &amp; Roles</span></button>
-        <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>3. Defensive Matrix</span></button>
-        <button onclick="switchTab('parlays')" id="tab-btn-parlays" class="tab-btn flex-1 min-w-[135px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>4. Weekly Ladder &amp; Parlays</span></button>
-        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn flex-1 min-w-[155px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-          <span>5. History &amp; Report Card</span>
+        <button onclick="switchTab('board')" id="tab-btn-board" data-short="Week" class="tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span><span class="tab-num">1. </span>Week Board</span></button>
+        <button onclick="switchTab('usage')" id="tab-btn-usage" data-short="Usage" class="tab-btn flex-1 min-w-[140px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4" stroke-linecap="round"/></svg><span><span class="tab-num">2. </span>Usage &amp; Roles</span></button>
+        <button onclick="switchTab('matrix')" id="tab-btn-matrix" data-short="Defense" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3l7.5 3v5.6c0 4.4-3.1 8.2-7.5 9.4-4.4-1.2-7.5-5-7.5-9.4V6L12 3z" stroke-linejoin="round"/></svg><span><span class="tab-num">3. </span>Defensive Matrix</span></button>
+        <button onclick="switchTab('parlays')" id="tab-btn-parlays" data-short="Ladder" class="tab-btn flex-1 min-w-[135px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20h4v-4h4v-4h4V8h4V4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="tab-num">4. </span>Weekly Ladder &amp; Parlays</span></button>
+        <button onclick="switchTab('history')" id="tab-btn-history" data-short="History" class="tab-btn flex-1 min-w-[155px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="tab-num">5. </span>History &amp; Report Card</span>
           <span id="nav-hist-count" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">0</span>
         </button>
-        <button onclick="switchTab('ai')" id="tab-btn-ai" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>6. Data &amp; Settings</span></button>
+        <button onclick="switchTab('ai')" id="tab-btn-ai" data-short="Settings" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5" stroke-linecap="round"/></svg><span><span class="tab-num">6. </span>Data &amp; Settings</span></button>
       </nav>
 
       <!-- ================================================================= -->
@@ -516,10 +521,20 @@
         <div class="panel-glass rounded-2xl p-4 space-y-3">
           <h2 class="text-sm font-bold text-white">Look</h2>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="theme-btn-apple" onclick="setTheme('apple')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition">Apple</button>
             <button id="theme-btn-gridiron" onclick="setTheme('gridiron')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition">Gridiron</button>
             <button id="theme-btn-terminal" onclick="setTheme('terminal')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition">Terminal</button>
             <button id="theme-btn-vangogh" onclick="setTheme('vangogh')" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition">Van Gogh · Starry Night</button>
             <label class="flex items-center gap-2 text-[11px] text-gray-300 ml-2"><input id="theme-motion" type="checkbox" onchange="setThemeMotion(this.checked)" /> <span id="theme-motion-label">Twinkling stars</span></label>
+          </div>
+          <div id="appearance-row" class="hidden flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-gray-400">Appearance</span>
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Appearance">
+              <button id="ap-btn-auto" type="button" onclick="setAppearance('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Automatic</button>
+              <button id="ap-btn-light" type="button" onclick="setAppearance('light')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Light</button>
+              <button id="ap-btn-dark" type="button" onclick="setAppearance('dark')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Dark</button>
+            </div>
+            <span class="text-[10px] text-gray-500">Automatic follows your device.</span>
           </div>
         </div>
         <div class="panel-glass rounded-2xl p-4 space-y-3">

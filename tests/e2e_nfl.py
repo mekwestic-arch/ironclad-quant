@@ -185,35 +185,75 @@ with sync_playwright() as p:
     run.close()
 
     if want('theme') or want('tabs'):
-        # ---- the look: a fresh visitor gets Gridiron
+        # ---- the look (v2.3): a fresh visitor gets Apple, following the device's light / dark setting
         r2 = Run(p); pg2 = r2.open()
-        check('Gridiron is the default look', pg2.evaluate("document.documentElement.dataset.theme") == 'gridiron')
-        fs = pg2.evaluate("(() => { const c = document.getElementById('gi-field'); return c ? [c.parentElement.tagName, c.width, c.height] : null; })()")
-        check('the header is painted turf', fs and fs[0] == 'HEADER' and fs[1] > 300 and fs[2] > 40, fs)
-        check('the broadcast type is embedded', pg2.evaluate("document.fonts.check('16px Anton')"))
+        ap = pg2.evaluate("""(() => { const d = document.documentElement, cs = (q) => getComputedStyle(document.querySelector(q));
+          return { theme: d.dataset.theme, mode: d.dataset.appearance, field: document.querySelectorAll('#gi-field').length, sky: document.querySelectorAll('#vg-sky').length,
+            tc: document.querySelector('meta[name=theme-color]').content, font: cs('body').fontFamily, panel: cs('.panel-glass:not(nav)').backgroundColor, body: cs('body').backgroundColor,
+            title: document.querySelector('header h1').innerText, mono: cs('.font-mono').fontFamily, segOn: cs('.tab-btn.font-bold').backgroundColor, navPos: cs('nav:has(.tab-btn)').position }; })()""")
+        check('Apple is the default look: system font, white cards on grouped gray, light title bar', ap['theme'] == 'apple' and ap['mode'] == 'light' and ap['field'] == 0 and ap['sky'] == 0 and ap['tc'] == '#F2F2F7'
+              and 'apple-system' in ap['font'] and ap['panel'] == 'rgb(255, 255, 255)' and ap['body'] == 'rgb(242, 242, 247)' and 'apple-system' in ap['mono'] and 'Ironclad Quant' in ap['title'], json.dumps(ap))
+        check('Apple: the tabs are a segmented control on desktop (selected segment white)', ap['segOn'] == 'rgb(255, 255, 255)' and ap['navPos'] != 'fixed', json.dumps(ap))
+        contrast_js = """(() => {
+          const host = document.querySelector('.panel-glass:not(nav)'); const out = {};
+          const lum = (c) => { const v = c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+          const bg = lum(getComputedStyle(host).backgroundColor);
+          ['text-white', 'text-gray-200', 'text-gray-300', 'text-gray-400', 'text-gray-500', 'text-cyan-300', 'text-cyan-400', 'text-emerald-300', 'text-emerald-400', 'text-rose-300', 'text-rose-400', 'text-amber-300', 'text-violet-300', 'text-sky-300', 'text-fuchsia-200'].forEach(k => {
+            const el = document.createElement('span'); el.className = k; el.textContent = 'x'; host.appendChild(el);
+            const L = lum(getComputedStyle(el).color); out[k] = +((Math.max(L, bg) + 0.05) / (Math.min(L, bg) + 0.05)).toFixed(2); el.remove(); });
+          return out; })()"""
+        ap_light = pg2.evaluate(contrast_js)
+        check('Apple light: every main text color reads at 4.5:1 on the cards', all(v >= 4.5 for v in ap_light.values()), str(ap_light))
         if want('tabs'):
             tabs = ['board', 'usage', 'matrix', 'parlays', 'history', 'ai']
             for t in tabs:
                 pg2.evaluate(f"switchTab('{t}')"); pg2.wait_for_timeout(500)
-            check('all six tabs open in the Gridiron look', pg2.evaluate("document.querySelectorAll('nav .tab-btn').length") == 6 and pg2.evaluate("!document.getElementById('tab-ai').classList.contains('hidden')"))
+            check('all six tabs open in the Apple look', pg2.evaluate("document.querySelectorAll('nav .tab-btn').length") == 6 and pg2.evaluate("!document.getElementById('tab-ai').classList.contains('hidden')"))
             over = pg2.evaluate("[...document.querySelectorAll('nav .tab-btn')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.id)")
             check('tab labels fit their buttons', not over, over)
             check('tab 6 shows the brain panel', any(w in pg2.inner_text('#brain-panel-body') for w in ('touchdown', 'starts learning', 'being tested', 'strong enough')))
+        pg2.evaluate("switchTab('ai')"); pg2.wait_for_timeout(200)
+        check('Apple: the Appearance setting shows with the Apple look (Automatic selected)', pg2.is_visible('#appearance-row') and pg2.get_attribute('#ap-btn-auto', 'aria-pressed') == 'true')
+        pg2.click('#ap-btn-dark'); pg2.wait_for_timeout(250)
+        ap_dark = pg2.evaluate(contrast_js)
+        dk = pg2.evaluate("[document.documentElement.dataset.appearance, getComputedStyle(document.querySelector('.panel-glass:not(nav)')).backgroundColor, getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name=theme-color]').content, localStorage.getItem('ironclad.nfl.appearance')]")
+        check('Apple dark: black background, #1C1C1E cards, black title bar, saved', dk == ['dark', 'rgb(28, 28, 30)', 'rgb(0, 0, 0)', '#000000', 'dark'], json.dumps(dk))
+        check('Apple dark: every main text color reads at 4.5:1 on the cards', all(v >= 4.5 for v in ap_dark.values()), str(ap_dark))
+        pg2.evaluate("openBrainConsole()"); pg2.wait_for_timeout(500)
+        px = pg2.evaluate("""(() => { const c = document.getElementById('brain-field'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data;
+          let n = 0, r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4 * 53) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; } return [r / n, g / n, b / n]; })()""")
+        check('Apple dark: the brain field is drawn flat and dark (no painted turf)', max(px) < 80 and abs(px[0] - px[2]) < 25, str(px))
+        pg2.evaluate("closeBrainConsole()")
+        pg2.click('#ap-btn-auto'); pg2.wait_for_timeout(250)
+        check('Apple: Automatic follows the device again (light here)', pg2.evaluate("document.documentElement.dataset.appearance") == 'light')
+        pg2.set_viewport_size({'width': 390, 'height': 844}); pg2.wait_for_timeout(300)
+        bar = pg2.evaluate("""(() => { const n = document.querySelector('nav:has(.tab-btn)'), r = n.getBoundingClientRect(), b = document.getElementById('tab-btn-board');
+          return { pos: getComputedStyle(n).position, bottom: Math.round(window.innerHeight - r.bottom), w: Math.round(r.width), label: getComputedStyle(b, '::after').content, icon: getComputedStyle(b.querySelector('.ap-tabicon')).display, sw: document.documentElement.scrollWidth }; })()""")
+        check('Apple on iPhone: the tabs become a bottom tab bar with icons and short labels', bar['pos'] == 'fixed' and bar['bottom'] == 0 and bar['w'] == 390 and bar['label'] == '"Week"' and bar['icon'] == 'block' and bar['sw'] <= 390, json.dumps(bar))
+        pg2.click('#tab-btn-history'); pg2.wait_for_timeout(250)
+        check('Apple on iPhone: tapping a tab bar item switches tabs', pg2.is_visible('#tab-history') and not pg2.is_visible('#tab-board'))
+        pg2.set_viewport_size({'width': 1440, 'height': 950}); pg2.wait_for_timeout(300)
+        pg2.evaluate("switchTab('ai')"); pg2.wait_for_timeout(200)
+        pg2.click('#theme-btn-gridiron'); pg2.wait_for_timeout(500)
+        check('Gridiron is one click away', pg2.evaluate("document.documentElement.dataset.theme") == 'gridiron' and pg2.is_hidden('#appearance-row'))
+        fs = pg2.evaluate("(() => { const c = document.getElementById('gi-field'); return c ? [c.parentElement.tagName, c.width, c.height] : null; })()")
+        check('the header is painted turf', fs and fs[0] == 'HEADER' and fs[1] > 300 and fs[2] > 40, fs)
+        check('the broadcast type is embedded', pg2.evaluate("document.fonts.check('16px Anton')"))
         seq = []
-        for _ in range(3):
+        for _ in range(4):
             pg2.evaluate("toggleTheme()"); pg2.wait_for_timeout(500)
             seq.append(pg2.evaluate("[document.documentElement.dataset.theme, !!document.getElementById('gi-field'), !!document.getElementById('vg-sky')]"))
-        check('the theme button cycles Terminal, Van Gogh, Gridiron', [x[0] for x in seq] == ['terminal', 'vangogh', 'gridiron'], seq)
-        check('the turf is only painted in Gridiron, the sky only in Van Gogh', seq[0][1:] == [False, False] and seq[1][1:] == [False, True] and seq[2][1:] == [True, False], seq)
-        check('three look buttons in Data & Settings', pg2.evaluate("['gridiron','terminal','vangogh'].every(k => !!document.getElementById('theme-btn-' + k))"))
+        check('the theme button cycles Terminal, Van Gogh, Apple, Gridiron', [x[0] for x in seq] == ['terminal', 'vangogh', 'apple', 'gridiron'], seq)
+        check('the turf is only painted in Gridiron, the sky only in Van Gogh', seq[0][1:] == [False, False] and seq[1][1:] == [False, True] and seq[2][1:] == [False, False] and seq[3][1:] == [True, False], seq)
+        check('four look buttons in Data & Settings', pg2.evaluate("['apple','gridiron','terminal','vangogh'].every(k => !!document.getElementById('theme-btn-' + k))"))
         errs2 = [e for e in r2.errors if 'favicon' not in e]
         check('no page errors in the looks and tabs', not errs2, errs2[:5])
         r2.close()
-        # someone who picked Van Gogh in v1.1 gets the new look once; a later choice sticks
-        seed = "if (!sessionStorage.getItem('seeded')) { localStorage.setItem('ironclad.nfl.theme', 'vangogh'); sessionStorage.setItem('seeded', '1'); }"
+        # someone who picked Van Gogh (or Gridiron) before v2.3 gets the Apple look once; a later choice sticks
+        seed = "if (!sessionStorage.getItem('seeded')) { localStorage.setItem('ironclad.nfl.theme', 'vangogh'); localStorage.setItem('ironclad.nfl.themeV2', '1'); sessionStorage.setItem('seeded', '1'); }"
         r3 = Run(p, init_script=seed); pg3 = r3.open(wait_board=False)
         pg3.wait_for_function("typeof state !== 'undefined'", timeout=30000)
-        check('v1.1 users switch to Gridiron once', pg3.evaluate("document.documentElement.dataset.theme") == 'gridiron' and pg3.evaluate("localStorage.getItem('ironclad.nfl.themeV2')") == '1')
+        check('earlier users switch to Apple once', pg3.evaluate("document.documentElement.dataset.theme") == 'apple' and pg3.evaluate("localStorage.getItem('ironclad.nfl.themeV23')") == '1')
         pg3.evaluate("setTheme('vangogh')"); pg3.reload(); pg3.wait_for_function("typeof state !== 'undefined'", timeout=30000)
         check('…and a theme chosen after that sticks', pg3.evaluate("document.documentElement.dataset.theme") == 'vangogh')
         r3.close()

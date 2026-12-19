@@ -1,7 +1,7 @@
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '2.1.7';
+    const APP_VERSION = '2.3.0';
     const MODEL_VERSION = 'nfl-2.0';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
     // Every key is NFL-specific so the NBA terminal and this one can live on the same web address
@@ -11,7 +11,8 @@
       box: 'ironclad.nfl.v1.box',
       rosters: 'ironclad.nfl.v1.rosters',
       theme: 'ironclad.nfl.theme',
-      themeMotion: 'ironclad.nfl.themeMotion'
+      themeMotion: 'ironclad.nfl.themeMotion',
+      appearance: 'ironclad.nfl.appearance'
     };
     const CALIBRATION_TARGET = 300;
     const DEFAULT_SETTINGS = {
@@ -4785,39 +4786,70 @@
     }
 
     // =========================================================================
-    // THEMES — "Terminal" (default) and "Van Gogh" (in the spirit of The Starry Night).
+    // THEMES — "Apple" (default since v2.3: system font, grouped surfaces, light / dark / automatic),
+    // "Gridiron", "Terminal" and "Van Gogh" (in the spirit of The Starry Night).
     // The Van Gogh look is CSS (a build-generated palette swap for every color the
     // app uses, plus brush texture and serif headings) and a night sky painted live
     // on a canvas behind the app: thousands of short brushstrokes that follow a
     // swirling flow field, haloed stars, a crescent moon, a cypress and a sleeping
     // village. Purely visual: nothing about the data or the model changes.
     // =========================================================================
-    const THEME_KEY = STORE_KEYS.theme, THEME_MOTION_KEY = STORE_KEYS.themeMotion;
-    const THEMES = ['gridiron', 'terminal', 'vangogh'], THEME_V2_KEY = 'ironclad.nfl.themeV2';
-    const THEME_NAMES = { gridiron: 'Gridiron', terminal: 'Terminal', vangogh: 'Van Gogh' };
-    const vg = { theme: 'gridiron', motion: true, sky: null, glow: null, raf: 0, paintJob: 0, painted: false, size: null, glows: [], resizeTimer: null, fontAsked: false, paintMs: null, last: 0 };
+    const THEME_KEY = STORE_KEYS.theme, THEME_MOTION_KEY = STORE_KEYS.themeMotion, APPEARANCE_KEY = STORE_KEYS.appearance;
+    const THEMES = ['apple', 'gridiron', 'terminal', 'vangogh'], THEME_V2_KEY = 'ironclad.nfl.themeV2', THEME_V23_KEY = 'ironclad.nfl.themeV23';
+    const THEME_NAMES = { apple: 'Apple', gridiron: 'Gridiron', terminal: 'Terminal', vangogh: 'Van Gogh' };
+    const APPEARANCES = ['auto', 'light', 'dark'];
+    const vg = { theme: 'apple', appearance: 'auto', mq: null, motion: true, sky: null, glow: null, raf: 0, paintJob: 0, painted: false, size: null, glows: [], resizeTimer: null, fontAsked: false, paintMs: null, last: 0 };
 
-    function themeNow() { const t = document.documentElement.dataset.theme; return THEMES.includes(t) ? t : 'gridiron'; }
+    function themeNow() { const t = document.documentElement.dataset.theme; return THEMES.includes(t) ? t : 'apple'; }
     function reducedMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
     function readThemePrefs() {
       try {
         let t = localStorage.getItem(THEME_KEY);
-        if (!localStorage.getItem(THEME_V2_KEY)) {   // v2.0: everyone gets the new look once; a later choice sticks
-          t = 'gridiron';
-          localStorage.setItem(THEME_KEY, t); localStorage.setItem(THEME_V2_KEY, '1');
+        if (!localStorage.getItem(THEME_V23_KEY)) {   // v2.3: everyone gets the Apple look once; a later choice sticks
+          t = 'apple';
+          localStorage.setItem(THEME_KEY, t); localStorage.setItem(THEME_V23_KEY, '1'); localStorage.setItem(THEME_V2_KEY, '1');
         }
-        vg.theme = THEMES.includes(t) ? t : 'gridiron';
+        vg.theme = THEMES.includes(t) ? t : 'apple';
         vg.motion = localStorage.getItem(THEME_MOTION_KEY) !== 'off';
+        const a = localStorage.getItem(APPEARANCE_KEY);
+        vg.appearance = APPEARANCES.includes(a) ? a : 'auto';
       } catch (e) { vg.theme = themeNow(); }
     }
-    function initTheme() { readThemePrefs(); applyTheme(); }
+    function initTheme() {
+      readThemePrefs();
+      try {   // follow the device's light / dark setting live (when Appearance is Automatic)
+        vg.mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const on = () => { if (vg.appearance === 'auto') applyAppearance(); };
+        if (vg.mq.addEventListener) vg.mq.addEventListener('change', on); else if (vg.mq.addListener) vg.mq.addListener(on);
+      } catch (e) { vg.mq = null; }
+      applyTheme();
+    }
+    function appearanceNow() {
+      if (vg.appearance === 'light' || vg.appearance === 'dark') return vg.appearance;
+      return vg.mq && vg.mq.matches ? 'dark' : 'light';
+    }
+    function redrawThemedCanvases() {
+      try { if (typeof bc !== 'undefined' && bc.open) drawBrainField(); } catch (e) { /* the console redraws when it opens */ }
+    }
+    function applyAppearance() {
+      document.documentElement.dataset.appearance = appearanceNow();
+      const tc = document.querySelector('meta[name="theme-color"]');
+      if (tc && themeNow() === 'apple') tc.setAttribute('content', appearanceNow() === 'dark' ? '#000000' : '#F2F2F7');
+      redrawThemedCanvases();
+      renderThemeControls();
+    }
+    function setAppearance(mode) {
+      vg.appearance = APPEARANCES.includes(mode) ? mode : 'auto';
+      try { localStorage.setItem(APPEARANCE_KEY, vg.appearance); } catch (e) { /* private mode */ }
+      applyAppearance();
+    }
     function setTheme(name) {
-      vg.theme = THEMES.includes(name) ? name : 'gridiron';
+      vg.theme = THEMES.includes(name) ? name : 'apple';
       try { localStorage.setItem(THEME_KEY, vg.theme); } catch (e) { /* private mode: still switches for this visit */ }
       document.documentElement.classList.add('theme-switching');
       setTimeout(() => document.documentElement.classList.remove('theme-switching'), 700);
       applyTheme();
-      if (typeof showToast === 'function') showToast(vg.theme === 'vangogh' ? 'Van Gogh theme on: painting the night sky…' : vg.theme === 'gridiron' ? 'Gridiron theme on.' : 'Terminal theme on.');
+      if (typeof showToast === 'function') showToast(vg.theme === 'vangogh' ? 'Van Gogh theme on: painting the night sky…' : `${THEME_NAMES[vg.theme]} theme on.`);
     }
     function toggleTheme() { setTheme(THEMES[(THEMES.indexOf(themeNow()) + 1) % THEMES.length]); }
     function setThemeMotion(on) {
@@ -4828,11 +4860,13 @@
     }
     function applyTheme() {
       document.documentElement.dataset.theme = vg.theme;
+      document.documentElement.dataset.appearance = appearanceNow();
       const tc = document.querySelector('meta[name="theme-color"]');   // desktop-app title bar follows the theme
-      if (tc) tc.setAttribute('content', vg.theme === 'vangogh' ? '#0B1E3F' : vg.theme === 'gridiron' ? '#0A1118' : '#07090F');
+      if (tc) tc.setAttribute('content', vg.theme === 'apple' ? (appearanceNow() === 'dark' ? '#000000' : '#F2F2F7') : vg.theme === 'vangogh' ? '#0B1E3F' : vg.theme === 'gridiron' ? '#0A1118' : '#07090F');
       if (vg.theme === 'vangogh') { askThemeFont(); ensureSky(); }
       else teardownSky();
       if (vg.theme === 'gridiron') ensureFieldStrip(); else teardownFieldStrip();
+      redrawThemedCanvases();
       renderThemeControls();
     }
     function askThemeFont() {
@@ -4850,9 +4884,15 @@
         if (b) { b.className = t === k ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-[#07090F] transition' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition'; b.setAttribute('aria-pressed', String(t === k)); }
       });
       const m = document.getElementById('theme-motion');
-      if (m) { m.checked = vg.motion; m.disabled = t === 'terminal'; }
+      if (m) { m.checked = vg.motion; m.disabled = t === 'terminal' || t === 'apple'; }
+      APPEARANCES.forEach(k => {
+        const b = document.getElementById(`ap-btn-${k}`);
+        if (b) { b.className = vg.appearance === k ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-[#07090F] transition' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition'; b.setAttribute('aria-pressed', vg.appearance === k ? 'true' : 'false'); }
+      });
+      const ar = document.getElementById('appearance-row');
+      if (ar) ar.classList.toggle('hidden', t !== 'apple');
       const ml = document.getElementById('theme-motion-label');
-      if (ml) { ml.classList.toggle('opacity-40', t === 'terminal'); ml.textContent = t === 'gridiron' ? 'Stadium lights & motion' : 'Twinkling stars'; ml.title = t === 'vangogh' ? 'Twinkling stars' : t === 'gridiron' ? 'The stadium lights coming up, and the brain chart' : 'The Terminal theme has no animations'; }
+      if (ml) { ml.classList.toggle('opacity-40', t === 'terminal' || t === 'apple'); ml.textContent = t === 'gridiron' ? 'Stadium lights & motion' : t === 'apple' ? 'Animations' : 'Twinkling stars'; ml.title = t === 'vangogh' ? 'Twinkling stars' : t === 'gridiron' ? 'The stadium lights coming up, and the brain chart' : t === 'apple' ? 'The Apple look keeps motion to the system minimum' : 'The Terminal theme has no animations'; }
       const hb = document.getElementById('theme-toggle');
       if (hb) { const nx = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length]; hb.title = `Switch to the ${THEME_NAMES[nx]} theme`; hb.setAttribute('aria-label', hb.title); }
     }

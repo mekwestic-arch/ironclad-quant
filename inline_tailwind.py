@@ -26,7 +26,10 @@ block += '  <!-- Van Gogh theme: generated palette swap + handwritten layer (sco
 import theme_gridiron
 gi_css, gi_n = theme_gridiron.theme_css(css)
 block += '  <!-- Gridiron theme (default): generated palette swap + handwritten layer (scoped to html[data-theme="gridiron"]) -->\n  <style id="theme-gridiron">\n' + gi_css + '\n  </style>\n'
+import theme_apple
+ap_css, ap_n = theme_apple.theme_css(css)
+block += '  <!-- Apple theme (default since v2.3): light + dark palette swaps + handwritten layer (scoped to html[data-theme="apple"]) -->\n  <style id="theme-apple">\n' + ap_css + '\n  </style>\n'
 doc = doc.replace(head_cdn.group(0), block)
 assert 'cdn.tailwindcss.com' not in doc
 open(OUT, 'w', encoding='utf-8').write(doc)
-print(f'inlined {len(css)/1024:.1f} KB of Tailwind CSS + {len(vg_css)/1024:.1f} KB Van Gogh ({vg_n} colors) + {len(gi_css)/1024:.1f} KB Gridiron ({gi_n} colors) -> {len(doc)/1024:.1f} KB file')
+print(f'inlined {len(css)/1024:.1f} KB of Tailwind CSS + {len(vg_css)/1024:.1f} KB Van Gogh ({vg_n} colors) + {len(gi_css)/1024:.1f} KB Gridiron ({gi_n} colors) + {len(ap_css)/1024:.1f} KB Apple ({ap_n} colors) -> {len(doc)/1024:.1f} KB file')
