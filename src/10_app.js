@@ -1,7 +1,7 @@
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '2.1.6';
+    const APP_VERSION = '2.1.7';
     const MODEL_VERSION = 'nfl-2.0';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
     // Every key is NFL-specific so the NBA terminal and this one can live on the same web address
@@ -3226,7 +3226,9 @@
             <div class="min-w-0 cursor-pointer" onclick="openDeepDive('${ev.id}')">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h3 class="text-sm font-bold text-white hover:text-cyan-300 transition">${goldNameHtml(ev.player, ev.gold)}</h3>
-                <span class="text-[10px] font-mono text-gray-400">${escapeHtml(ev.pos || '')} · ${escapeHtml(ev.team)} vs ${escapeHtml(ev.opp)}</span>
+                ${posBadgeHtml(ev)}
+                <span class="text-[10px] font-mono text-gray-400">${escapeHtml(ev.team)} vs ${escapeHtml(ev.opp)}</span>
+                ${matchupBadgeHtml(ev)}
                 ${statusChip(ev.status)} ${ev.isAuto ? `<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">AUTO #${ev.autoRank}</span>` : ''} ${live}
               </div>
               <div class="flex items-center gap-2 mt-1 flex-wrap">

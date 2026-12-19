@@ -34,6 +34,16 @@ with sync_playwright() as p:
     again = pg.evaluate("autoTrackLive(state.currentWeek), [...ledger.decisions.values()].filter(d => d.kind === 'auto' && !d.supersededAt && d.features.weekKey === '2026-2-14').map(d => d.id + '@' + d.decidedAt).sort()")
     check('ledger: re-tracking does not rewrite a decision', again == led['at'])
 
+    # ---- position badge and matchup highlight (v2.1.7)
+    pg.evaluate("switchTab('board')"); pg.wait_for_timeout(500)
+    nb = pg.evaluate("""(() => { const b = [...document.querySelectorAll('span[title="Position"]')].map(x => x.textContent);
+      const hl = [...document.querySelectorAll('span[title]')].map(x => x.textContent).filter(t => /^(Soft vs|Tough vs|Bad defense|Elite defense)/.test(t));
+      return { badges: b.length, pos: [...new Set(b)], hl: hl.length, sample: hl.slice(0, 4) }; })()""")
+    check('NFL cards show a position badge (QB / RB / WR / TE)', nb['badges'] >= 10 and set(nb['pos']) <= {'QB', 'RB', 'WR', 'TE', 'K', 'FB'}, json.dumps(nb))
+    check('NFL cards facing a soft or tough defense for their position are highlighted', nb['hl'] >= 1, json.dumps(nb))
+    card = pg.locator('span[title="Position"]').first.locator('xpath=ancestor::div[contains(@class,"panel-glass")][1]')
+    card.evaluate("el => el.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(300); card.screenshot(path='/tmp/nfl_badge.png')
+
     if want('brain'):
         # ---- the brain
         S = pg.evaluate("brainSummary()")

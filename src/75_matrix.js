@@ -249,3 +249,36 @@
         return open ? `${main}<tr><td colspan="${nCols}" class="p-0 bg-[#07090F]">${mxGameLog(r.abbr, r.A)}</td></tr>` : main;
       }).join('') || `<tr><td colspan="${nCols}" class="p-4 text-xs text-gray-500">No defenses to show.</td></tr>`;
     }
+
+    // ---- Position badge and matchup highlight on the prop cards (v2.1.7) ------------------------------------------
+    // Which matrix column answers "how does this defense do against this position, in this stat". Ranks: 1 = toughest.
+    const MX_MATCH = {
+      QB: { pass_yds: 'qbPYd', pass_att: 'qbPYd', pass_cmp: 'qbPYd', pass_rush_yds: 'qbPYd', pass_td: 'qbPTd', pass_int: 'int', rush_yds: 'qbRYd', rush_att: 'qbRYd', atd: 'qbRTd' },
+      RB: { rush_yds: 'rbRYd', rush_att: 'rbRYd', rush_rec_yds: 'rbRYd', rec: 'rbRec', rec_yds: 'rbReYd', atd: 'rbRTd' },
+      WR: { rec: 'wrRec', rec_yds: 'wrReYd', rush_rec_yds: 'wrReYd', atd: 'wrReTd' },
+      TE: { rec: 'teRec', rec_yds: 'teReYd', rush_rec_yds: 'teReYd', atd: 'teReTd' }
+    };
+    function posBadgeHtml(ev) {
+      const p = String(ev?.pos || '').toUpperCase();
+      return p ? `<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-200 border border-sky-500/30" title="Position">${escapeHtml(p)}</span>` : '';
+    }
+    function matchupBadgeHtml(ev) {
+      if (!ev?.opp || !ev.weekKey) return '';
+      let R;
+      try { R = matrixTable(ordOfWeekKey(ev.weekKey) || 999999, parseWeekKey(ev.weekKey)?.season || null); } catch (e) { return ''; }
+      const chip = (good, txt, tip) => `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${good ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-rose-500/15 text-rose-300 border-rose-500/35'}" title="${escapeHtml(tip)}">${escapeHtml(txt)}</span>`;
+      const pos = String(ev.pos || '').toUpperCase();
+      const key = MX_MATCH[pos]?.[ev.market];
+      const rk = key ? R.ranks[key]?.by.get(ev.opp) : null, n = key ? R.ranks[key]?.n : 0;
+      // pass_int: "tough" = makes the most INTs, which is good for an INT Over; flip the colors for that market.
+      const flip = ev.market === 'pass_int';
+      if (isNum(rk) && n >= 20) {
+        const what = `${MX_STATS[key].label.toLowerCase()} to ${pos}s`;
+        if (rk > n - 8) return chip(!flip, `Soft vs ${pos} #${rk}`, `${ev.opp} rank ${rk} of ${n} in ${what} (${n} = allows the most)`);
+        if (rk <= 8) return chip(flip, `Tough vs ${pos} #${rk}`, `${ev.opp} rank ${rk} of ${n} in ${what} (1 = allows the least)`);
+      }
+      const pr = R.ranks.pts?.by.get(ev.opp), pn = R.ranks.pts?.n || 0;
+      if (isNum(pr) && pn >= 20 && pr > pn - 6) return chip(true, `Bad defense #${pr}`, `${ev.opp} allow the ${pr === pn ? 'most' : ordinal(pn + 1 - pr) + ' most'} points per game`);
+      if (isNum(pr) && pn >= 20 && pr <= 6) return chip(false, `Elite defense #${pr}`, `${ev.opp} allow the ${pr === 1 ? 'fewest' : ordinal(pr) + ' fewest'} points per game`);
+      return '';
+    }
