@@ -2,8 +2,12 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script>try { var t = localStorage.getItem('ironclad.v2.theme'); if (!localStorage.getItem('ironclad.v2.themeV3')) t = 'courtside'; document.documentElement.setAttribute('data-theme', t === 'vangogh' || t === 'terminal' ? t : 'courtside'); } catch (e) { document.documentElement.setAttribute('data-theme', 'courtside'); }
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>(function () { var d = document.documentElement, t = 'apple', a = 'auto';
+    try { t = localStorage.getItem('ironclad.v2.theme'); if (!localStorage.getItem('ironclad.v2.themeV36')) t = 'apple'; a = localStorage.getItem('ironclad.v2.appearance') || 'auto'; } catch (e) { t = 'apple'; }
+    d.setAttribute('data-theme', t === 'vangogh' || t === 'terminal' || t === 'courtside' ? t : 'apple');
+    var dark = a === 'dark' || (a !== 'light' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    d.setAttribute('data-appearance', dark ? 'dark' : 'light'); })();
   // Home-screen icon + app manifest: only when served from a web address (the files sit next to index.html there)
   try { if (/^https?:$/.test(location.protocol)) { [['apple-touch-icon', 'apple-touch-icon.png'], ['manifest', 'manifest.webmanifest']].forEach(function (x) { var l = document.createElement('link'); l.rel = x[0]; l.href = x[1]; document.head.appendChild(l); }); } } catch (e) { }</script>
   <title>IRONCLAD QUANT // NBA Edge &amp; Usage Terminal v2</title>
@@ -554,6 +558,597 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
 @media (max-width: 639px) { html[data-theme="courtside"] .ct-tagline { display: none !important; } html[data-theme="courtside"] header h1 { font-size: 1.3rem; } }
 
   </style>
+  <!-- Apple theme (default since v3.6): generated light + dark palette swaps + handwritten layer (scoped to html[data-theme="apple"]) -->
+  <style id="theme-apple">
+html[data-theme="apple"][data-appearance="light"] .divide-\[\#1B253A\]\/60 > :not([hidden]) ~ :not([hidden]){border-color:rgb(227 227 232 / 0.6)}
+html[data-theme="apple"][data-appearance="light"] .divide-\[\#1B253A\]\/70 > :not([hidden]) ~ :not([hidden]){border-color:rgb(227 227 232 / 0.7)}
+html[data-theme="apple"][data-appearance="light"] .border-\[\#1B253A\]{border-color:rgb(227 227 232 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .border-\[\#1B253A\]\/60{border-color:rgb(227 227 232 / 0.6)}
+html[data-theme="apple"][data-appearance="light"] .border-\[\#2D3D5E\]{border-color:rgb(199 199 204 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .border-\[\#D4AF37\]\/40{border-color:rgb(143 106 0 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .border-\[\#D4AF37\]\/50{border-color:rgb(143 106 0 / 0.5)}
+html[data-theme="apple"][data-appearance="light"] .border-\[\#D4AF37\]\/60{border-color:rgb(143 106 0 / 0.6)}
+html[data-theme="apple"][data-appearance="light"] .border-amber-500\/20{border-color:rgb(255 149 0 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .border-amber-500\/25{border-color:rgb(255 149 0 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .border-amber-500\/30{border-color:rgb(255 149 0 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .border-amber-500\/40{border-color:rgb(255 149 0 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .border-amber-500\/60{border-color:rgb(255 149 0 / 0.6)}
+html[data-theme="apple"][data-appearance="light"] .border-cyan-500{border-color:rgb(0 122 255 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .border-cyan-500\/20{border-color:rgb(0 122 255 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .border-cyan-500\/25{border-color:rgb(0 122 255 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .border-cyan-500\/30{border-color:rgb(0 122 255 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .border-cyan-500\/40{border-color:rgb(0 122 255 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .border-cyan-500\/50{border-color:rgb(0 122 255 / 0.5)}
+html[data-theme="apple"][data-appearance="light"] .border-cyan-500\/60{border-color:rgb(0 122 255 / 0.6)}
+html[data-theme="apple"][data-appearance="light"] .border-emerald-500\/20{border-color:rgb(52 199 89 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .border-emerald-500\/25{border-color:rgb(52 199 89 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .border-emerald-500\/30{border-color:rgb(52 199 89 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .border-emerald-500\/35{border-color:rgb(52 199 89 / 0.35)}
+html[data-theme="apple"][data-appearance="light"] .border-emerald-500\/40{border-color:rgb(52 199 89 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .border-emerald-500\/50{border-color:rgb(52 199 89 / 0.5)}
+html[data-theme="apple"][data-appearance="light"] .border-fuchsia-500\/20{border-color:rgb(255 45 85 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .border-fuchsia-500\/25{border-color:rgb(255 45 85 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .border-fuchsia-500\/30{border-color:rgb(255 45 85 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .border-fuchsia-500\/35{border-color:rgb(255 45 85 / 0.35)}
+html[data-theme="apple"][data-appearance="light"] .border-fuchsia-500\/40{border-color:rgb(255 45 85 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .border-gray-700{border-color:rgb(199 199 204 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .border-rose-500\/25{border-color:rgb(255 59 48 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .border-rose-500\/30{border-color:rgb(255 59 48 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .border-rose-500\/35{border-color:rgb(255 59 48 / 0.35)}
+html[data-theme="apple"][data-appearance="light"] .border-rose-500\/40{border-color:rgb(255 59 48 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .border-sky-500\/30{border-color:rgb(50 173 230 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .border-violet-500\/25{border-color:rgb(88 86 214 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .border-violet-500\/30{border-color:rgb(88 86 214 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .border-violet-500\/40{border-color:rgb(88 86 214 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#07090F\]{background-color:rgb(242 242 247 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#07090F\]\/95{background-color:rgb(242 242 247 / 0.95)}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#0A0F1A\]{background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#0B1220\]\/95{background-color:rgb(255 255 255 / 0.95)}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#0D1320\]{background-color:rgb(242 242 247 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#1B253A\]{background-color:rgb(227 227 232 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#C4B5FD\]{background-color:rgb(58 56 166 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#D4AF37\]\/10{background-color:rgb(143 106 0 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .bg-\[\#D4AF37\]\/15{background-color:rgb(143 106 0 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-amber-400{background-color:rgb(166 76 0 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-amber-500{background-color:rgb(255 149 0 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-amber-500\/10{background-color:rgb(255 149 0 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .bg-amber-500\/15{background-color:rgb(255 149 0 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-amber-500\/20{background-color:rgb(255 149 0 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .bg-black\/70{background-color:rgb(0 0 0 / 0.7)}
+html[data-theme="apple"][data-appearance="light"] .bg-black\/75{background-color:rgb(0 0 0 / 0.75)}
+html[data-theme="apple"][data-appearance="light"] .bg-black\/80{background-color:rgb(0 0 0 / 0.8)}
+html[data-theme="apple"][data-appearance="light"] .bg-cyan-400{background-color:rgb(0 98 204 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-cyan-500{background-color:rgb(0 122 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-cyan-500\/10{background-color:rgb(0 122 255 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .bg-cyan-500\/15{background-color:rgb(0 122 255 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-emerald-400{background-color:rgb(30 123 55 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-emerald-500{background-color:rgb(52 199 89 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-emerald-500\/10{background-color:rgb(52 199 89 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .bg-emerald-500\/15{background-color:rgb(52 199 89 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-emerald-500\/20{background-color:rgb(52 199 89 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .bg-emerald-500\/25{background-color:rgb(52 199 89 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .bg-fuchsia-300{background-color:rgb(163 0 45 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-fuchsia-400{background-color:rgb(184 0 51 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-fuchsia-500\/10{background-color:rgb(255 45 85 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .bg-fuchsia-500\/15{background-color:rgb(255 45 85 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-fuchsia-500\/20{background-color:rgb(255 45 85 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .bg-fuchsia-500\/35{background-color:rgb(255 45 85 / 0.35)}
+html[data-theme="apple"][data-appearance="light"] .bg-gray-400{background-color:rgb(94 94 99 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-gray-500{background-color:rgb(110 110 115 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-gray-500\/20{background-color:rgb(110 110 115 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .bg-gray-600{background-color:rgb(142 142 147 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-gray-700{background-color:rgb(199 199 204 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-gray-800{background-color:rgb(229 229 234 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-rose-400{background-color:rgb(204 15 29 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-rose-500{background-color:rgb(255 59 48 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-rose-500\/10{background-color:rgb(255 59 48 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .bg-rose-500\/15{background-color:rgb(255 59 48 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-rose-500\/20{background-color:rgb(255 59 48 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .bg-rose-500\/30{background-color:rgb(255 59 48 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .bg-sky-400{background-color:rgb(0 101 143 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-sky-500\/15{background-color:rgb(50 173 230 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-sky-500\/25{background-color:rgb(50 173 230 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .bg-violet-400{background-color:rgb(68 66 184 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-violet-500{background-color:rgb(88 86 214 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .bg-violet-500\/10{background-color:rgb(88 86 214 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .bg-violet-500\/15{background-color:rgb(88 86 214 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .bg-violet-500\/20{background-color:rgb(88 86 214 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .bg-violet-500\/25{background-color:rgb(88 86 214 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .bg-white\/50{background-color:rgb(29 29 31 / 0.5)}
+html[data-theme="apple"][data-appearance="light"] .from-emerald-500{--tw-gradient-from:#34c759 var(--tw-gradient-from-position);--tw-gradient-to:rgb(52 199 89 / 0) var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="light"] .from-violet-500{--tw-gradient-from:#5856d6 var(--tw-gradient-from-position);--tw-gradient-to:rgb(88 86 214 / 0) var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="light"] .via-cyan-500{--tw-gradient-to:rgb(0 122 255 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #007aff var(--tw-gradient-via-position), var(--tw-gradient-to)}
+html[data-theme="apple"][data-appearance="light"] .to-cyan-500{--tw-gradient-to:#007aff var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="light"] .to-violet-500{--tw-gradient-to:#5856d6 var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="light"] .text-\[\#07090F\]{color:rgb(242 242 247 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-\[\#D4AF37\]{color:rgb(143 106 0 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-\[\#FFD700\]{color:rgb(148 108 0 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-amber-200{color:rgb(133 61 0 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-amber-300{color:rgb(153 70 0 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-amber-300\/80{color:rgb(153 70 0 / 0.8)}
+html[data-theme="apple"][data-appearance="light"] .text-amber-400{color:rgb(166 76 0 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-cyan-200{color:rgb(0 69 143 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-cyan-300{color:rgb(0 85 179 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-cyan-400{color:rgb(0 98 204 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-cyan-400\/80{color:rgb(0 98 204 / 0.8)}
+html[data-theme="apple"][data-appearance="light"] .text-cyan-50{color:rgb(0 43 92 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-emerald-300{color:rgb(24 107 48 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-emerald-400{color:rgb(30 123 55 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-fuchsia-200{color:rgb(138 0 38 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-gray-100{color:rgb(29 29 31 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-gray-200{color:rgb(44 44 46 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-gray-300{color:rgb(58 58 60 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-gray-400{color:rgb(94 94 99 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-gray-500{color:rgb(110 110 115 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-gray-600{color:rgb(142 142 147 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-rose-100{color:rgb(134 0 11 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-rose-200{color:rgb(161 0 14 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-rose-300{color:rgb(186 0 17 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-rose-400{color:rgb(204 15 29 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-sky-100{color:rgb(0 63 94 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-sky-200{color:rgb(0 75 112 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-sky-300{color:rgb(0 90 133 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-violet-100{color:rgb(40 39 122 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-violet-200{color:rgb(48 47 143 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-violet-300{color:rgb(58 56 166 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .text-white{color:rgb(29 29 31 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .placeholder-gray-500::placeholder{color:rgb(110 110 115 / var(--tw-placeholder-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .accent-\[\#D4AF37\]{accent-color:#8f6a00}
+html[data-theme="apple"][data-appearance="light"] .accent-cyan-500{accent-color:#007aff}
+html[data-theme="apple"][data-appearance="light"] .shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)}
+html[data-theme="apple"][data-appearance="light"] .shadow-cyan-500\/15{--tw-shadow-color:rgb(0 122 255 / 0.15)}
+html[data-theme="apple"][data-appearance="light"] .shadow-cyan-500\/20{--tw-shadow-color:rgb(0 122 255 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .shadow-emerald-500\/20{--tw-shadow-color:rgb(52 199 89 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .ring-emerald-400\/40{--tw-ring-color:rgb(30 123 55 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .selection\:bg-cyan-500\/30 *::selection{background-color:rgb(0 122 255 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .selection\:text-cyan-200 *::selection{color:rgb(0 69 143 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .selection\:bg-cyan-500\/30::selection{background-color:rgb(0 122 255 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .selection\:text-cyan-200::selection{color:rgb(0 69 143 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:border-cyan-500\/40:hover{border-color:rgb(0 122 255 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .hover\:border-gray-600:hover{border-color:rgb(142 142 147 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-\[\#0D1320\]:hover{background-color:rgb(242 242 247 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-\[\#131D30\]:hover{background-color:rgb(232 232 237 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-\[\#D4AF37\]\/20:hover{background-color:rgb(143 106 0 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-\[\#D4AF37\]\/30:hover{background-color:rgb(143 106 0 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-cyan-400:hover{background-color:rgb(0 98 204 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-cyan-500:hover{background-color:rgb(0 122 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-cyan-500\/20:hover{background-color:rgb(0 122 255 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-cyan-500\/25:hover{background-color:rgb(0 122 255 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-emerald-500\/25:hover{background-color:rgb(52 199 89 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-fuchsia-500:hover{background-color:rgb(255 45 85 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-gray-700:hover{background-color:rgb(199 199 204 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-gray-800:hover{background-color:rgb(229 229 234 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-gray-800\/40:hover{background-color:rgb(229 229 234 / 0.4)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-rose-500\/20:hover{background-color:rgb(255 59 48 / 0.2)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-rose-500\/25:hover{background-color:rgb(255 59 48 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-sky-500\/25:hover{background-color:rgb(50 173 230 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-violet-400:hover{background-color:rgb(68 66 184 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-violet-500:hover{background-color:rgb(88 86 214 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-violet-500\/25:hover{background-color:rgb(88 86 214 / 0.25)}
+html[data-theme="apple"][data-appearance="light"] .hover\:bg-violet-500\/30:hover{background-color:rgb(88 86 214 / 0.3)}
+html[data-theme="apple"][data-appearance="light"] .hover\:from-emerald-400:hover{--tw-gradient-from:#1e7b37 var(--tw-gradient-from-position);--tw-gradient-to:rgb(30 123 55 / 0) var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="light"] .hover\:to-cyan-400:hover{--tw-gradient-to:#0062cc var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="light"] .hover\:text-\[\#07090F\]:hover{color:rgb(242 242 247 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:text-cyan-300:hover{color:rgb(0 85 179 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:text-rose-300:hover{color:rgb(186 0 17 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:text-rose-400:hover{color:rgb(204 15 29 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .hover\:text-white:hover{color:rgb(29 29 31 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .focus\:border-\[\#D4AF37\]:focus{border-color:rgb(143 106 0 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .focus\:border-cyan-500:focus{border-color:rgb(0 122 255 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .focus\:border-emerald-400:focus{border-color:rgb(30 123 55 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .focus\:border-fuchsia-400:focus{border-color:rgb(184 0 51 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="light"] .focus\:border-violet-500:focus{border-color:rgb(88 86 214 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .divide-\[\#1B253A\]\/60 > :not([hidden]) ~ :not([hidden]){border-color:rgb(56 56 58 / 0.6)}
+html[data-theme="apple"][data-appearance="dark"] .divide-\[\#1B253A\]\/70 > :not([hidden]) ~ :not([hidden]){border-color:rgb(56 56 58 / 0.7)}
+html[data-theme="apple"][data-appearance="dark"] .border-\[\#1B253A\]{border-color:rgb(56 56 58 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .border-\[\#1B253A\]\/60{border-color:rgb(56 56 58 / 0.6)}
+html[data-theme="apple"][data-appearance="dark"] .border-\[\#2D3D5E\]{border-color:rgb(72 72 74 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .border-\[\#D4AF37\]\/40{border-color:rgb(255 214 10 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .border-\[\#D4AF37\]\/50{border-color:rgb(255 214 10 / 0.5)}
+html[data-theme="apple"][data-appearance="dark"] .border-\[\#D4AF37\]\/60{border-color:rgb(255 214 10 / 0.6)}
+html[data-theme="apple"][data-appearance="dark"] .border-amber-500\/20{border-color:rgb(255 159 10 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .border-amber-500\/25{border-color:rgb(255 159 10 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .border-amber-500\/30{border-color:rgb(255 159 10 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .border-amber-500\/40{border-color:rgb(255 159 10 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .border-amber-500\/60{border-color:rgb(255 159 10 / 0.6)}
+html[data-theme="apple"][data-appearance="dark"] .border-cyan-500{border-color:rgb(10 132 255 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .border-cyan-500\/20{border-color:rgb(10 132 255 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .border-cyan-500\/25{border-color:rgb(10 132 255 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .border-cyan-500\/30{border-color:rgb(10 132 255 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .border-cyan-500\/40{border-color:rgb(10 132 255 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .border-cyan-500\/50{border-color:rgb(10 132 255 / 0.5)}
+html[data-theme="apple"][data-appearance="dark"] .border-cyan-500\/60{border-color:rgb(10 132 255 / 0.6)}
+html[data-theme="apple"][data-appearance="dark"] .border-emerald-500\/20{border-color:rgb(48 209 88 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .border-emerald-500\/25{border-color:rgb(48 209 88 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .border-emerald-500\/30{border-color:rgb(48 209 88 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .border-emerald-500\/35{border-color:rgb(48 209 88 / 0.35)}
+html[data-theme="apple"][data-appearance="dark"] .border-emerald-500\/40{border-color:rgb(48 209 88 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .border-emerald-500\/50{border-color:rgb(48 209 88 / 0.5)}
+html[data-theme="apple"][data-appearance="dark"] .border-fuchsia-500\/20{border-color:rgb(255 55 95 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .border-fuchsia-500\/25{border-color:rgb(255 55 95 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .border-fuchsia-500\/30{border-color:rgb(255 55 95 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .border-fuchsia-500\/35{border-color:rgb(255 55 95 / 0.35)}
+html[data-theme="apple"][data-appearance="dark"] .border-fuchsia-500\/40{border-color:rgb(255 55 95 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .border-gray-700{border-color:rgb(72 72 74 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .border-rose-500\/25{border-color:rgb(255 69 58 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .border-rose-500\/30{border-color:rgb(255 69 58 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .border-rose-500\/35{border-color:rgb(255 69 58 / 0.35)}
+html[data-theme="apple"][data-appearance="dark"] .border-rose-500\/40{border-color:rgb(255 69 58 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .border-sky-500\/30{border-color:rgb(64 200 240 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .border-violet-500\/25{border-color:rgb(94 92 230 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .border-violet-500\/30{border-color:rgb(94 92 230 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .border-violet-500\/40{border-color:rgb(94 92 230 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#07090F\]{background-color:rgb(44 44 46 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#07090F\]\/95{background-color:rgb(44 44 46 / 0.95)}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#0A0F1A\]{background-color:rgb(28 28 30 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#0B1220\]\/95{background-color:rgb(28 28 30 / 0.95)}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#0D1320\]{background-color:rgb(44 44 46 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#1B253A\]{background-color:rgb(56 56 58 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#C4B5FD\]{background-color:rgb(166 164 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#D4AF37\]\/10{background-color:rgb(255 214 10 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .bg-\[\#D4AF37\]\/15{background-color:rgb(255 214 10 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-amber-400{background-color:rgb(255 179 64 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-amber-500{background-color:rgb(255 159 10 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-amber-500\/10{background-color:rgb(255 159 10 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .bg-amber-500\/15{background-color:rgb(255 159 10 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-amber-500\/20{background-color:rgb(255 159 10 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .bg-black\/70{background-color:rgb(0 0 0 / 0.7)}
+html[data-theme="apple"][data-appearance="dark"] .bg-black\/75{background-color:rgb(0 0 0 / 0.75)}
+html[data-theme="apple"][data-appearance="dark"] .bg-black\/80{background-color:rgb(0 0 0 / 0.8)}
+html[data-theme="apple"][data-appearance="dark"] .bg-cyan-400{background-color:rgb(64 156 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-cyan-500{background-color:rgb(10 132 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-cyan-500\/10{background-color:rgb(10 132 255 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .bg-cyan-500\/15{background-color:rgb(10 132 255 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-emerald-400{background-color:rgb(76 216 111 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-emerald-500{background-color:rgb(48 209 88 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-emerald-500\/10{background-color:rgb(48 209 88 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .bg-emerald-500\/15{background-color:rgb(48 209 88 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-emerald-500\/20{background-color:rgb(48 209 88 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .bg-emerald-500\/25{background-color:rgb(48 209 88 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .bg-fuchsia-300{background-color:rgb(255 138 161 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-fuchsia-400{background-color:rgb(255 100 130 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-fuchsia-500\/10{background-color:rgb(255 55 95 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .bg-fuchsia-500\/15{background-color:rgb(255 55 95 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-fuchsia-500\/20{background-color:rgb(255 55 95 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .bg-fuchsia-500\/35{background-color:rgb(255 55 95 / 0.35)}
+html[data-theme="apple"][data-appearance="dark"] .bg-gray-400{background-color:rgb(174 174 178 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-gray-500{background-color:rgb(152 152 157 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-gray-500\/20{background-color:rgb(152 152 157 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .bg-gray-600{background-color:rgb(99 99 102 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-gray-700{background-color:rgb(72 72 74 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-gray-800{background-color:rgb(44 44 46 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-rose-400{background-color:rgb(255 105 97 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-rose-500{background-color:rgb(255 69 58 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-rose-500\/10{background-color:rgb(255 69 58 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .bg-rose-500\/15{background-color:rgb(255 69 58 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-rose-500\/20{background-color:rgb(255 69 58 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .bg-rose-500\/30{background-color:rgb(255 69 58 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .bg-sky-400{background-color:rgb(100 210 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-sky-500\/15{background-color:rgb(64 200 240 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-sky-500\/25{background-color:rgb(64 200 240 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .bg-violet-400{background-color:rgb(138 136 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-violet-500{background-color:rgb(94 92 230 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .bg-violet-500\/10{background-color:rgb(94 92 230 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .bg-violet-500\/15{background-color:rgb(94 92 230 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .bg-violet-500\/20{background-color:rgb(94 92 230 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .bg-violet-500\/25{background-color:rgb(94 92 230 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .bg-white\/50{background-color:rgb(245 245 247 / 0.5)}
+html[data-theme="apple"][data-appearance="dark"] .from-emerald-500{--tw-gradient-from:#30d158 var(--tw-gradient-from-position);--tw-gradient-to:rgb(48 209 88 / 0) var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="dark"] .from-violet-500{--tw-gradient-from:#5e5ce6 var(--tw-gradient-from-position);--tw-gradient-to:rgb(94 92 230 / 0) var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="dark"] .via-cyan-500{--tw-gradient-to:rgb(10 132 255 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #0a84ff var(--tw-gradient-via-position), var(--tw-gradient-to)}
+html[data-theme="apple"][data-appearance="dark"] .to-cyan-500{--tw-gradient-to:#0a84ff var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="dark"] .to-violet-500{--tw-gradient-to:#5e5ce6 var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="dark"] .text-\[\#07090F\]{color:rgb(44 44 46 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-\[\#D4AF37\]{color:rgb(255 214 10 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-\[\#FFD700\]{color:rgb(255 214 10 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-amber-200{color:rgb(255 211 143 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-amber-300{color:rgb(255 193 92 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-amber-300\/80{color:rgb(255 193 92 / 0.8)}
+html[data-theme="apple"][data-appearance="dark"] .text-amber-400{color:rgb(255 179 64 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-cyan-200{color:rgb(158 203 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-cyan-300{color:rgb(108 178 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-cyan-400{color:rgb(64 156 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-cyan-400\/80{color:rgb(64 156 255 / 0.8)}
+html[data-theme="apple"][data-appearance="dark"] .text-cyan-50{color:rgb(229 241 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-emerald-300{color:rgb(110 221 138 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-emerald-400{color:rgb(76 216 111 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-fuchsia-200{color:rgb(255 173 190 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-gray-100{color:rgb(245 245 247 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-gray-200{color:rgb(229 229 234 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-gray-300{color:rgb(209 209 214 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-gray-400{color:rgb(174 174 178 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-gray-500{color:rgb(152 152 157 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-gray-600{color:rgb(99 99 102 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-rose-100{color:rgb(255 211 208 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-rose-200{color:rgb(255 176 170 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-rose-300{color:rgb(255 140 132 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-rose-400{color:rgb(255 105 97 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-sky-100{color:rgb(204 241 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-sky-200{color:rgb(166 230 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-sky-300{color:rgb(130 220 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-violet-100{color:rgb(221 220 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-violet-200{color:rgb(195 194 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-violet-300{color:rgb(166 164 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .text-white{color:rgb(245 245 247 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .placeholder-gray-500::placeholder{color:rgb(152 152 157 / var(--tw-placeholder-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .accent-\[\#D4AF37\]{accent-color:#ffd60a}
+html[data-theme="apple"][data-appearance="dark"] .accent-cyan-500{accent-color:#0a84ff}
+html[data-theme="apple"][data-appearance="dark"] .shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)}
+html[data-theme="apple"][data-appearance="dark"] .shadow-cyan-500\/15{--tw-shadow-color:rgb(10 132 255 / 0.15)}
+html[data-theme="apple"][data-appearance="dark"] .shadow-cyan-500\/20{--tw-shadow-color:rgb(10 132 255 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .shadow-emerald-500\/20{--tw-shadow-color:rgb(48 209 88 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .ring-emerald-400\/40{--tw-ring-color:rgb(76 216 111 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .selection\:bg-cyan-500\/30 *::selection{background-color:rgb(10 132 255 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .selection\:text-cyan-200 *::selection{color:rgb(158 203 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .selection\:bg-cyan-500\/30::selection{background-color:rgb(10 132 255 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .selection\:text-cyan-200::selection{color:rgb(158 203 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:border-cyan-500\/40:hover{border-color:rgb(10 132 255 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:border-gray-600:hover{border-color:rgb(99 99 102 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-\[\#0D1320\]:hover{background-color:rgb(44 44 46 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-\[\#131D30\]:hover{background-color:rgb(58 58 60 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-\[\#D4AF37\]\/20:hover{background-color:rgb(255 214 10 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-\[\#D4AF37\]\/30:hover{background-color:rgb(255 214 10 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-cyan-400:hover{background-color:rgb(64 156 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-cyan-500:hover{background-color:rgb(10 132 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-cyan-500\/20:hover{background-color:rgb(10 132 255 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-cyan-500\/25:hover{background-color:rgb(10 132 255 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-emerald-500\/25:hover{background-color:rgb(48 209 88 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-fuchsia-500:hover{background-color:rgb(255 55 95 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-gray-700:hover{background-color:rgb(72 72 74 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-gray-800:hover{background-color:rgb(44 44 46 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-gray-800\/40:hover{background-color:rgb(44 44 46 / 0.4)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-rose-500\/20:hover{background-color:rgb(255 69 58 / 0.2)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-rose-500\/25:hover{background-color:rgb(255 69 58 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-sky-500\/25:hover{background-color:rgb(64 200 240 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-violet-400:hover{background-color:rgb(138 136 255 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-violet-500:hover{background-color:rgb(94 92 230 / var(--tw-bg-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-violet-500\/25:hover{background-color:rgb(94 92 230 / 0.25)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:bg-violet-500\/30:hover{background-color:rgb(94 92 230 / 0.3)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:from-emerald-400:hover{--tw-gradient-from:#4cd86f var(--tw-gradient-from-position);--tw-gradient-to:rgb(76 216 111 / 0) var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:to-cyan-400:hover{--tw-gradient-to:#409cff var(--tw-gradient-to-position)}
+html[data-theme="apple"][data-appearance="dark"] .hover\:text-\[\#07090F\]:hover{color:rgb(44 44 46 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:text-cyan-300:hover{color:rgb(108 178 255 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:text-rose-300:hover{color:rgb(255 140 132 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:text-rose-400:hover{color:rgb(255 105 97 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .hover\:text-white:hover{color:rgb(245 245 247 / var(--tw-text-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .focus\:border-\[\#D4AF37\]:focus{border-color:rgb(255 214 10 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .focus\:border-cyan-500:focus{border-color:rgb(10 132 255 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .focus\:border-emerald-400:focus{border-color:rgb(76 216 111 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .focus\:border-fuchsia-400:focus{border-color:rgb(255 100 130 / var(--tw-border-opacity, 1))}
+html[data-theme="apple"][data-appearance="dark"] .focus\:border-violet-500:focus{border-color:rgb(94 92 230 / var(--tw-border-opacity, 1))}
+/* ===== Apple: handwritten layer (the light and dark palette swaps above are generated by theme_apple.py) =====
+   Apple's Human Interface Guidelines, applied to a dense analytics app: San Francisco with tabular figures,
+   the system palette, grouped backgrounds with white cards (black and #1C1C1E in dark), hairline separators,
+   a frosted toolbar, a segmented control for the tabs, and a frosted tab bar with icons on iPhone.
+   Follows the device's light / dark setting unless Tab 6 → Look → Appearance says otherwise. */
+.ap-only { display: none !important; }
+html[data-theme="apple"] .ap-only { display: inline-flex !important; }
+html[data-theme="apple"] .ap-hide { display: none !important; }
+
+html[data-theme="apple"][data-appearance="light"] {
+  color-scheme: light;
+  --ap-bg: #F2F2F7; --ap-card: #FFFFFF; --ap-fill: rgba(118,118,128,0.12); --ap-fill2: rgba(118,118,128,0.2);
+  --ap-sep: rgba(60,60,67,0.16); --ap-label: #1D1D1F; --ap-label2: #6E6E73; --ap-label3: #8E8E93;
+  --ap-blue: #007AFF; --ap-blue-text: #0062CC; --ap-tab-off: #8E8E93;
+  --ap-material: rgba(249,249,251,0.78); --ap-material-solid: #F9F9FB;
+  --ap-shadow: 0 0.5px 1px rgba(0,0,0,0.04), 0 2px 10px rgba(0,0,0,0.045);
+  --ap-shadow-lift: 0 6px 24px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06);
+  --ap-seg-on: #FFFFFF; --ap-seg-shadow: 0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04);
+  --ap-scrim: rgba(0,0,0,0.32); --ap-gold: #946C00;
+}
+html[data-theme="apple"][data-appearance="dark"] {
+  color-scheme: dark;
+  --ap-bg: #000000; --ap-card: #1C1C1E; --ap-fill: rgba(118,118,128,0.24); --ap-fill2: rgba(118,118,128,0.32);
+  --ap-sep: rgba(84,84,88,0.6); --ap-label: #F5F5F7; --ap-label2: #AEAEB2; --ap-label3: #8E8E93;
+  --ap-blue: #0A84FF; --ap-blue-text: #409CFF; --ap-tab-off: #8E8E93;
+  --ap-material: rgba(28,28,30,0.72); --ap-material-solid: #1C1C1E;
+  --ap-shadow: none; --ap-shadow-lift: 0 8px 30px rgba(0,0,0,0.55);
+  --ap-seg-on: #636366; --ap-seg-shadow: 0 3px 8px rgba(0,0,0,0.24), 0 3px 1px rgba(0,0,0,0.08);
+  --ap-scrim: rgba(0,0,0,0.5); --ap-gold: #FFD60A;
+}
+
+/* ---------- type: San Francisco, tabular figures, no tracked-out caps ---------- */
+html[data-theme="apple"] body {
+  background-color: var(--ap-bg); color: var(--ap-label);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-synthesis: none; letter-spacing: -0.003em;
+}
+html[data-theme="apple"] .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+html[data-theme="apple"] .uppercase { text-transform: none; letter-spacing: 0; }
+html[data-theme="apple"] .tracking-wider, html[data-theme="apple"] .tracking-widest { letter-spacing: 0; }
+html[data-theme="apple"] .font-extrabold { font-weight: 700; }
+html[data-theme="apple"] .font-bold { font-weight: 600; }
+html[data-theme="apple"] .text-\[9px\] { font-size: 10px; line-height: 13px; }
+html[data-theme="apple"] .text-\[10px\] { font-size: 11px; line-height: 14px; }
+html[data-theme="apple"] h1, html[data-theme="apple"] h2, html[data-theme="apple"] h3 {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+html[data-theme="apple"] h2.text-sm, html[data-theme="apple"] h2.text-base { font-size: 17px; line-height: 22px; font-weight: 600; }
+html[data-theme="apple"] h3.text-sm { font-size: 15px; line-height: 20px; font-weight: 600; }
+
+/* ---------- surfaces ---------- */
+html[data-theme="apple"] .panel-glass { background-color: var(--ap-card); border-color: transparent; box-shadow: var(--ap-shadow); }
+html[data-theme="apple"][data-appearance="dark"] .panel-glass .panel-glass { background-color: #2C2C2E; }
+/* filled wells don't need an outline as well (Apple's grouped style) */
+html[data-theme="apple"] [class~="bg-[#07090F]"][class~="border"],
+html[data-theme="apple"] [class~="bg-[#0D1320]"][class~="border"] { border-color: transparent; }
+html[data-theme="apple"] .rounded-2xl { border-radius: 18px; }
+
+/* ---------- controls ---------- */
+html[data-theme="apple"] input:not([type=checkbox]):not([type=radio]):not([type=range]), html[data-theme="apple"] select, html[data-theme="apple"] textarea {
+  background-color: var(--ap-fill); border-color: transparent; color: var(--ap-label); border-radius: 10px;
+}
+html[data-theme="apple"] .bg-transparent { background-color: transparent !important; }
+html[data-theme="apple"] input::placeholder, html[data-theme="apple"] textarea::placeholder { color: var(--ap-label3); }
+html[data-theme="apple"] input:focus, html[data-theme="apple"] select:focus, html[data-theme="apple"] textarea:focus {
+  outline: none; box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--ap-blue) 35%, transparent); border-color: var(--ap-blue);
+}
+html[data-theme="apple"] select option { background-color: var(--ap-material-solid); color: var(--ap-label); }
+html[data-theme="apple"] :focus-visible { outline: 3px solid color-mix(in srgb, var(--ap-blue) 55%, transparent); outline-offset: 2px; border-radius: 10px; }
+html[data-theme="apple"] input[type=checkbox], html[data-theme="apple"] input[type=radio], html[data-theme="apple"] input[type=range] { accent-color: var(--ap-blue); }
+html[data-theme="apple"] ::selection { background: color-mix(in srgb, var(--ap-blue) 28%, transparent); color: inherit; }
+html[data-theme="apple"] button { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="apple"] button:not(:disabled) { transition-property: color, background-color, border-color, opacity, transform, box-shadow; transition-duration: 160ms; }
+  html[data-theme="apple"] button:not(:disabled):active { transform: scale(0.97); }
+}
+
+/* Text on a solid fill is white (Apple's filled buttons and badges); the dark text the app used there is too. */
+html[data-theme="apple"] .text-\[\#07090F\], html[data-theme="apple"] .hover\:text-\[\#07090F\]:hover { color: #FFFFFF !important; }
+html[data-theme="apple"] :is([class~="bg-rose-500"], [class~="bg-gray-600"], [class~="bg-cyan-500"], [class~="bg-violet-500"], [class~="bg-sky-500"], [class~="bg-fuchsia-500"]).text-white { color: #FFFFFF !important; }
+/* green, orange and yellow fills: Apple's darker shade keeps white text legible */
+html[data-theme="apple"][data-appearance="light"] [class~="bg-emerald-500"]:is(.text-\[\#07090F\], .text-white) { background-color: #248A3D !important; }
+html[data-theme="apple"][data-appearance="light"] [class~="bg-amber-500"]:is(.text-\[\#07090F\], .text-white),
+html[data-theme="apple"][data-appearance="light"] [class~="bg-amber-400"]:is(.text-\[\#07090F\], .text-white) { background-color: #C93400 !important; }
+html[data-theme="apple"][data-appearance="dark"] [class~="bg-emerald-500"].text-\[\#07090F\],
+html[data-theme="apple"][data-appearance="dark"] [class~="bg-emerald-400"].text-\[\#07090F\],
+html[data-theme="apple"][data-appearance="dark"] [class~="bg-amber-500"].text-\[\#07090F\],
+html[data-theme="apple"][data-appearance="dark"] [class~="bg-amber-400"].text-\[\#07090F\] { color: #000000 !important; }
+/* gradients become Apple's single accent fill */
+html[data-theme="apple"] .bg-gradient-to-r.from-emerald-500, html[data-theme="apple"] .bg-gradient-to-r.from-violet-500 {
+  background-image: none !important; background-color: var(--ap-blue) !important; color: #FFFFFF !important; box-shadow: none !important;
+}
+html[data-theme="apple"] .bg-gradient-to-r.from-emerald-500:hover { filter: brightness(1.08); }
+html[data-theme="apple"] [class*="shadow-cyan-500"], html[data-theme="apple"] [class*="shadow-emerald-500"] { --tw-shadow-color: transparent; --tw-shadow: 0 0 #0000; box-shadow: none; }
+html[data-theme="apple"] .animate-pulse { animation: none; }
+
+/* scrims and sheets */
+html[data-theme="apple"] .fixed.inset-0[class*="bg-black/"] { background-color: var(--ap-scrim) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html[data-theme="apple"] .fixed.inset-0 > .panel-glass, html[data-theme="apple"] #order-slip-drawer { box-shadow: var(--ap-shadow-lift); }
+
+/* ---------- the toolbar ---------- */
+html[data-theme="apple"] header {
+  background-color: var(--ap-material) !important; -webkit-backdrop-filter: saturate(180%) blur(20px) !important; backdrop-filter: saturate(180%) blur(20px) !important;
+  border-bottom: 0.5px solid var(--ap-sep) !important; padding-top: env(safe-area-inset-top);
+}
+html[data-theme="apple"] #brand-logo {
+  background-image: linear-gradient(160deg, #0A84FF 0%, #3F5EFB 55%, #5E5CE6 100%) !important; box-shadow: 0 1px 2px rgba(0,0,0,0.18), inset 0 0 0 0.5px rgba(255,255,255,0.25) !important;
+  border-radius: 9px; width: 34px; height: 34px;
+}
+html[data-theme="apple"] .ap-monogram { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; line-height: 1; }
+html[data-theme="apple"] header h1 { font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--ap-label) !important; }
+html[data-theme="apple"] .ap-tagline { font-size: 13px; font-weight: 500; color: var(--ap-label2); margin-left: 6px; letter-spacing: -0.005em; }
+html[data-theme="apple"] header .ct-chip { background-color: var(--ap-fill) !important; border-color: transparent !important; border-radius: 7px; }
+html[data-theme="apple"] header .ct-chip .rounded-full { box-shadow: none; }
+html[data-theme="apple"] .ct-scoreboard { background-color: var(--ap-fill) !important; border-color: transparent !important; border-radius: 12px; }
+html[data-theme="apple"] .ct-scoreboard [class*="border-r"] { border-right-color: var(--ap-sep) !important; }
+html[data-theme="apple"] .ct-scoreboard .text-\[9px\] { color: var(--ap-label2); }
+html[data-theme="apple"] .ct-scoreboard [id^="hdr-"], html[data-theme="apple"] .ct-scoreboard #bankroll-input { font-size: 13px; font-weight: 600; }
+html[data-theme="apple"] header button { border-color: transparent !important; border-radius: 10px; }
+html[data-theme="apple"] .gold-motor-name { color: var(--ap-gold) !important; text-shadow: none; }
+html[data-theme="apple"] .gold-motor-star { color: var(--ap-gold); text-shadow: none; }
+
+/* ---------- tabs: a segmented control on wide screens ---------- */
+html[data-theme="apple"] nav.panel-glass:has(.tab-btn) {
+  background-color: var(--ap-fill); box-shadow: none; border-radius: 11px; padding: 2px; gap: 0;
+}
+html[data-theme="apple"] .tab-btn {
+  border-radius: 9px; border: 0 !important; color: var(--ap-label) !important; background-color: transparent !important;
+  font-size: 13px; font-weight: 500 !important; padding-top: 6px; padding-bottom: 6px; position: relative;
+}
+html[data-theme="apple"] .tab-btn:hover { background-color: color-mix(in srgb, var(--ap-seg-on) 45%, transparent) !important; }
+html[data-theme="apple"] .tab-btn.font-bold { background-color: var(--ap-seg-on) !important; box-shadow: var(--ap-seg-shadow); font-weight: 600 !important; }
+html[data-theme="apple"] .tab-btn + .tab-btn::before {
+  content: ""; position: absolute; left: 0; top: 25%; bottom: 25%; width: 1px; background: var(--ap-sep); transition: opacity 160ms;
+}
+html[data-theme="apple"] .tab-btn.font-bold::before, html[data-theme="apple"] .tab-btn.font-bold + .tab-btn::before { opacity: 0; }
+html[data-theme="apple"] .tab-btn [id^="nav-"] { background-color: var(--ap-fill2) !important; color: var(--ap-label2) !important; border-radius: 999px; }
+html[data-theme="apple"] .tab-num { display: none; }
+
+/* ---------- iPhone: a frosted tab bar with icons ---------- */
+html[data-theme="apple"] .ap-tabicon { display: none; }
+@media (max-width: 767px) {
+  html[data-theme="apple"] nav.panel-glass:has(.tab-btn) {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; margin: 0; border-radius: 0; overflow: visible;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 5px 2px calc(env(safe-area-inset-bottom) + 3px);
+    background-color: var(--ap-material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    border-top: 0.5px solid var(--ap-sep); box-shadow: none;
+  }
+  html[data-theme="apple"] .tab-btn {
+    min-width: 0 !important; flex-direction: column; gap: 2px !important; padding: 2px 0 !important; border-radius: 0;
+    color: var(--ap-tab-off) !important; background-color: transparent !important; box-shadow: none !important; font-size: 10px; font-weight: 500 !important;
+  }
+  html[data-theme="apple"] .tab-btn:hover { background-color: transparent !important; }
+  html[data-theme="apple"] .tab-btn.font-bold { color: var(--ap-blue) !important; background-color: transparent !important; box-shadow: none; }
+  html[data-theme="apple"] .tab-btn + .tab-btn::before { display: none; }
+  html[data-theme="apple"] .tab-btn > span:not([id]) { display: none; }
+  html[data-theme="apple"] .tab-btn .ap-tabicon { display: block; width: 26px; height: 24px; }
+  html[data-theme="apple"] .tab-btn::after { content: attr(data-short); display: block; font-size: 10px; line-height: 12px; letter-spacing: 0.01em; }
+  html[data-theme="apple"] .tab-btn [id^="nav-"] {
+    position: absolute; top: 0; left: 50%; margin-left: 6px; padding: 0 5px !important; min-width: 17px; height: 17px; line-height: 17px;
+    background-color: #FF3B30 !important; color: #FFFFFF !important; font-size: 11px !important; text-align: center;
+  }
+  html[data-theme="apple"] main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html[data-theme="apple"] #toast-container { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  html[data-theme="apple"] header button span.hidden { display: none !important; }
+  html[data-theme="apple"] header h1 { font-size: 19px; }
+  html[data-theme="apple"] .ap-tagline { display: none !important; }
+}
+
+/* ---------- toasts ---------- */
+html[data-theme="apple"] #toast-container > * {
+  background-color: var(--ap-material) !important; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  color: var(--ap-label) !important; border: 0.5px solid var(--ap-sep) !important; border-radius: 14px !important; box-shadow: var(--ap-shadow-lift) !important;
+}
+
+/* ---------- glossary, rich text, scrollbars ---------- */
+html[data-theme="apple"] .gl { border-bottom-color: color-mix(in srgb, var(--ap-label2) 45%, transparent); }
+html[data-theme="apple"] .gl:hover { border-bottom-color: var(--ap-blue); }
+html[data-theme="apple"] .md-content h1, html[data-theme="apple"] .md-content h2, html[data-theme="apple"] .md-content strong { color: var(--ap-label); }
+html[data-theme="apple"] .md-content h2 { border-bottom-color: var(--ap-sep); }
+html[data-theme="apple"] .md-content h3, html[data-theme="apple"] .md-content code { color: var(--ap-blue-text); }
+html[data-theme="apple"] .md-content p, html[data-theme="apple"] .md-content ul, html[data-theme="apple"] .md-content td { color: var(--ap-label); }
+html[data-theme="apple"] .md-content th { background: var(--ap-fill); color: var(--ap-label2); border-color: var(--ap-sep); }
+html[data-theme="apple"] .md-content td { border-color: var(--ap-sep); }
+html[data-theme="apple"] .md-content code { font-family: ui-monospace, "SF Mono", Menlo, monospace; background: var(--ap-fill); }
+html[data-theme="apple"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+html[data-theme="apple"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-theme="apple"] ::-webkit-scrollbar-thumb { background: var(--ap-fill2); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* ---------- charts drawn as SVG with fixed colors: map them to the system palette ---------- */
+html[data-theme="apple"] svg [stroke="#475569"], html[data-theme="apple"] svg [stroke="#334155"], html[data-theme="apple"] svg [stroke="#1B253A"] { stroke: var(--ap-sep); }
+html[data-theme="apple"] svg text[fill="#94A3B8"], html[data-theme="apple"] svg text[fill="#64748B"] { fill: var(--ap-label2); }
+html[data-theme="apple"] svg [stroke="#C4B5FD"] { stroke: var(--ap-blue); }
+html[data-theme="apple"] svg [stroke="#94A3B8"] { stroke: var(--ap-label3); }
+html[data-theme="apple"] svg [fill="#8B5CF6"] { fill: var(--ap-blue); }
+html[data-theme="apple"] .bg-\[\#C4B5FD\] { background-color: var(--ap-blue) !important; }
+html[data-theme="apple"] .bg-\[\#94A3B8\] { background-color: var(--ap-label3) !important; }
+
+/* tinted badges are capsules without an outline (grade chips included) */
+html[data-theme="apple"] span.border:not([class*="border-dashed"]), html[data-theme="apple"] .grade-chip { border-color: transparent !important; }
+html[data-theme="apple"] .grade-chip { border-radius: 8px; }
+
+/* ---------- iPhone toolbar: one title row, one scrolling row of compact actions ---------- */
+@media (max-width: 767px) {
+  html[data-theme="apple"] header > div { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+  html[data-theme="apple"] #brand-logo { width: 30px; height: 30px; border-radius: 8px; }
+  html[data-theme="apple"] .ap-monogram { font-size: 12.5px; }
+  html[data-theme="apple"] header h1 ~ .ct-chip, html[data-theme="apple"] header .ct-chip:has(#slate-badge-text) { display: none !important; }
+  html[data-theme="apple"] header .mt-0\.5 { margin-top: 1px; }
+  html[data-theme="apple"] header > div > div:last-child {
+    flex-wrap: nowrap; overflow-x: auto; width: 100%; gap: 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  html[data-theme="apple"] header > div > div:last-child::-webkit-scrollbar { display: none; }
+  html[data-theme="apple"] header > div > div:last-child > * { flex-shrink: 0; }
+  html[data-theme="apple"] header > div > div:last-child > button { padding: 7px 10px !important; font-size: 13px; min-height: 34px; }
+  html[data-theme="apple"] #gold-pill { flex-direction: row; align-items: center; }
+  html[data-theme="apple"] #gold-pill-sub { display: none; }
+  html[data-theme="apple"] #gold-pill-label { font-size: 13px; }
+}
+@media (max-width: 767px) {
+  /* the slip is the main action: top right of the title row, like an iOS navigation bar */
+  html[data-theme="apple"] header button[onclick^="toggleMobileSlip"] { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 9px); padding: 6px 12px !important; min-height: 32px; border-radius: 999px; }
+  html[data-theme="apple"] header > div > div:first-child { padding-right: 84px; }
+}
+
+  </style>
   <style>
     /* keyboard focus that is visible on the dark theme */
     :focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; border-radius: 6px; }
@@ -620,16 +1215,17 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
             </g>
           </svg>
           <span class="ct-only ct-monogram" aria-hidden="true">IQ</span>
-          <svg class="vg-hide ct-hide w-5 h-5 text-[#07090F]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <span class="ap-only ap-monogram" aria-hidden="true">IQ</span>
+          <svg class="vg-hide ct-hide ap-hide w-5 h-5 text-[#07090F]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" />
           </svg>
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
-              IRONCLAD QUANT <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span>
+              <span class="ap-hide">IRONCLAD QUANT</span><span class="ap-only">Ironclad Quant</span> <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide ap-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span><span class="ap-only ap-tagline">NBA</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.5.1</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.6.0</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -708,15 +1304,15 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
 
       <!-- 6-TAB NAVIGATION BAR -->
       <nav class="panel-glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto">
-        <button onclick="switchTab('board')" id="tab-btn-board" class="tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>1. Today's Board</span></button>
-        <button onclick="switchTab('usage')" id="tab-btn-usage" class="tab-btn flex-1 min-w-[140px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>2. L7 Usage &amp; Adv</span></button>
-        <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>3. Defensive Matrix</span></button>
-        <button onclick="switchTab('parlays')" id="tab-btn-parlays" class="tab-btn flex-1 min-w-[135px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>4. Ladder &amp; Long Shots</span></button>
-        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn flex-1 min-w-[155px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
-          <span>5. History &amp; Report Card</span>
+        <button onclick="switchTab('board')" id="tab-btn-board" data-short="Today" class="tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span><span class="tab-num">1. </span>Today's Board</span></button>
+        <button onclick="switchTab('usage')" id="tab-btn-usage" data-short="Usage" class="tab-btn flex-1 min-w-[140px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4" stroke-linecap="round"/></svg><span><span class="tab-num">2. </span>L7 Usage &amp; Adv</span></button>
+        <button onclick="switchTab('matrix')" id="tab-btn-matrix" data-short="Defense" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3l7.5 3v5.6c0 4.4-3.1 8.2-7.5 9.4-4.4-1.2-7.5-5-7.5-9.4V6L12 3z" stroke-linejoin="round"/></svg><span><span class="tab-num">3. </span>Defensive Matrix</span></button>
+        <button onclick="switchTab('parlays')" id="tab-btn-parlays" data-short="Ladder" class="tab-btn flex-1 min-w-[135px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20h4v-4h4v-4h4V8h4V4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="tab-num">4. </span>Ladder &amp; Long Shots</span></button>
+        <button onclick="switchTab('history')" id="tab-btn-history" data-short="History" class="tab-btn flex-1 min-w-[155px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="tab-num">5. </span>History &amp; Report Card</span>
           <span id="nav-hist-count" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">0</span>
         </button>
-        <button onclick="switchTab('ai')" id="tab-btn-ai" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><span>6. Data, News &amp; Settings</span></button>
+        <button onclick="switchTab('ai')" id="tab-btn-ai" data-short="Settings" class="tab-btn flex-1 min-w-[145px] py-2 px-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"><svg class="ap-tabicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5" stroke-linecap="round"/></svg><span><span class="tab-num">6. </span>Data, News &amp; Settings</span></button>
       </nav>
 
       <!-- ================================================================= -->
@@ -1273,12 +1869,22 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
           <div id="theme-row" class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-gray-400">Look</span>
             <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Theme">
+              <button id="theme-btn-apple" type="button" onclick="setTheme('apple')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Apple</button>
               <button id="theme-btn-courtside" type="button" onclick="setTheme('courtside')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Courtside</button>
               <button id="theme-btn-terminal" type="button" onclick="setTheme('terminal')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Terminal</button>
               <button id="theme-btn-vangogh" type="button" onclick="setTheme('vangogh')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Van Gogh · Starry Night</button>
             </div>
             <label id="theme-motion-label" class="inline-flex items-center gap-1.5 text-gray-400 cursor-pointer"><input id="theme-motion" type="checkbox" onchange="setThemeMotion(this.checked)" class="accent-cyan-500" checked /> Animations</label>
             <span class="text-[10px] text-gray-500">Saved in this browser.</span>
+          </div>
+          <div id="appearance-row" class="hidden flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-gray-400">Appearance</span>
+            <div class="flex items-center gap-1 bg-[#07090F] p-1 rounded-xl border border-[#1B253A]" role="group" aria-label="Appearance">
+              <button id="ap-btn-auto" type="button" onclick="setAppearance('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Automatic</button>
+              <button id="ap-btn-light" type="button" onclick="setAppearance('light')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Light</button>
+              <button id="ap-btn-dark" type="button" onclick="setAppearance('dark')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 transition">Dark</button>
+            </div>
+            <span class="text-[10px] text-gray-500">Automatic follows your device.</span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             <label class="block space-y-1"><span class="text-gray-400">Assumed book vig % (for the market baseline; ~0–1% for Novig)</span>
@@ -1613,7 +2219,7 @@ html[data-theme="courtside"] #brain-chip { color: #F7F1E8 !important; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.5.1';
+    const APP_VERSION = '3.6.0';
     const MODEL_VERSION = 'v3.2';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -13333,32 +13939,60 @@ self.onmessage = (e) => {
     // swirling flow field, haloed stars, a crescent moon, a cypress and a sleeping
     // village. Purely visual: nothing about the data or the model changes.
     // =========================================================================
-    const THEME_KEY = 'ironclad.v2.theme', THEME_MOTION_KEY = 'ironclad.v2.themeMotion';
-    const THEMES = ['courtside', 'terminal', 'vangogh'], THEME_V3_KEY = 'ironclad.v2.themeV3';
-    const THEME_NAMES = { courtside: 'Courtside', terminal: 'Terminal', vangogh: 'Van Gogh' };
-    const vg = { theme: 'courtside', motion: true, sky: null, glow: null, raf: 0, paintJob: 0, painted: false, size: null, glows: [], resizeTimer: null, fontAsked: false, paintMs: null, last: 0 };
+    // v3.6: "Apple" (Human Interface Guidelines look, light and dark) is the default; everyone is moved to it once.
+    const THEME_KEY = 'ironclad.v2.theme', THEME_MOTION_KEY = 'ironclad.v2.themeMotion', APPEARANCE_KEY = 'ironclad.v2.appearance';
+    const THEMES = ['apple', 'courtside', 'terminal', 'vangogh'], THEME_V3_KEY = 'ironclad.v2.themeV3', THEME_V36_KEY = 'ironclad.v2.themeV36';
+    const THEME_NAMES = { apple: 'Apple', courtside: 'Courtside', terminal: 'Terminal', vangogh: 'Van Gogh' };
+    const APPEARANCES = ['auto', 'light', 'dark'];
+    const vg = { theme: 'apple', appearance: 'auto', mq: null, motion: true, sky: null, glow: null, raf: 0, paintJob: 0, painted: false, size: null, glows: [], resizeTimer: null, fontAsked: false, paintMs: null, last: 0 };
 
-    function themeNow() { const t = document.documentElement.dataset.theme; return THEMES.includes(t) ? t : 'courtside'; }
+    function themeNow() { const t = document.documentElement.dataset.theme; return THEMES.includes(t) ? t : 'apple'; }
     function reducedMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
     function readThemePrefs() {
       try {
         let t = localStorage.getItem(THEME_KEY);
-        if (!localStorage.getItem(THEME_V3_KEY)) {   // v3.0: everyone gets the new look once; a later choice sticks
-          t = 'courtside';
-          localStorage.setItem(THEME_KEY, t); localStorage.setItem(THEME_V3_KEY, '1');
+        if (!localStorage.getItem(THEME_V36_KEY)) {   // v3.6: everyone gets the Apple look once; a later choice sticks
+          t = 'apple';
+          localStorage.setItem(THEME_KEY, t); localStorage.setItem(THEME_V36_KEY, '1'); localStorage.setItem(THEME_V3_KEY, '1');
         }
-        vg.theme = THEMES.includes(t) ? t : 'courtside';
+        vg.theme = THEMES.includes(t) ? t : 'apple';
         vg.motion = localStorage.getItem(THEME_MOTION_KEY) !== 'off';
+        const a = localStorage.getItem(APPEARANCE_KEY);
+        vg.appearance = APPEARANCES.includes(a) ? a : 'auto';
       } catch (e) { vg.theme = themeNow(); }
     }
-    function initTheme() { readThemePrefs(); applyTheme(); }
+    function initTheme() {
+      readThemePrefs();
+      try {   // follow the device's light / dark setting live (when Appearance is Automatic)
+        vg.mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const on = () => { if (vg.appearance === 'auto') applyAppearance(); };
+        if (vg.mq.addEventListener) vg.mq.addEventListener('change', on); else if (vg.mq.addListener) vg.mq.addListener(on);
+      } catch (e) { vg.mq = null; }
+      applyTheme();
+    }
+    function appearanceNow() {
+      if (vg.appearance === 'light' || vg.appearance === 'dark') return vg.appearance;
+      return vg.mq && vg.mq.matches ? 'dark' : 'light';
+    }
+    function applyAppearance() {
+      document.documentElement.dataset.appearance = appearanceNow();
+      const tc = document.querySelector('meta[name="theme-color"]');
+      if (tc && themeNow() === 'apple') tc.setAttribute('content', appearanceNow() === 'dark' ? '#000000' : '#F2F2F7');
+      try { if (typeof bc !== 'undefined' && bc.open) drawBrainCourt(); } catch (e) { /* the console redraws when it opens */ }
+      renderThemeControls();
+    }
+    function setAppearance(mode) {
+      vg.appearance = APPEARANCES.includes(mode) ? mode : 'auto';
+      try { localStorage.setItem(APPEARANCE_KEY, vg.appearance); } catch (e) { /* private mode */ }
+      applyAppearance();
+    }
     function setTheme(name) {
-      vg.theme = THEMES.includes(name) ? name : 'courtside';
+      vg.theme = THEMES.includes(name) ? name : 'apple';
       try { localStorage.setItem(THEME_KEY, vg.theme); } catch (e) { /* private mode: still switches for this visit */ }
       document.documentElement.classList.add('theme-switching');
       setTimeout(() => document.documentElement.classList.remove('theme-switching'), 700);
       applyTheme();
-      if (typeof showToast === 'function') showToast(vg.theme === 'vangogh' ? 'Van Gogh theme on: painting the night sky…' : vg.theme === 'courtside' ? 'Courtside theme on.' : 'Terminal theme on.');
+      if (typeof showToast === 'function') showToast(vg.theme === 'vangogh' ? 'Van Gogh theme on: painting the night sky…' : `${THEME_NAMES[vg.theme]} theme on.`);
     }
     function toggleTheme() { setTheme(THEMES[(THEMES.indexOf(themeNow()) + 1) % THEMES.length]); }
     function setThemeMotion(on) {
@@ -13369,11 +14003,13 @@ self.onmessage = (e) => {
     }
     function applyTheme() {
       document.documentElement.dataset.theme = vg.theme;
+      document.documentElement.dataset.appearance = appearanceNow();
       const tc = document.querySelector('meta[name="theme-color"]');   // desktop-app title bar follows the theme
-      if (tc) tc.setAttribute('content', vg.theme === 'vangogh' ? '#0B1E3F' : vg.theme === 'courtside' ? '#0C121E' : '#07090F');
+      if (tc) tc.setAttribute('content', vg.theme === 'apple' ? (appearanceNow() === 'dark' ? '#000000' : '#F2F2F7') : vg.theme === 'vangogh' ? '#0B1E3F' : vg.theme === 'courtside' ? '#0C121E' : '#07090F');
       if (vg.theme === 'vangogh') { askThemeFont(); ensureSky(); }
       else teardownSky();
       if (vg.theme === 'courtside') ensureCourtFloor(); else teardownCourtFloor();
+      try { if (typeof bc !== 'undefined' && bc.open) drawBrainCourt(); } catch (e) { /* the console redraws when it opens */ }
       renderThemeControls();
     }
     function askThemeFont() {
@@ -13391,9 +14027,15 @@ self.onmessage = (e) => {
         if (b) { b.className = t === k ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-[#07090F] transition' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition'; b.setAttribute('aria-pressed', String(t === k)); }
       });
       const m = document.getElementById('theme-motion');
-      if (m) { m.checked = vg.motion; m.disabled = t === 'terminal'; }
+      if (m) { m.checked = vg.motion; m.disabled = t === 'terminal' || t === 'apple'; }
+      APPEARANCES.forEach(k => {
+        const b = document.getElementById(`ap-btn-${k}`);
+        if (b) { b.className = vg.appearance === k ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500 text-[#07090F] transition' : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white transition'; b.setAttribute('aria-pressed', vg.appearance === k ? 'true' : 'false'); }
+      });
+      const ar = document.getElementById('appearance-row');
+      if (ar) ar.classList.toggle('hidden', t !== 'apple');
       const ml = document.getElementById('theme-motion-label');
-      if (ml) { ml.classList.toggle('opacity-40', t === 'terminal'); ml.title = t === 'vangogh' ? 'Twinkling stars' : t === 'courtside' ? 'The floor lights coming up, and the brain chart' : 'The Terminal theme has no animations'; }
+      if (ml) { ml.classList.toggle('opacity-40', t === 'terminal' || t === 'apple'); ml.title = t === 'vangogh' ? 'Twinkling stars' : t === 'courtside' ? 'The floor lights coming up, and the brain chart' : 'The Terminal theme has no animations'; }
       const hb = document.getElementById('theme-toggle');
       if (hb) { const nx = THEMES[(THEMES.indexOf(t) + 1) % THEMES.length]; hb.title = `Switch to the ${THEME_NAMES[nx]} theme`; hb.setAttribute('aria-label', hb.title); }
     }
@@ -14004,31 +14646,45 @@ self.onmessage = (e) => {
     }
     // Base layer (wood, paint, lines, zone decals), cached per size.
     const ctCourtCache = { key: '', canvas: null };
+    // Apple look (v3.6): a flat diagram in system colors instead of painted wood.
+    function ctApplePal() {
+      const d = document.documentElement;
+      if (d.dataset.theme !== 'apple') return null;
+      return d.dataset.appearance === 'dark'
+        ? { mode: 'dark', floor: '#2C2C2E', paint: 'rgba(10,132,255,0.16)', line: '#636366', label: '#AEAEB2', labelPaint: '#D1D1D6', rim: '#FF9F0A', font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif' }
+        : { mode: 'light', floor: '#F2F2F7', paint: 'rgba(0,122,255,0.10)', line: '#C7C7CC', label: '#6E6E73', labelPaint: '#3A3A3C', rim: '#FF9500', font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif' };
+    }
     function ctCourtBase(g, dpr, zones) {
-      const key = `${g.W}x${g.H}@${dpr}|${zones.map(z => z.label).join(',')}`;
+      const ap = ctApplePal();
+      const key = `${g.W}x${g.H}@${dpr}|${zones.map(z => z.label).join(',')}|${ap ? ap.mode : 'wood'}`;
       if (ctCourtCache.key === key) return ctCourtCache.canvas;
       const c = document.createElement('canvas');
       c.width = Math.round(g.W * dpr); c.height = Math.round(g.H * dpr);
       const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const { X, Y, s } = g;
-      ctWood(ctx, g.W, g.H, { vertical: true, board: Math.max(6, s * 0.62), seed: 5 });
-      // the key in team paint
-      ctx.fillStyle = CT_PAINT; ctx.globalAlpha = 0.93;
-      ctx.fillRect(X(-8), Y(0), 16 * s, 19 * s);
-      ctx.globalAlpha = 1;
-      ctGloss(ctx, g.W, g.H, [[X(0), Y(9), 15 * s, 12 * s, 0.34], [X(-15), Y(30), 12 * s, 16 * s, 0.16], [X(16), Y(34), 12 * s, 14 * s, 0.14]],
-        [[0, 0.12], [0.5, 0], [1, 0.26]]);
+      if (ap) {
+        ctx.fillStyle = ap.floor; ctx.fillRect(0, 0, g.W, g.H);
+        ctx.fillStyle = ap.paint; ctx.fillRect(X(-8), Y(0), 16 * s, 19 * s);
+      } else {
+        ctWood(ctx, g.W, g.H, { vertical: true, board: Math.max(6, s * 0.62), seed: 5 });
+        // the key in team paint
+        ctx.fillStyle = CT_PAINT; ctx.globalAlpha = 0.93;
+        ctx.fillRect(X(-8), Y(0), 16 * s, 19 * s);
+        ctx.globalAlpha = 1;
+        ctGloss(ctx, g.W, g.H, [[X(0), Y(9), 15 * s, 12 * s, 0.34], [X(-15), Y(30), 12 * s, 16 * s, 0.16], [X(16), Y(34), 12 * s, 14 * s, 0.14]],
+          [[0, 0.12], [0.5, 0], [1, 0.26]]);
+      }
       // zone decals (painted, under the lines)
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `${Math.max(11, Math.round(s * 1.25))}px Anton, 'Fira Sans', sans-serif`;
+      ctx.font = ap ? `500 ${Math.max(11, Math.round(s * 1.05))}px ${ap.font}` : `${Math.max(11, Math.round(s * 1.25))}px Anton, 'Fira Sans', sans-serif`;
       zones.forEach(z => {
         const inPaint = Math.abs(z.label[0]) <= 7.5 && z.label[1] <= 18.5;
-        ctx.fillStyle = inPaint ? 'rgba(250,245,236,0.5)' : 'rgba(22,40,74,0.55)';
+        ctx.fillStyle = ap ? (inPaint ? ap.labelPaint : ap.label) : inPaint ? 'rgba(250,245,236,0.5)' : 'rgba(22,40,74,0.55)';
         ctx.fillText(z.name, X(z.label[0]), Y(z.label[1]));
       });
       // lines
-      const lw = Math.max(1.6, s * 0.17);
-      ctx.strokeStyle = CT_LINE; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+      const lw = ap ? Math.max(1.2, s * 0.11) : Math.max(1.6, s * 0.17);
+      ctx.strokeStyle = ap ? ap.line : CT_LINE; ctx.lineWidth = lw; ctx.lineJoin = 'round';
       const arc = (x, y, r, a0, a1, dash) => { ctx.setLineDash(dash || []); ctx.beginPath(); ctx.arc(X(x), Y(y), r * s, a0, a1); ctx.stroke(); ctx.setLineDash([]); };
       const line = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); ctx.lineTo(X(x1), Y(y1)); ctx.stroke(); };
       ctx.strokeRect(X(-25), Y(0), 50 * s, 47 * s);                    // baseline, sidelines, half-court line
@@ -14043,7 +14699,7 @@ self.onmessage = (e) => {
       [7, 8, 11, 14].forEach(y => { line(-8.7, y, -8, y); line(8, y, 8.7, y); });   // lane hash marks
       arc(0, 47, 6, Math.PI, Math.PI * 2); arc(0, 47, 2, Math.PI, Math.PI * 2);     // center circle
       ctx.lineWidth = lw * 1.8; line(-3, 4, 3, 4);                     // backboard
-      ctx.strokeStyle = CT_RIM; ctx.lineWidth = lw * 1.3; arc(0, CT_BASKET, 0.75, 0, Math.PI * 2);
+      ctx.strokeStyle = ap ? ap.rim : CT_RIM; ctx.lineWidth = lw * 1.3; arc(0, CT_BASKET, 0.75, 0, Math.PI * 2);
       ctCourtCache.key = key; ctCourtCache.canvas = c;
       return c;
     }
@@ -14061,32 +14717,37 @@ self.onmessage = (e) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const placed = shots.map(sh => ({ ...sh, px: g.X(sh.x), py: g.Y(sh.y) }));
       const order = { retired: 0, test: 1, live: 2 };
+      // marker colors: the painted court's, or Apple's system colors for the flat diagram
+      const ap = ctApplePal(), dk = ap && ap.mode === 'dark';
+      const M = ap
+        ? { miss: dk ? '#FF453A' : '#FF3B30', ring: dk ? 'rgba(235,235,245,0.22)' : 'rgba(60,60,67,0.2)', test: dk ? '#0A84FF' : '#007AFF', live: dk ? '#30D158' : '#34C759', edge: ap.floor, pulse: dk ? '255,159,10' : '255,149,0' }
+        : { miss: 'rgba(178,40,52,0.88)', ring: 'rgba(22,40,74,0.3)', test: CT_PAINT, live: '#1F8F57', edge: CT_LINE, pulse: '242,106,46' };
       placed.slice().sort((a, b) => order[a.stage] - order[b.stage]).forEach(sh => {
         const { px, py } = sh;
         if (sh.stage === 'retired') {
           const r = Math.max(3.6, g.s * 0.42);
-          ctx.strokeStyle = 'rgba(178,40,52,0.88)'; ctx.lineWidth = 2.3; ctx.lineCap = 'round';
+          ctx.strokeStyle = M.miss; ctx.lineWidth = 2.3; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(px - r, py - r); ctx.lineTo(px + r, py + r); ctx.moveTo(px + r, py - r); ctx.lineTo(px - r, py + r); ctx.stroke();
         } else if (sh.stage === 'test') {
           const r = Math.max(5, g.s * 0.55);
-          ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(22,40,74,0.3)';
+          ctx.lineWidth = 2.4; ctx.strokeStyle = M.ring;
           ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = CT_PAINT; ctx.lineCap = 'round';
+          ctx.strokeStyle = M.test; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.arc(px, py, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, Math.min(1, sh.progress || 0))); ctx.stroke();
-          ctx.fillStyle = CT_PAINT; ctx.beginPath(); ctx.arc(px, py, 1.7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = M.test; ctx.beginPath(); ctx.arc(px, py, 1.7, 0, Math.PI * 2); ctx.fill();
         } else {
           const r = Math.max(5, g.s * (0.5 + Math.min(1, Math.abs(sh.eff || 0) / 0.04) * 0.45));
           sh.r = r;
           ctx.lineWidth = 2;
           if (sh.on) {
-            ctx.fillStyle = '#1F8F57'; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = CT_LINE; ctx.stroke();
+            ctx.fillStyle = M.live; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = M.edge; ctx.stroke();
           } else {
-            ctx.setLineDash([3, 2.5]); ctx.strokeStyle = '#1F8F57'; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+            ctx.setLineDash([3, 2.5]); ctx.strokeStyle = M.live; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
           }
         }
         if (pulseId && sh.id === pulseId && pulse > 0 && pulse < 1) {
-          ctx.strokeStyle = `rgba(242,106,46,${(1 - pulse) * 0.9})`; ctx.lineWidth = 2.5;
+          ctx.strokeStyle = `rgba(${M.pulse},${(1 - pulse) * 0.9})`; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(px, py, 6 + pulse * 26, 0, Math.PI * 2); ctx.stroke();
         }
       });
@@ -14100,7 +14761,7 @@ self.onmessage = (e) => {
       // board / slate
       switchTab, toggleFilter, setGradeFilter, renderBoard, resetBoardFilters, togglePastProps, openDeepDive, closeDeepDive, openAddPropForPlayer,
       addAltToSlip, addAltFromLadder, updateLadderEv, setCustomAltSide, updateCustomAlt, addCustomAlt,
-      setLearningMode, setCalibrationMode, setRankBy, setBookLines, setMarketCheck, setPickSides, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion,
+      setLearningMode, setCalibrationMode, setRankBy, setBookLines, setMarketCheck, setPickSides, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion, setAppearance,
       openGoldMotorPanel, closeGoldMotorPanel, saveGoldSettings, resetGoldSettings, renderGoldPanelList, refreshGoldMotorNow, deleteCustomProp, shiftSlateDate, goToTodaySlate, refreshSlateAndData,
       toggleProjectionSheet, openPropFromSheet, focusBoardGame, buildCandidates,
       // usage / matrix
