@@ -1,0 +1,44 @@
+name: Daily picks
+
+# Hourly from morning to the last tip (Pacific): open the site in a headless browser and log the picks it shows, so the
+# record never depends on someone having the page open. Writes data/picks/nba/.
+on:
+  schedule:
+    - cron: '27 15-23,0-3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/picks.yml', 'scripts/picks.mjs']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-picks
+  cancel-in-progress: false
+
+jobs:
+  picks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - run: node scripts/picks.mjs
+      - run: |
+          git config user.name "ironclad-snapshots"
+          git config user.email "ironclad-snapshots@users.noreply.github.com"
+          if [ ! -d data/picks ]; then echo "nothing to save"; exit 0; fi
+          git add data/picks
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -q -m "Daily picks $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 7
+          done
+          exit 1
