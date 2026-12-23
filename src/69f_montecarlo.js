@@ -90,7 +90,22 @@
 
     // ---- A. Prop simulator ---------------------------------------------------------------------------------------
     // p: { seed, n, line, minutes: { mean, sd, qExit, qBlow, qFoul, blowMult, maxMin }, comps: [{ c, rate (per minute), r }] }
+    // p.target (v3.7.1): the chance the Over should have (pushes left out). Every rate is scaled by one factor until the simulated
+    // game gives it, so the result is a range around the market's number instead of a second opinion on the side.
     function mcSimProp(p) {
+      if (p.target > 0 && p.target < 1) {
+        const run = (f) => mcSimProp({ ...p, target: null, comps: (p.comps || []).map(c => ({ ...c, rate: c.rate * f })) });
+        const chance = (r) => r.pOver / Math.max(1e-9, 1 - r.pPush);
+        let lo = 0.25, hi = 4, best = null, f = 1;
+        for (let i = 0; i < 14; i++) {
+          const r = run(f), gap = chance(r) - p.target;
+          if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { r, gap, f };
+          if (Math.abs(gap) < 0.0015) break;
+          if (gap < 0) lo = f; else hi = f;
+          f = Math.sqrt(lo * hi);
+        }
+        return Object.assign(best.r, { anchor: { target: p.target, factor: best.f, gap: best.gap } });
+      }
       const n = Math.max(10000, Math.floor(+p.n || 10000));
       const R = mcRng(+p.seed || 1);
       const M = p.minutes || {};

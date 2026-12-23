@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.7.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.7.0', 'v3.2'])
+    check('version 3.7.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.7.1', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -275,11 +275,13 @@ with sync_playwright() as p:
       return {{ side: ev.side, line: ev.line, pOver: r.pOver, pUnder: r.pUnder, pPush: r.pPush, same: r.pOver === r2.pOver, n: r.n, inWorker: r.inWorker, mean: r.mean, proj: ev.proj,
         mmin: r.minutes.mean, model_min: r.minutes.model, pct: r.pct, fair: r.fair, preBrain: ev.preBrainProb, shown: model }}; }})()""")
     txt = page.inner_text('#mc-prop-out')
-    check('prop simulation: 10,000 games in the worker, seeded, minutes and average match the model', mc['n'] == 10000 and mc['inWorker'] and mc['same'] and abs(mc['mmin'] - mc['model_min']) < 0.6 and abs(mc['mean'] - mc['proj']) < max(0.6, 0.05 * mc['proj']), json.dumps(mc))
+    check('prop simulation: 10,000 games in the worker, seeded, minutes match the model', mc['n'] == 10000 and mc['inWorker'] and mc['same'] and abs(mc['mmin'] - mc['model_min']) < 0.6, json.dumps(mc))
     check('prop simulation: over + under + push = 1, fair odds both sides, ordered percentiles', abs(mc['pOver'] + mc['pUnder'] + mc['pPush'] - 1) < 1e-9 and mc['fair']['over']['am'] and mc['fair']['under']['am'] and mc['pct']['p10'] <= mc['pct']['p50'] <= mc['pct']['p90'], json.dumps(mc))
-    check('prop simulation agrees with the model\'s own raw chance within ~12 points', abs((mc['pOver'] if mc['side'] == 'Over' else mc['pUnder']) - mc['preBrain']) < 0.12, json.dumps([mc['pOver'], mc['pUnder'], mc['preBrain'], mc['side']]))
-    check('the deep-dive shows chances, fair odds and percentiles', 'fair odds' in txt and '10th' in txt and 'Minutes' in txt and 'Seed' in txt, txt[:300])
-    check('the deep-dive quotes the board\'s chance for the pick\'s own side', f"The board says {mc['shown'] * 100:.1f}% for the {mc['side']}" in txt, txt[-300:])
+    over = mc['pOver'] / (1 - mc['pPush']); board = mc['shown'] if mc['side'] == 'Over' else 1 - mc['shown']
+    check('prop simulation is centered on the DraftKings chance the board shows (v3.7.1)', abs(over - board) < 0.01, json.dumps([over, board]))
+    check('the deep-dive shows a range, no fair odds of its own, and says it has no opinion', 'nights in 10' in txt and '10th' in txt and 'Minutes' in txt and 'Seed' in txt and 'fair odds' not in txt and 'no opinion of its own' in txt, txt[:600])
+    raw = page.evaluate(f"""(() => {{ const I = __ironclad; const p = I.state.customProps.find(x => x.id === '{pid}'); return I.mcPropInput(I.evaluateQuantProp({{ ...p, bookSrc: '', bookMkt: null }})).target; }})()""")
+    check('without a DraftKings line it is not centered', raw is None, str(raw))
     page.locator('#mc-prop-box').screenshot(path=os.path.join(SHOTS, '35_mc_prop.png'))
     page.evaluate("closeDeepDive()")
     # ---- rank by edge, then back

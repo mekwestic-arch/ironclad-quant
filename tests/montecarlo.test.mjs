@@ -172,4 +172,13 @@ t('the worker script is self-contained and answers both jobs', () => {
   assert.equal(posted[2].ok, false);
 });
 
+t('centered on a target chance: hit within half a point, minutes untouched, whole lines handled, wide range of targets', () => {
+  const base = M.mcSimProp(propIn());
+  for (const target of [0.2, 0.35, 0.5, 0.65, 0.8]) for (const line of [propIn().line, Math.round(propIn().line)]) {
+    const r = M.mcSimProp(propIn({ target, line })), p = r.pOver / (1 - r.pPush);
+    near(p, target, 0.005); near(r.minutes.mean, 32, 0.3); near(r.pOver + r.pUnder + r.pPush, 1, 1e-9);
+  }
+  assert.ok(M.mcSimProp(propIn({ target: 0.8 })).mean > M.mcSimProp(propIn({ target: 0.2 })).mean);
+  assert.equal(M.mcSimProp(propIn({ target: null })).anchor, undefined);
+});
 console.log(`montecarlo: ${passed} passed`);
