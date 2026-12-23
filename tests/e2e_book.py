@@ -47,6 +47,7 @@ def item(aid, tname, line, am, am_open, open_line=None):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
     ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.add_init_script("try { if (!localStorage.getItem('ironclad.v2.playStyle')) localStorage.setItem('ironclad.v2.playStyle', 'any'); } catch (e) {}")   # My plays (the default) is tested in e2e_book
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else (core_handler(route) if 'sports.core.api.espn.com' in route.request.url else handler(route)))
     page = ctx.new_page()
     errors = []
@@ -57,7 +58,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.7.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.7.1', 'v3.2'])
+    check('version 3.8.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.8.0', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -263,6 +264,21 @@ with sync_playwright() as p:
     card.evaluate("el => el.scrollIntoView({ block: 'center' })"); page.wait_for_timeout(300)
     card.screenshot(path=os.path.join(SHOTS, '37_pos_badge_phone.png'))
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(400)
+    # ---- My plays (v3.8)
+    before = page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.id, p.line]).sort())")
+    page.evaluate("switchTab('board')"); page.click('#style-mine'); page.wait_for_timeout(500)
+    mp = page.evaluate("""(() => { const I = __ironclad, S = I.state; const a = S.customProps.filter(p => p.isAuto && p.date === S.todayKey).sort((x, y) => x.autoRank - y.autoRank);
+      const fresh = (r) => I.evaluateQuantProp(r.pseudo).hitProb;
+      return { a: a.map(p => ({ r: p.autoRank, id: String(p.athleteId), pos: p.pos, m: p.market, dk: p.bookSrc === 'DK' })), same: I.candState.mine.every(r => Math.abs(fresh(r) - r.ev.hitProb) < 1e-9), pressed: document.getElementById('style-mine').getAttribute('aria-pressed') }; })()""")
+    a = mp['a']; ok = lambda p: p['m'] in (('PTS', 'AST', 'P+A') if 'G' in p['pos'].upper() else ('PTS', 'REB', 'P+R'))
+    check('My plays: only the kinds you like for each position', len(a) >= 10 and all(ok(p) for p in a) and mp['pressed'] == 'true', json.dumps(a)[:500])
+    check('My plays: one per player, real lines first, no threes', len({p['id'] for p in a}) == len(a) and [p['dk'] for p in a] == sorted([p['dk'] for p in a], reverse=True) and not any(p['m'] == '3PM' for p in a), json.dumps(a)[:500])
+    check('My plays: the first ones are a mix of stats', len({p['m'] for p in a[:5]}) >= 3, str([p['m'] for p in a]))
+    check('My plays: chances are untouched', mp['same'])
+    order = page.evaluate("[...document.querySelectorAll('#board-grid .panel-glass')].map(e => +((e.innerText.match(/AUTO #(\\d+)/) || [])[1] || 0)).filter(Boolean)")
+    check('My plays: the board keeps the mixed order', len(order) >= 5 and order == sorted(order), str(order))
+    page.click('#style-any'); page.wait_for_timeout(500)
+    check('My plays: "Any stat" brings the old list back exactly', page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.id, p.line]).sort())") == before)
     # ---- Monte Carlo prop simulator in the deep-dive (v3.5.1)
     pid = page.evaluate("(() => { const I = __ironclad; const p = I.state.customProps.find(p => p.isAuto && p.bookSrc === 'DK' && I.evaluateQuantProp(p).build?.source === 'espn'); return p ? p.id : null; })()")
     page.evaluate(f"switchTab('board'); openDeepDive('{pid}')"); page.wait_for_timeout(400)

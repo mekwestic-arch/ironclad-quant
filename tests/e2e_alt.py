@@ -17,6 +17,7 @@ HELP = """window.__altT = {
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
     ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.add_init_script("try { if (!localStorage.getItem('ironclad.v2.playStyle')) localStorage.setItem('ironclad.v2.playStyle', 'any'); } catch (e) {}")   # My plays (the default) is tested in e2e_book
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else handler(route))
     page = ctx.new_page()
     errors = []
@@ -28,7 +29,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.evaluate(HELP)
-    check('version 3.7.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.7.1', 'v3.2'])
+    check('version 3.8.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.8.0', 'v3.2'])
 
     # ---- every ESPN-log prop on the board: the posted line and near-center alt lines are unchanged to the bit
     sweep = page.evaluate("""(() => { const S = __ironclad, T = __altT, out = { props: 0, same: 0, checked: 0, bad: [], own: 0 };

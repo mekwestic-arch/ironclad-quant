@@ -33,6 +33,7 @@ COMPS = {'PTS': ['pts'], 'REB': ['reb'], 'AST': ['ast'], '3PM': ['tpm'], 'PRA': 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
     ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.add_init_script("try { if (!localStorage.getItem('ironclad.v2.playStyle')) localStorage.setItem('ironclad.v2.playStyle', 'any'); } catch (e) {}")   # My plays (the default) is tested in e2e_book
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else handler2(route))
     page = ctx.new_page()
     errors = []
@@ -44,7 +45,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
     page.wait_for_function("__ironclad.darkState.reads.length > 0", timeout=30000)
-    check('version 3.7.1 with the calibrated model', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.7.1', 'v3.2'])
+    check('version 3.8.0 with the calibrated model', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.8.0', 'v3.2'])
 
     # ---- tonight's read
     info = page.evaluate("""(() => { const S = __ironclad, D = S.darkState, Z = S.DARK_CFG;

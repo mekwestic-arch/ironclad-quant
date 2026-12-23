@@ -177,6 +177,7 @@ def check(name, cond, detail=''):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox', '--allow-file-access-from-files'])
     ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
+    ctx.add_init_script("try { if (!localStorage.getItem('ironclad.v2.playStyle')) localStorage.setItem('ironclad.v2.playStyle', 'any'); } catch (e) {}")   # My plays (the default) is tested in e2e_book
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else handler(route))
     page = ctx.new_page()
     page.add_init_script("addEventListener('DOMContentLoaded', () => { const r = document.getElementById('research'); if (r) r.open = true; })")   # its panels are checked below

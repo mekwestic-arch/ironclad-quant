@@ -179,7 +179,8 @@
     }
     // v3.6.1: a real DraftKings line always ranks ahead of a line the model made up (a typical line is easier by construction).
     function candidateOrder(a, b) { return (b.book ? 1 : 0) - (a.book ? 1 : 0) || b.score - a.score; }
-    function bookRowsForPlayer(p, g, dateKey) {
+    function bookRowsForPlayer(p, g, dateKey) { return bookRowsAll(p, g, dateKey).slice(0, 2); }
+    function bookRowsAll(p, g, dateKey) {
       const opp = g.away === p.team ? g.home : g.away;
       const profile = getProfile(p.athleteId, dateKey);
       if (!profile || profile.n < 5 || profile.ewMin.avgMin < 15) return [];
@@ -206,7 +207,7 @@
         if (best) rows.push(best);
         if (evs.Over && evs.Under && typeof ledgerScanNba === 'function') ledgerSafe(() => ledgerScanNba(p, g, dateKey, m, b, evs, profile));   // forward ledger (v3.4.1)
       });
-      return rows.sort((a, b) => b.score - a.score).slice(0, 2);
+      return rows.sort((a, b) => b.score - a.score);
     }
     // v3.5: auto picks are Overs only unless switched back ("show Unders too" on the board).
     function bookOversOnly() { return state.settings.pickSides !== 'both'; }
