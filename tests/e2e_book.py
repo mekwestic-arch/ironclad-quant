@@ -265,7 +265,7 @@ with sync_playwright() as p:
     card.screenshot(path=os.path.join(SHOTS, '37_pos_badge_phone.png'))
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(400)
     # ---- My plays (v3.8)
-    before = page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.id, p.line]).sort())")
+    before = page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.player, p.market, p.side, p.line, p.mult, p.autoRank]).sort())")
     page.evaluate("switchTab('board')"); page.click('#style-mine'); page.wait_for_timeout(500)
     mp = page.evaluate("""(() => { const I = __ironclad, S = I.state; const a = S.customProps.filter(p => p.isAuto && p.date === S.todayKey).sort((x, y) => x.autoRank - y.autoRank);
       const fresh = (r) => I.evaluateQuantProp(r.pseudo).hitProb;
@@ -278,7 +278,7 @@ with sync_playwright() as p:
     order = page.evaluate("[...document.querySelectorAll('#board-grid .panel-glass')].map(e => +((e.innerText.match(/AUTO #(\\d+)/) || [])[1] || 0)).filter(Boolean)")
     check('My plays: the board keeps the mixed order', len(order) >= 5 and order == sorted(order), str(order))
     page.click('#style-any'); page.wait_for_timeout(500)
-    check('My plays: "Any stat" brings the old list back exactly', page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.id, p.line]).sort())") == before)
+    check('My plays: "Any stat" brings the old list back exactly', page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.player, p.market, p.side, p.line, p.mult, p.autoRank]).sort())") == before)
     # ---- Monte Carlo prop simulator in the deep-dive (v3.5.1)
     pid = page.evaluate("(() => { const I = __ironclad; const p = I.state.customProps.find(p => p.isAuto && p.bookSrc === 'DK' && I.evaluateQuantProp(p).build?.source === 'espn'); return p ? p.id : null; })()")
     page.evaluate(f"switchTab('board'); openDeepDive('{pid}')"); page.wait_for_timeout(400)
