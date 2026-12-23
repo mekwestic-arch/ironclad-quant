@@ -1225,7 +1225,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               <span class="ap-hide">IRONCLAD QUANT</span><span class="ap-only">Ironclad Quant</span> <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide ap-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span><span class="ap-only ap-tagline">NBA</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.6.0</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.6.1</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -1357,7 +1357,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
         <div class="panel-glass rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold text-white">Prop Edge Board <span class="text-[10px] font-mono text-violet-300">model v2.12</span></h2>
+              <h2 class="text-sm font-bold text-white">Prop Edge Board <span class="text-[10px] font-mono text-violet-300">model v3.2</span></h2>
               <p class="text-xs text-gray-400 mt-0.5">Win probability from a count distribution fit to real game logs, EV at <em>your</em> book price, quarter-Kelly stake, last-10 hit rate and Cold-Night Insulation (0–100). Click a card for the model build, distribution and alt ladder.</p>
             </div>
             <div class="flex items-center gap-1.5 bg-[#07090F] p-1 rounded-xl border border-[#1B253A] max-w-full overflow-x-auto no-scrollbar">
@@ -1599,7 +1599,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
                 <button id="rcsrc-slips" onclick="setReportSource('slips')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">My paper slips</button>
                 <button id="rcsrc-both" onclick="setReportSource('both')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Both</button>
               </div>
-              <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-violet-500/15 text-violet-300 border border-violet-500/30">Model v2.12 · learning</span>
+              <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-violet-500/15 text-violet-300 border border-violet-500/30">Model v3.2 · learning</span>
             </div>
           </div>
           <div id="rc-progress"></div>
@@ -2219,7 +2219,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.6.0';
+    const APP_VERSION = '3.6.1';
     const MODEL_VERSION = 'v3.2';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -4032,6 +4032,9 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
       return profileMemo.get(k);
     }
 
+    // Red flags about whether he plays at all (as opposed to matchup flags, which a book's price already includes).
+    function bookHardFlags(flags) { return flags.filter(f => f.sev === 'red' && (f.code === 'OUT' || f.code === 'ROSTER')).length; }
+
     // Core projection. Returns null when there is neither an ESPN log nor a manual baseline.
     function projectProp(prop, ctx) {
       const comps = (MARKET_DEFS[prop.market] || MARKET_DEFS.PTS).comps;
@@ -4202,7 +4205,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
       const winModel = brainCall ? clamp(win0 + (side === 'Over' ? brainCall.adj : -brainCall.adj), 0.02, 0.97) : win0;
       // v3.3.1 market check (69b_book.js): at a DraftKings line the chance starts from the book's no-vig price and moves by how
       // much more or less the model likes this prop than tonight's other lines in the stat (its overall lean removed).
-      const mk = typeof bookMarketBlend === 'function' ? bookMarketBlend(prop, side, winModel, push0) : null;
+      const mk = typeof bookMarketBlend === 'function' ? bookMarketBlend(prop, side, winModel, push0, line) : null;
       const win = mk ? mk.win : winModel;
       const push = Math.min(push0, 1 - win);
       const evPct = mult ? +(expectedValue(win, push, mult) * 100).toFixed(1) : null;
@@ -4210,8 +4213,11 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
       const qKellyStake = +(Math.min((+state.settings.kellyCapPct || 5) / 100, kelly * (+state.settings.kellyFraction || 0.25)) * state.bankroll).toFixed(2);
       const fairMult = fairMultiplier(win, push);
       let oldGrade = null;
-      if (redCount >= 2 || insul < 45) { grade = 'FLAG'; gradeColor = 'crimson'; }
-      else if (redCount === 1 || insul < 65) { grade = 'B'; gradeColor = 'amber'; }
+      // v3.6.1: at a real DraftKings line only a player who may not play caps the grade. On 3,449 real lines the props with a
+      // matchup red flag cleared more often than the clean ones: the book has already priced slow pace, defense and fouls.
+      const atBook = !!prop.bookSrc && line === +prop.line, gateReds = atBook ? bookHardFlags(flags) : redCount, gateInsul = atBook && !gateReds ? 99 : insul;
+      if (gateReds >= 2 || gateInsul < 45) { grade = 'FLAG'; gradeColor = 'crimson'; }
+      else if (gateReds === 1 || gateInsul < 65) { grade = 'B'; gradeColor = 'amber'; }
       else if (gradeBasis === 'ev' && evPct >= 6.0 && insul >= 78) { grade = 'A++'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'ev' && evPct >= 1.5 && insul >= 68) { grade = 'A+'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'model') {
@@ -6257,15 +6263,18 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
     const BOOK_MILESTONES = { 'Points Milestones': 'PTS', 'Rebounds Milestones': 'REB', 'Assists Milestones': 'AST',
       '3-Point Field Goals Milestones': '3PM', 'Steals Milestones': 'STL', 'Blocks Milestones': 'BLK' };
     const BOOK_PICK_MARKETS = ['PTS', 'REB', 'AST', '3PM', 'PRA', 'P+R', 'P+A', 'R+A'];
-    // How much the model's own (lean-removed) opinion moves the book's chance, on the log-odds scale. Fixed and modest
-    // until the DraftKings-line record (Report Card) has ~300 graded picks to fit it on.
-    const BOOK_MODEL_WEIGHT = 0.35;
+    // How much the model's own (lean-removed) opinion moves the book's chance, on the log-odds scale. It was a guess of 0.35
+    // until v3.6.1, when 3,449 real DraftKings lines (39 games, Dec 17-21, model as of each morning) were priced and graded:
+    // the best-fitting weight was 0.03 +/- 0.14, and 0.35 scored worse than the book's price alone (tools/realline_study.js).
+    const BOOK_MODEL_WEIGHT = 0.1;
     const logitP = (p) => { const q = clamp(p, 1e-4, 1 - 1e-4); return Math.log(q / (1 - q)); };
     const sigmoidP = (x) => 1 / (1 + Math.exp(-x));
     function bookNoVigOver(b) { const io = 1 / b.over.dec, iu = 1 / b.under.dec; return io / (io + iu); }
     function marketCheckOn() { return state.settings.marketCheck !== 'off'; }
     // Engine hook: { win, market, model, lean } for a prop priced at a DraftKings line, else null.
-    function bookMarketBlend(prop, side, winModel, push) {
+    // The book's price only speaks for the line it was posted at: an alt line, or another stat, is the model's own chance (v3.6.1).
+    function bookMarketBlend(prop, side, winModel, push, line = +prop.line) {
+      if (+line !== +prop.line) return null;
       if (!marketCheckOn() || prop.bookSrc !== BOOK_SRC || !isNum(prop.bookMkt) || prop.noMarket) return null;
       const dec = Math.max(1e-6, 1 - (push || 0));
       const pOverModel = side === 'Over' ? winModel / dec : 1 - winModel / dec;
@@ -6413,10 +6422,12 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
     // Ranked by the chance of hitting (default) or by edge over the price (Settings: "Rank today's picks by").
     function bookRankMode() { return state.settings.rankBy === 'edge' ? 'edge' : 'chance'; }
     function bookScore(ev) {
-      const reds = ev.flags.filter(f => f.sev === 'red').length;
+      const reds = bookHardFlags(ev.flags);   // pace, elite defense, foul trouble are already in the book's price (v3.6.1)
       if (bookRankMode() === 'edge') return (isNum(ev.evPct) ? ev.evPct : -99) - 4 * reds;
-      return scoreCandidate(ev);
+      return 100 * ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0)) - 4 * reds;
     }
+    // v3.6.1: a real DraftKings line always ranks ahead of a line the model made up (a typical line is easier by construction).
+    function candidateOrder(a, b) { return (b.book ? 1 : 0) - (a.book ? 1 : 0) || b.score - a.score; }
     function bookRowsForPlayer(p, g, dateKey) {
       const opp = g.away === p.team ? g.home : g.away;
       const profile = getProfile(p.athleteId, dateKey);
@@ -6452,6 +6463,11 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
       state.settings.pickSides = mode === 'both' ? 'both' : 'over';
       Persist.schedule();
       Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
+    }
+    // A player row without its DraftKings line, for pricing him at other lines or stats (Daily Ladder).
+    function bookStrip(p) {
+      const { bookSrc, bookAm, bookOpenLine, bookOpenAm, bookOpenMult, bookMkt, bookTilt, gradeByChance, ...rest } = p;
+      return rest;
     }
     function setRankBy(mode) {
       state.settings.rankBy = mode === 'edge' ? 'edge' : 'chance';
@@ -8471,16 +8487,18 @@ self.onmessage = (e) => {
         return true;
       });
       const num = (v) => (isNum(v) ? v : -Infinity);
+      // v3.6.1: once real lines are up, auto picks at a model-made line sit below them
+      const anyBook = list.some(e => e.isAuto && e.bookSrc), madeUp = (e) => (anyBook && e.isAuto && !e.bookSrc && !e.mult ? 1 : 0);
       list.sort((a, b) => {
         if (sortBy === 'insulation') return num(b.insul) - num(a.insul);
         if (sortBy === 'usgDelta') return roleSortValue(b) - roleSortValue(a);
-        if (sortBy === 'hitProb') return num(b.hitProb) - num(a.hitProb);
+        if (sortBy === 'hitProb') return (madeUp(a) - madeUp(b)) || num(b.hitProb) - num(a.hitProb);
         if (sortBy === 'l10') {
           const r = (e) => (e.hitL10 && e.hitL10.n - e.hitL10.pushes > 0 ? e.hitL10.hits / (e.hitL10.n - e.hitL10.pushes) : -1);
           return r(b) - r(a);
         }
         const gradeRank = (e) => ({ 'A++': 5, 'A+': 4, 'A': 3, 'B': 2, 'FLAG': 1 }[e.grade] || 0);
-        const best = () => (gradeRank(b) - gradeRank(a)) || (num(b.evPct) - num(a.evPct)) || (num(b.hitProb) - num(a.hitProb));
+        const best = () => (madeUp(a) - madeUp(b)) || (gradeRank(b) - gradeRank(a)) || (num(b.evPct) - num(a.evPct)) || (num(b.hitProb) - num(a.hitProb));
         if (sortBy === 'ev') return (num(b.evPct) - num(a.evPct)) || best(); // unpriced props fall back to grade order
         return best();
       });
@@ -9662,8 +9680,14 @@ self.onmessage = (e) => {
       let verdict;
       if (n === 0) verdict = state.rcSource === 'slips' ? 'No graded paper-slip legs with a saved model probability yet. Every slip you track stores the model\'s numbers, so this fills in as games go final.' : 'No graded props yet. Every A / A+ / A++ prop on today\'s board is auto-tracked with its model probability and settles from ESPN box scores as games go final.';
       else if (n < 50) verdict = `Too early to judge: ${n} of ${CALIBRATION_TARGET} graded legs. Nothing here is statistically meaningful yet — keep tracking every pick, including the ones you pass on.`;
-      else if (n < CALIBRATION_TARGET) verdict = `Early read (${n} legs): the model's probabilities are ${isNum(rc.skill) ? (rc.skill > 0 ? `slightly sharper than the book's (${(rc.skill * 100).toFixed(1)}% Brier skill)` : `not yet beating the book's (${(rc.skill * 100).toFixed(1)}% Brier skill)`) : 'still being measured'}. Treat this as a hint, not proof.`;
-      else verdict = `Enough data to judge (${n} legs): the model ${isNum(rc.skill) && rc.skill > 0 ? `beats the book's implied odds by ${(rc.skill * 100).toFixed(1)}% Brier skill` : `does not beat the book's implied odds (${isNum(rc.skill) ? (rc.skill * 100).toFixed(1) : '—'}% Brier skill)`}.`;
+      else {
+        const gapPts = Math.abs(rc.actual - rc.avgPred) * 100;
+        const honest = `On ${n} graded picks the model said ${fmtPct(rc.avgPred, 1)} and ${fmtPct(rc.actual, 1)} hit${gapPts <= 3 ? ', so its chances are about right' : ''}.`;
+        // Only picks with a real price can say anything about beating the book.
+        verdict = honest + (!rc.nPriced ? ' None of them had a real book price, so this says nothing yet about beating the book: the model\'s own lines are easier than the ones you can bet.'
+          : rc.nPriced < CALIBRATION_TARGET ? ` Only ${rc.nPriced} had a real book price, too few (under ${CALIBRATION_TARGET}) to judge whether it beats the book.`
+          : ` On the ${rc.nPriced} with a real book price it ${isNum(rc.skill) && rc.skill > 0 ? `was sharper than the book (${(rc.skill * 100).toFixed(1)}% Brier skill)` : `did not beat the book (${isNum(rc.skill) ? (rc.skill * 100).toFixed(1) : '—'}% Brier skill)`}.`);
+      }
       document.getElementById('rc-progress').innerHTML = `
         <div class="flex items-center justify-between text-[11px] font-mono mb-1"><span class="text-gray-300">${n} / ${CALIBRATION_TARGET} graded NBA legs with model snapshots${rc.legacyGraded ? ` <span class="text-gray-500">(+${rc.legacyGraded} legacy legs without one)</span>` : ''}</span><span class="text-violet-300">${pct.toFixed(0)}%</span></div>
         <div class="w-full h-2 bg-[#07090F] rounded-full overflow-hidden border border-[#1B253A]"><div class="h-full bg-gradient-to-r from-violet-500 to-cyan-500" style="width:${pct}%"></div></div>
@@ -10096,7 +10120,7 @@ self.onmessage = (e) => {
         if (!g) return;
         (bookOn() && bookHasEvent(g.eventId) ? bookRowsForPlayer(p, g, dateKey) : candidateRowsForPlayer(p, g, dateKey)).forEach(x => rows.push(x));
       });
-      rows.sort((a, b) => b.score - a.score);
+      rows.sort(candidateOrder);   // DraftKings lines first, model-made lines only fill what's left
       candState.rows = rows;
       syncAutoProps(dateKey);
       candState.loading = false;
@@ -10148,8 +10172,8 @@ self.onmessage = (e) => {
       else {
         const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
         msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
-          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance starts from DraftKings' price and moves with the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
-            : `Shown at the model's typical line (no DraftKings props posted yet), ranked by chance of hitting.`);
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} ranked below them at the model's own line until DraftKings posts those games` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance is DraftKings' own, moved slightly by the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
+            : `<span class="text-amber-300">Preview only: DraftKings hasn't posted these games yet, so these are the model's own easy lines, not lines you can bet at a fair price. Real lines usually go up the evening before or that morning.</span>`);
       }
       const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto', nextSides = bookOversOnly() ? 'both' : 'over';
       const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
@@ -12390,7 +12414,7 @@ self.onmessage = (e) => {
     const ladderState = { lastBuiltFrom: null, lastRun: 0, nOptions: 0, building: false };
     function todaysLadderPlayers() {
       const seen = new Map();
-      candState.rows.forEach(r => { const p = r.pseudo; if (p && p.date === state.todayKey && !seen.has(p.athleteId)) seen.set(p.athleteId, p); });
+      candState.rows.forEach(r => { const p = r.pseudo; if (p && p.date === state.todayKey && !seen.has(p.athleteId)) seen.set(p.athleteId, bookStrip(p)); });
       return [...seen.values()];
     }
     function runLadders({ force = false } = {}) {
