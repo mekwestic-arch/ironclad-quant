@@ -41,7 +41,7 @@
         if (!g) return;
         (bookOn() && bookHasEvent(g.eventId) ? bookRowsForPlayer(p, g, dateKey) : candidateRowsForPlayer(p, g, dateKey)).forEach(x => rows.push(x));
       });
-      rows.sort((a, b) => b.score - a.score);
+      rows.sort(candidateOrder);   // DraftKings lines first, model-made lines only fill what's left
       candState.rows = rows;
       syncAutoProps(dateKey);
       candState.loading = false;
@@ -93,8 +93,8 @@
       else {
         const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
         msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
-          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} at the model's typical line (no DraftKings prop posted)` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance starts from DraftKings' price and moves with the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
-            : `Shown at the model's typical line (no DraftKings props posted yet), ranked by chance of hitting.`);
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} ranked below them at the model's own line until DraftKings posts those games` : ''}. Ranked by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance is DraftKings' own, moved slightly by the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
+            : `<span class="text-amber-300">Preview only: DraftKings hasn't posted these games yet, so these are the model's own easy lines, not lines you can bet at a fair price. Real lines usually go up the evening before or that morning.</span>`);
       }
       const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto', nextSides = bookOversOnly() ? 'both' : 'over';
       const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;

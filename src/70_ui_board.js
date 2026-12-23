@@ -374,16 +374,18 @@
         return true;
       });
       const num = (v) => (isNum(v) ? v : -Infinity);
+      // v3.6.1: once real lines are up, auto picks at a model-made line sit below them
+      const anyBook = list.some(e => e.isAuto && e.bookSrc), madeUp = (e) => (anyBook && e.isAuto && !e.bookSrc && !e.mult ? 1 : 0);
       list.sort((a, b) => {
         if (sortBy === 'insulation') return num(b.insul) - num(a.insul);
         if (sortBy === 'usgDelta') return roleSortValue(b) - roleSortValue(a);
-        if (sortBy === 'hitProb') return num(b.hitProb) - num(a.hitProb);
+        if (sortBy === 'hitProb') return (madeUp(a) - madeUp(b)) || num(b.hitProb) - num(a.hitProb);
         if (sortBy === 'l10') {
           const r = (e) => (e.hitL10 && e.hitL10.n - e.hitL10.pushes > 0 ? e.hitL10.hits / (e.hitL10.n - e.hitL10.pushes) : -1);
           return r(b) - r(a);
         }
         const gradeRank = (e) => ({ 'A++': 5, 'A+': 4, 'A': 3, 'B': 2, 'FLAG': 1 }[e.grade] || 0);
-        const best = () => (gradeRank(b) - gradeRank(a)) || (num(b.evPct) - num(a.evPct)) || (num(b.hitProb) - num(a.hitProb));
+        const best = () => (madeUp(a) - madeUp(b)) || (gradeRank(b) - gradeRank(a)) || (num(b.evPct) - num(a.evPct)) || (num(b.hitProb) - num(a.hitProb));
         if (sortBy === 'ev') return (num(b.evPct) - num(a.evPct)) || best(); // unpriced props fall back to grade order
         return best();
       });

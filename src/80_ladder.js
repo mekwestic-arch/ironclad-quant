@@ -152,7 +152,7 @@
     const ladderState = { lastBuiltFrom: null, lastRun: 0, nOptions: 0, building: false };
     function todaysLadderPlayers() {
       const seen = new Map();
-      candState.rows.forEach(r => { const p = r.pseudo; if (p && p.date === state.todayKey && !seen.has(p.athleteId)) seen.set(p.athleteId, p); });
+      candState.rows.forEach(r => { const p = r.pseudo; if (p && p.date === state.todayKey && !seen.has(p.athleteId)) seen.set(p.athleteId, bookStrip(p)); });
       return [...seen.values()];
     }
     function runLadders({ force = false } = {}) {

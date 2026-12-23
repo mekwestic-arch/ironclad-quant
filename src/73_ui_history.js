@@ -179,8 +179,14 @@
       let verdict;
       if (n === 0) verdict = state.rcSource === 'slips' ? 'No graded paper-slip legs with a saved model probability yet. Every slip you track stores the model\'s numbers, so this fills in as games go final.' : 'No graded props yet. Every A / A+ / A++ prop on today\'s board is auto-tracked with its model probability and settles from ESPN box scores as games go final.';
       else if (n < 50) verdict = `Too early to judge: ${n} of ${CALIBRATION_TARGET} graded legs. Nothing here is statistically meaningful yet — keep tracking every pick, including the ones you pass on.`;
-      else if (n < CALIBRATION_TARGET) verdict = `Early read (${n} legs): the model's probabilities are ${isNum(rc.skill) ? (rc.skill > 0 ? `slightly sharper than the book's (${(rc.skill * 100).toFixed(1)}% Brier skill)` : `not yet beating the book's (${(rc.skill * 100).toFixed(1)}% Brier skill)`) : 'still being measured'}. Treat this as a hint, not proof.`;
-      else verdict = `Enough data to judge (${n} legs): the model ${isNum(rc.skill) && rc.skill > 0 ? `beats the book's implied odds by ${(rc.skill * 100).toFixed(1)}% Brier skill` : `does not beat the book's implied odds (${isNum(rc.skill) ? (rc.skill * 100).toFixed(1) : '—'}% Brier skill)`}.`;
+      else {
+        const gapPts = Math.abs(rc.actual - rc.avgPred) * 100;
+        const honest = `On ${n} graded picks the model said ${fmtPct(rc.avgPred, 1)} and ${fmtPct(rc.actual, 1)} hit${gapPts <= 3 ? ', so its chances are about right' : ''}.`;
+        // Only picks with a real price can say anything about beating the book.
+        verdict = honest + (!rc.nPriced ? ' None of them had a real book price, so this says nothing yet about beating the book: the model\'s own lines are easier than the ones you can bet.'
+          : rc.nPriced < CALIBRATION_TARGET ? ` Only ${rc.nPriced} had a real book price, too few (under ${CALIBRATION_TARGET}) to judge whether it beats the book.`
+          : ` On the ${rc.nPriced} with a real book price it ${isNum(rc.skill) && rc.skill > 0 ? `was sharper than the book (${(rc.skill * 100).toFixed(1)}% Brier skill)` : `did not beat the book (${isNum(rc.skill) ? (rc.skill * 100).toFixed(1) : '—'}% Brier skill)`}.`);
+      }
       document.getElementById('rc-progress').innerHTML = `
         <div class="flex items-center justify-between text-[11px] font-mono mb-1"><span class="text-gray-300">${n} / ${CALIBRATION_TARGET} graded NBA legs with model snapshots${rc.legacyGraded ? ` <span class="text-gray-500">(+${rc.legacyGraded} legacy legs without one)</span>` : ''}</span><span class="text-violet-300">${pct.toFixed(0)}%</span></div>
         <div class="w-full h-2 bg-[#07090F] rounded-full overflow-hidden border border-[#1B253A]"><div class="h-full bg-gradient-to-r from-violet-500 to-cyan-500" style="width:${pct}%"></div></div>

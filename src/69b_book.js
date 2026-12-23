@@ -14,15 +14,18 @@
     const BOOK_MILESTONES = { 'Points Milestones': 'PTS', 'Rebounds Milestones': 'REB', 'Assists Milestones': 'AST',
       '3-Point Field Goals Milestones': '3PM', 'Steals Milestones': 'STL', 'Blocks Milestones': 'BLK' };
     const BOOK_PICK_MARKETS = ['PTS', 'REB', 'AST', '3PM', 'PRA', 'P+R', 'P+A', 'R+A'];
-    // How much the model's own (lean-removed) opinion moves the book's chance, on the log-odds scale. Fixed and modest
-    // until the DraftKings-line record (Report Card) has ~300 graded picks to fit it on.
-    const BOOK_MODEL_WEIGHT = 0.35;
+    // How much the model's own (lean-removed) opinion moves the book's chance, on the log-odds scale. It was a guess of 0.35
+    // until v3.6.1, when 3,449 real DraftKings lines (39 games, Dec 17-21, model as of each morning) were priced and graded:
+    // the best-fitting weight was 0.03 +/- 0.14, and 0.35 scored worse than the book's price alone (tools/realline_study.js).
+    const BOOK_MODEL_WEIGHT = 0.1;
     const logitP = (p) => { const q = clamp(p, 1e-4, 1 - 1e-4); return Math.log(q / (1 - q)); };
     const sigmoidP = (x) => 1 / (1 + Math.exp(-x));
     function bookNoVigOver(b) { const io = 1 / b.over.dec, iu = 1 / b.under.dec; return io / (io + iu); }
     function marketCheckOn() { return state.settings.marketCheck !== 'off'; }
     // Engine hook: { win, market, model, lean } for a prop priced at a DraftKings line, else null.
-    function bookMarketBlend(prop, side, winModel, push) {
+    // The book's price only speaks for the line it was posted at: an alt line, or another stat, is the model's own chance (v3.6.1).
+    function bookMarketBlend(prop, side, winModel, push, line = +prop.line) {
+      if (+line !== +prop.line) return null;
       if (!marketCheckOn() || prop.bookSrc !== BOOK_SRC || !isNum(prop.bookMkt) || prop.noMarket) return null;
       const dec = Math.max(1e-6, 1 - (push || 0));
       const pOverModel = side === 'Over' ? winModel / dec : 1 - winModel / dec;
@@ -170,10 +173,12 @@
     // Ranked by the chance of hitting (default) or by edge over the price (Settings: "Rank today's picks by").
     function bookRankMode() { return state.settings.rankBy === 'edge' ? 'edge' : 'chance'; }
     function bookScore(ev) {
-      const reds = ev.flags.filter(f => f.sev === 'red').length;
+      const reds = bookHardFlags(ev.flags);   // pace, elite defense, foul trouble are already in the book's price (v3.6.1)
       if (bookRankMode() === 'edge') return (isNum(ev.evPct) ? ev.evPct : -99) - 4 * reds;
-      return scoreCandidate(ev);
+      return 100 * ev.hitProb / Math.max(1e-6, 1 - (ev.pushProb || 0)) - 4 * reds;
     }
+    // v3.6.1: a real DraftKings line always ranks ahead of a line the model made up (a typical line is easier by construction).
+    function candidateOrder(a, b) { return (b.book ? 1 : 0) - (a.book ? 1 : 0) || b.score - a.score; }
     function bookRowsForPlayer(p, g, dateKey) {
       const opp = g.away === p.team ? g.home : g.away;
       const profile = getProfile(p.athleteId, dateKey);
@@ -209,6 +214,11 @@
       state.settings.pickSides = mode === 'both' ? 'both' : 'over';
       Persist.schedule();
       Promise.resolve(buildCandidates({ force: true })).catch(e => console.warn('Rescan:', e));
+    }
+    // A player row without its DraftKings line, for pricing him at other lines or stats (Daily Ladder).
+    function bookStrip(p) {
+      const { bookSrc, bookAm, bookOpenLine, bookOpenAm, bookOpenMult, bookMkt, bookTilt, gradeByChance, ...rest } = p;
+      return rest;
     }
     function setRankBy(mode) {
       state.settings.rankBy = mode === 'edge' ? 'edge' : 'chance';

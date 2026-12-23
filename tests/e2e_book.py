@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.6.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.6.0', 'v3.2'])
+    check('version 3.6.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.6.1', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -118,8 +118,10 @@ with sync_playwright() as p:
     check('market check keeps chances near the book (within ~15 points)', spread['n'] >= 1 and spread['maxGap'] < 0.15, json.dumps(spread))
     ranked = sorted(autos, key=lambda a: a['rank'])
     check('ranks run 1..N with no repeats', [a['rank'] for a in ranked] == list(range(1, len(ranked) + 1)), str([a['rank'] for a in ranked]))
-    sc = [100 * a['p'] - 4 * a['flags'] for a in ranked]
-    check('ranked by chance of hitting', all(sc[i] >= sc[i + 1] - 1e-9 for i in range(len(sc) - 1)), str([round(x, 1) for x in sc]))
+    down = lambda xs: all(xs[i] >= xs[i + 1] - 1e-9 for i in range(len(xs) - 1))
+    check('real DraftKings lines always rank ahead of model-made lines (v3.6.1)', down([1 if a['book'] else 0 for a in ranked]), str([(a['rank'], a['book']) for a in ranked]))
+    check('ranked by chance of hitting', down([100 * a['p'] for a in ranked if a['book']]) and down([100 * a['p'] - 4 * a['flags'] for a in ranked if not a['book']]), str([(a['book'], round(100 * a['p'], 1), a['flags']) for a in ranked]))
+    check('matchup red flags no longer cap a real line at B or FLAG', all(a['grade'] in ('A++', 'A+', 'A') for a in dk), str([(a['grade'], a['flags']) for a in dk]))
 
     # ---- card chip, line movement, panel text
     page.evaluate("switchTab('board')"); page.wait_for_timeout(300)
@@ -271,7 +273,7 @@ with sync_playwright() as p:
     # ---- rank by edge, then back
     page.evaluate("setRankBy('edge')")
     page.wait_for_function("__ironclad.state.settings.rankBy === 'edge' && !__ironclad.candState.loading", timeout=30000); page.wait_for_timeout(500)
-    edge = page.evaluate("""(() => { const I = __ironclad; return I.state.customProps.filter(p => p.isAuto && p.bookSrc === 'DK' && p.date === I.state.todayKey).sort((a, b) => a.autoRank - b.autoRank).map(p => { const ev = I.evaluateQuantProp(p); return ev.evPct - 4 * ev.flags.filter(f => f.sev === 'red').length; }); })()""")
+    edge = page.evaluate("""(() => { const I = __ironclad; return I.state.customProps.filter(p => p.isAuto && p.bookSrc === 'DK' && p.date === I.state.todayKey).sort((a, b) => a.autoRank - b.autoRank).map(p => { const ev = I.evaluateQuantProp(p); return ev.evPct - 4 * ev.flags.filter(f => f.code === 'OUT' || f.code === 'ROSTER').length; }); })()""")
     check('"Edge over price" ranks by EV instead', len(edge) > 5 and all(edge[i] >= edge[i + 1] - 1e-9 for i in range(len(edge) - 1)), str(edge[:8]))
     page.evaluate("setRankBy('chance')")
     page.wait_for_function("__ironclad.state.settings.rankBy === 'chance' && !__ironclad.candState.loading", timeout=30000); page.wait_for_timeout(500)
@@ -280,6 +282,12 @@ with sync_playwright() as p:
     page.evaluate("__ironclad.runLadders({ force: true })"); page.wait_for_timeout(800)
     lad = page.evaluate("""(() => { const I = __ironclad; const out = []; I.state.ladderLog.filter(l => l.date === I.state.todayKey).forEach(l => l.legs.forEach(x => { const d = I.bookMilestoneFor(x.eventId, x.athleteId, x.market, x.rung); out.push([x.player, x.market, x.rung, x.est, x.dk, d && d.dec]); })); return out; })()""")
     priced = [l for l in lad if l[5]]
+    leak = page.evaluate("""(() => { const I = __ironclad; const p = I.state.customProps.find(x => x.isAuto && x.bookSrc === 'DK'); const bare = { ...p, bookSrc: '', bookMkt: null };
+      const alt = I.evaluateQuantProp(p, p.line + 2), want = I.evaluateQuantProp(bare, p.line + 2), own = I.evaluateQuantProp(p);
+      const legs = I.state.ladderLog.filter(l => l.date === I.state.todayKey).flatMap(l => l.legs).map(x => { const r = I.candState.rows.find(c => c.pseudo.athleteId === x.athleteId).pseudo; const { bookSrc, bookMkt, ...q } = r;
+        const ev = I.evaluateQuantProp({ ...q, id: 'chk', market: x.market, side: 'Over', line: x.line, mult: null, newsAdj: 0, l7: {} }); return Math.abs(ev.hitProb - x.modelProb); });
+      return { alt: Math.abs(alt.hitProb - want.hitProb), altCheck: alt.marketCheck, ownCheck: !!own.marketCheck, legs: legs.length, maxLeg: Math.max(0, ...legs) }; })()""")
+    check('the book price is only used at its own line: alt lines and ladder legs are the model alone (v3.6.1)', leak['alt'] < 1e-9 and not leak['altCheck'] and leak['ownCheck'] and leak['maxLeg'] < 1e-3, json.dumps(leak))
     check('ladder legs with a DraftKings milestone use its price', lad and all(abs(l[3] - l[5]) < 1e-9 and l[4] for l in priced) and all(not l[4] for l in lad if not l[5]), json.dumps(lad[:4]))
     page.evaluate("switchTab('parlays')"); page.wait_for_timeout(600)
     page.evaluate("setDarkSort('likely'); setDarkMarket('PTS')"); page.wait_for_timeout(600)   # points plays sit on DraftKings milestones

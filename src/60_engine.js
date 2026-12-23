@@ -165,6 +165,9 @@
       return profileMemo.get(k);
     }
 
+    // Red flags about whether he plays at all (as opposed to matchup flags, which a book's price already includes).
+    function bookHardFlags(flags) { return flags.filter(f => f.sev === 'red' && (f.code === 'OUT' || f.code === 'ROSTER')).length; }
+
     // Core projection. Returns null when there is neither an ESPN log nor a manual baseline.
     function projectProp(prop, ctx) {
       const comps = (MARKET_DEFS[prop.market] || MARKET_DEFS.PTS).comps;
@@ -335,7 +338,7 @@
       const winModel = brainCall ? clamp(win0 + (side === 'Over' ? brainCall.adj : -brainCall.adj), 0.02, 0.97) : win0;
       // v3.3.1 market check (69b_book.js): at a DraftKings line the chance starts from the book's no-vig price and moves by how
       // much more or less the model likes this prop than tonight's other lines in the stat (its overall lean removed).
-      const mk = typeof bookMarketBlend === 'function' ? bookMarketBlend(prop, side, winModel, push0) : null;
+      const mk = typeof bookMarketBlend === 'function' ? bookMarketBlend(prop, side, winModel, push0, line) : null;
       const win = mk ? mk.win : winModel;
       const push = Math.min(push0, 1 - win);
       const evPct = mult ? +(expectedValue(win, push, mult) * 100).toFixed(1) : null;
@@ -343,8 +346,11 @@
       const qKellyStake = +(Math.min((+state.settings.kellyCapPct || 5) / 100, kelly * (+state.settings.kellyFraction || 0.25)) * state.bankroll).toFixed(2);
       const fairMult = fairMultiplier(win, push);
       let oldGrade = null;
-      if (redCount >= 2 || insul < 45) { grade = 'FLAG'; gradeColor = 'crimson'; }
-      else if (redCount === 1 || insul < 65) { grade = 'B'; gradeColor = 'amber'; }
+      // v3.6.1: at a real DraftKings line only a player who may not play caps the grade. On 3,449 real lines the props with a
+      // matchup red flag cleared more often than the clean ones: the book has already priced slow pace, defense and fouls.
+      const atBook = !!prop.bookSrc && line === +prop.line, gateReds = atBook ? bookHardFlags(flags) : redCount, gateInsul = atBook && !gateReds ? 99 : insul;
+      if (gateReds >= 2 || gateInsul < 45) { grade = 'FLAG'; gradeColor = 'crimson'; }
+      else if (gateReds === 1 || gateInsul < 65) { grade = 'B'; gradeColor = 'amber'; }
       else if (gradeBasis === 'ev' && evPct >= 6.0 && insul >= 78) { grade = 'A++'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'ev' && evPct >= 1.5 && insul >= 68) { grade = 'A+'; gradeColor = 'emerald'; }
       else if (gradeBasis === 'model') {
