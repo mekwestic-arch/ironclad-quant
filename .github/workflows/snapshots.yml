@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/snapshots.yml', 'scripts/snapshot.mjs']
+    paths: ['.github/workflows/snapshots.yml', 'scripts/snapshot.mjs', 'scripts/kalshi.mjs']
 
 permissions:
   contents: write
@@ -30,11 +30,16 @@ jobs:
           node-version: '20'
       - id: snap
         run: node scripts/snapshot.mjs
-      - if: steps.snap.outputs.commit == 'yes'
+      # Second price source for research. If it fails, the DraftKings snapshots above are still committed.
+      - id: kalshi
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node scripts/kalshi.mjs
+      - if: steps.snap.outputs.commit == 'yes' || steps.kalshi.outputs.commit == 'yes'
         run: |
           git config user.name "ironclad-snapshots"
           git config user.email "ironclad-snapshots@users.noreply.github.com"
-          git add data/snapshots
+          git add data
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git commit -q -m "Line snapshots $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do
