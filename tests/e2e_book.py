@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.6.1, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.6.1', 'v3.2'])
+    check('version 3.7.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.7.0', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -121,6 +121,18 @@ with sync_playwright() as p:
     down = lambda xs: all(xs[i] >= xs[i + 1] - 1e-9 for i in range(len(xs) - 1))
     check('real DraftKings lines always rank ahead of model-made lines (v3.6.1)', down([1 if a['book'] else 0 for a in ranked]), str([(a['rank'], a['book']) for a in ranked]))
     check('ranked by chance of hitting', down([100 * a['p'] for a in ranked if a['book']]) and down([100 * a['p'] - 4 * a['flags'] for a in ranked if not a['book']]), str([(a['book'], round(100 * a['p'], 1), a['flags']) for a in ranked]))
+    g = page.evaluate("""(() => { const I = __ironclad, rows = I.state.customProps.filter(p => p.isAuto && p.bookSrc === 'DK').map(p => I.evaluateQuantProp(p));
+      const c = I.state.customProps.find(p => p.isAuto && p.bookSrc === 'DK'), rich = I.evaluateQuantProp({ ...c, mult: 9, line: c.line, gradeByChance: true });
+      return { n: rows.length, bad: rows.filter(e => e.evPct < 0 && ['A+', 'A++'].includes(e.grade)).length, neg: rows.filter(e => e.evPct < 0).length, rich: [rich.grade, rich.hitProb, rich.evPct] }; })()""")
+    check('a DraftKings pick that loses money at its price never gets a top grade (v3.7)', g['neg'] > 0 and g['bad'] == 0, json.dumps(g))
+    check('...and the cap lifts when the price is good enough', g['rich'][2] > 0 and (g['rich'][1] < 0.56 or g['rich'][0] in ('A+', 'A++')), json.dumps(g))
+    needs = page.evaluate("[...document.querySelectorAll('#tab-board .needs-cell')].map(e => e.textContent)")
+    check('cards show the break-even rate', len(needs) > 0 and any(x.endswith('%') for x in needs), str(needs[:6]))
+    check('Research is closed by default and holds the learning panel', page.evaluate("!document.getElementById('research').open && !!document.querySelector('#research #learn-panel') && !!document.querySelector('#research #rc-flags') && !!document.querySelector('#research #grade-recipe')"))
+    lad37 = page.evaluate("""(() => { const S = __ironclad.state, keep = S.ladderLog, t = JSON.parse(JSON.stringify(keep[0])); const mk = (d, src) => ({ ...t, id: d + '|A', ladder: 'A', date: d, source: src, locked: true });
+      S.ladderLog = [...keep, mk('20261217', 'live'), mk('20261222', 'live'), mk('20261218', 'rebuilt'), mk('20261223', 'live')]; setRankBy('chance'); __ironclad.runLadders({ force: true });
+      const txt = document.getElementById('ladder-skewed')?.textContent || ''; S.ladderLog = keep; return txt; })()""")
+    check('ladders built on wrong prices are left out of the record', 'Not counted: 2 ladders' in lad37, lad37)
     check('matchup red flags no longer cap a real line at B or FLAG', all(a['grade'] in ('A++', 'A+', 'A') for a in dk), str([(a['grade'], a['flags']) for a in dk]))
 
     # ---- card chip, line movement, panel text

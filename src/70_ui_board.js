@@ -287,7 +287,10 @@
       return -99;
     }
 
+    // The hit rate a price needs just to break even (pushes refunded), or null without a price.
+    function breakEvenOf(ev) { return ev.mult > 1 && isNum(ev.hitProb) ? (1 - (ev.pushProb || 0)) / ev.mult : null; }
     function boardCardHtml(ev) {
+      const needs = breakEvenOf(ev), short = isNum(needs) && ev.hitProb < needs;
       const inSlip = state.slip.some(s => s.propId === ev.id);
       const evTxt = isNum(ev.evPct) ? `${ev.evPct >= 0 ? '+' : ''}${ev.evPct}% EV` : `fair ${fmtMult(ev.fairMult)}`;
       const evCls = isNum(ev.evPct) ? (ev.evPct >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-gray-500';
@@ -312,16 +315,16 @@
               </div>
             </div>
             <div class="text-right shrink-0">
-              <span class="grade-chip inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-lg border ${gradeClass(ev.gradeColor)}" title="${ev.gradeBasis === 'model' ? 'Model grade: red flags, insulation, steadiness, L10 hit rate and matchup (no book price, so not EV-based)' : 'Grade from EV at your book price plus red flags and insulation'}">${ev.grade}</span>
+              <span class="grade-chip inline-block text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-lg border ${gradeClass(ev.gradeColor)}" title="${ev.gradeBasis === 'model' ? 'Chance of hitting: A++ at 60%+, A+ at 56%+. At a real price, a pick that hits less often than it needs to never gets above A' : 'Grade from EV at your book price plus red flags and insulation'}">${ev.grade}</span>
               ${ev.gradeBasis === 'model' ? '<div class="text-[9px] font-mono text-violet-300 mt-0.5">model grade</div>' : ''}
               <div class="text-[11px] font-mono font-bold mt-1 ${evCls}">${evTxt}</div>
             </div>
           </div>
           <div class="card-statline grid grid-cols-4 gap-1.5 bg-[#07090F] border border-[#1B253A] rounded-xl p-2 text-center cursor-pointer" onclick="openDeepDive('${ev.id}')">
             <div><div class="text-[9px] text-gray-500 uppercase">Model Proj</div><div class="text-xs font-mono font-bold text-white">${fmtNum(ev.proj, 1)}</div></div>
-            <div><div class="text-[9px] text-gray-500 uppercase">Win Prob</div><div class="text-xs font-mono font-bold ${isNum(ev.hitProb) && ev.hitProb >= 0.62 ? 'text-emerald-400' : 'text-cyan-300'}">${fmtPct(ev.hitProb)}</div></div>
+            <div><div class="text-[9px] text-gray-500 uppercase">Win Prob</div><div class="text-xs font-mono font-bold text-white">${fmtPct(ev.hitProb, 1)}</div></div>
             <div><div class="text-[9px] text-gray-500 uppercase">L10 Hits</div><div class="text-xs font-mono font-bold ${isNum(l10Rate) ? (l10Rate >= 0.6 ? 'text-emerald-400' : l10Rate >= 0.45 ? 'text-gray-200' : 'text-rose-400') : 'text-gray-500'}">${l10}</div></div>
-            <div><div class="text-[9px] text-gray-500 uppercase">Insulation</div><div class="text-xs font-mono font-bold ${!isNum(ev.insul) ? 'text-gray-500' : ev.insul >= 78 ? 'text-emerald-400' : ev.insul >= 60 ? 'text-amber-400' : 'text-rose-400'}">${isNum(ev.insul) ? ev.insul + '/100' : '—'}</div></div>
+            <div title="How often this has to hit at this price just to break even"><div class="text-[9px] text-gray-500 uppercase">Needs</div><div class="needs-cell text-xs font-mono font-bold ${!isNum(needs) ? 'text-gray-500' : short ? 'text-rose-400' : 'text-emerald-400'}">${isNum(needs) ? fmtPct(needs, 1) : 'no price'}</div></div>
           </div>
           <div class="flex flex-wrap gap-1">${flagChipsHtml(ev.flags)}</div>
 

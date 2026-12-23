@@ -155,6 +155,8 @@
       candState.rows.forEach(r => { const p = r.pseudo; if (p && p.date === state.todayKey && !seen.has(p.athleteId)) seen.set(p.athleteId, bookStrip(p)); });
       return [...seen.values()];
     }
+    // Live ladders from Dec 17-22, 2026 mixed in the price of a different line (fixed in v3.6.1): kept, but not counted.
+    function ladderSkewed(l) { return l.source !== 'rebuilt' && l.date >= '20261217' && l.date <= '20261222'; }
     function runLadders({ force = false } = {}) {
       if (!autoTrackEnabled()) return;
       const today = state.todayKey;
@@ -262,7 +264,8 @@
       const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
       set('ladder-start', cfg.start); set('ladder-days', cfg.days); set('ladder-margin', cfg.margin);
       const today = state.todayKey;
-      const byK = { A: state.ladderLog.filter(l => l.ladder === 'A'), B: state.ladderLog.filter(l => l.ladder === 'B') };
+      const skewed = state.ladderLog.filter(ladderSkewed).length, counted = state.ladderLog.filter(l => !ladderSkewed(l));
+      const byK = { A: counted.filter(l => l.ladder === 'A'), B: counted.filter(l => l.ladder === 'B') };
       const prog = { A: ladderProgress(byK.A.filter(l => l.date < today || ladderStatus(l) !== 'Pending'), cfg.start), B: ladderProgress(byK.B.filter(l => l.date < today || ladderStatus(l) !== 'Pending'), cfg.start) };
       const todayA = byK.A.find(l => l.date === today), todayB = byK.B.find(l => l.date === today);
       cards.innerHTML = ladderCardHtml(todayA, 'A', prog.A) + ladderCardHtml(todayB, 'B', prog.B);
@@ -284,7 +287,7 @@
             <div class="flex flex-wrap gap-1">${recent.map(l => { const st = ladderStatus(l); return `<span title="${escapeHtml(formatDateKey(l.date, { month: 'short', day: 'numeric' }))} · ${st}${l.source === 'rebuilt' ? ' (rebuilt)' : ''} · ${l.estPayout.toFixed(2)}x · model ${fmtPct(l.jointProb, 0)}" class="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold ${st === 'Hit' ? 'bg-emerald-500/25 text-emerald-300' : st === 'Miss' ? 'bg-rose-500/20 text-rose-300' : st === 'Void' ? 'bg-gray-500/20 text-gray-400' : 'bg-amber-500/15 text-amber-200'} ${l.source === 'rebuilt' ? 'opacity-75' : 'ring-1 ring-emerald-400/40'}">${st === 'Hit' ? '✓' : st === 'Miss' ? '✗' : st === 'Void' ? '–' : '•'}</span>`; }).join('') || '<span class="text-[11px] text-gray-500">History fills in automatically as days finish.</span>'}</div>
             <div class="text-[10px] font-mono text-gray-500">Current streak ${p.rung} · best streak ${p.best} · paper result from $${cfg.start}: <span class="${p.bank >= 0 ? 'text-emerald-400' : 'text-rose-300'}">${p.bank >= 0 ? '+' : '−'}$${Math.abs(p.bank).toFixed(2)}</span></div>
           </div>`;
-        }).join('');
+        }).join('') + (skewed ? `<p id="ladder-skewed" class="text-[11px] text-gray-400 md:col-span-2">Not counted: ${skewed} ladder${skewed === 1 ? '' : 's'} from Dec 17–22, built on wrong chances because of a bug that is now fixed.</p>` : '');
       }
 
       // Compounding table (like a 10-day $10 ladder at 2x)

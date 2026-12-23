@@ -86,6 +86,7 @@
       n.textContent = s.paused ? 'off' : String(s.liveOn);
       const t = s.paused ? 'The brain is paused' : `The brain: ${s.liveOn} live idea${s.liveOn === 1 ? '' : 's'}, ${s.testing} being tested`;
       b.title = t; b.setAttribute('aria-label', t);
+      b.style.display = s.live || s.paused ? '' : 'none';   // v3.7: only in the header when it is doing something (always under History, Research)
     }
     function renderBrainPanel() {
       const el = document.getElementById('brain-panel-body');

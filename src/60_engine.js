@@ -358,6 +358,8 @@
         // The old checklist recipe is kept alongside as `oldGrade` for the Report Card's comparison.
         grade = chanceGrade(win / Math.max(1e-6, 1 - push));
         oldGrade = modelGradeFrom(ingr, recipe.active);
+        // v3.7: likely to hit is not enough. A pick the site itself expects to lose money at DraftKings' price never gets a top grade.
+        if (atBook && isNum(evPct) && evPct < 0) grade = capGrade(grade, 'A');
         if (grade !== 'A') gradeColor = 'emerald';
       }
       // A big model-vs-history gap can't earn A++ (manual baselines are labeled, not capped).

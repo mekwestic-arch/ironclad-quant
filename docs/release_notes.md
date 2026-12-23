@@ -1,6 +1,6 @@
-# IRONCLAD QUANT — release notes (updated Dec 22, 2026 · v3.6.1)
+# IRONCLAD QUANT — release notes (updated Dec 23, 2026 · v3.7.0)
 
-**Live site:** https://mekwestic-arch.github.io/ironclad-quant/ (GitHub `main`; a single ~1 MB file; line snapshots in `data/snapshots/`). The Project copy `claude/ironclad_quant_terminal_v2.html` can lag behind the live site. **Restore points:** v3.6.0 on `restore-v3.6.0`, v3.5.1 on `restore-v3.5.1` (site, with NFL v2.1.7; before the Apple look), v3.5.0 on `restore-v3.5.0`, v3.4.4 on `restore-v3.4.4`, and `restore-v3.4.0` … `restore-v3.4.3` (site, each with its NFL version); v3.3.1 on `restore-v3.3.1` (site, with NFL v2.1; before the ledger); v3.3.0 on `restore-v3.3.0` (site); v3.2.1 on `restore-v3.2.1` (site); v3.2.0 on `restore-v3.2.0` (site); v3.1.3 on `restore-v3.1.3` (site); v3.1.2 on `restore-v3.1.2` (site); v3.1.1 on `restore-v3.1.1` (site); v3.1.0 on `restore-v3.1.0` (site); v3.0 on GitHub branches `restore-v3.0` (site) and `source-v3.0` (source); v2.17 (safeword "blue") on `restore-v2.17` (site) and `source-v2.17` (source); v1 = `ironclad_quant_nba_edge_usage_terminal (4).html` (unchanged).
+**Live site:** https://mekwestic-arch.github.io/ironclad-quant/ (GitHub `main`; a single ~1 MB file; line snapshots in `data/snapshots/`). The Project copy `claude/ironclad_quant_terminal_v2.html` can lag behind the live site. **Restore points:** v3.6.1 on `restore-v3.6.1`, v3.6.0 on `restore-v3.6.0`, v3.5.1 on `restore-v3.5.1` (site, with NFL v2.1.7; before the Apple look), v3.5.0 on `restore-v3.5.0`, v3.4.4 on `restore-v3.4.4`, and `restore-v3.4.0` … `restore-v3.4.3` (site, each with its NFL version); v3.3.1 on `restore-v3.3.1` (site, with NFL v2.1; before the ledger); v3.3.0 on `restore-v3.3.0` (site); v3.2.1 on `restore-v3.2.1` (site); v3.2.0 on `restore-v3.2.0` (site); v3.1.3 on `restore-v3.1.3` (site); v3.1.2 on `restore-v3.1.2` (site); v3.1.1 on `restore-v3.1.1` (site); v3.1.0 on `restore-v3.1.0` (site); v3.0 on GitHub branches `restore-v3.0` (site) and `source-v3.0` (source); v2.17 (safeword "blue") on `restore-v2.17` (site) and `source-v2.17` (source); v1 = `ironclad_quant_nba_edge_usage_terminal (4).html` (unchanged).
 **Deploy:** drag the file onto Netlify Drop, or upload to GitHub Pages as `index.html`. It also runs by double-clicking it locally. (The claude.ai preview pane blocks outside requests, so live ESPN data only loads once hosted or opened in a normal browser tab.)
 
 ## Why v2
@@ -167,7 +167,13 @@ v1's "edge" mostly came from hand-typed baselines, the same injury was counted t
    - **Bug fixed (live since v3.3.1):** Daily Ladder legs and typed alt lines were blended with the book price of the player's main line, a different line or even stat. They now use the model's own chance. Ladders recorded Dec 17-22 were built on the wrong chances.
    - **Report Card verdict** no longer says "does not beat the book" with no priced picks; stale "model v2.12" labels fixed.
    - **Rule for the future:** no real-money case until 200+ graded real-line bets show positive average CLV. If CLV is still negative there, the model doesn't beat the book.
-38. **Persistence & safety.** Everything saved in the browser; JSON backup/restore includes prop history. No API keys anywhere (the Gemini Co-Pilot and its key field were removed in v2.17; any saved key is deleted on first load). Tailwind pre-built (no CDN).
+38. **Plain numbers, automatic pick log, less clutter (v3.7.0; projections and ranking unchanged).**
+   - **Needs:** every priced card shows how often the pick must hit just to break even, next to its chance of hitting (it replaced Insulation, which is still in the deep-dive).
+   - **Grades at a DraftKings line:** A++ (60%+) and A+ (56%+) now also need the chance to cover the price; otherwise the pick stops at A. Expect few or no top grades most nights. Ranking is still by chance of hitting.
+   - **Picks log themselves:** `.github/workflows/picks.yml` opens the site in a headless browser about hourly, 7 am to 7 pm Pacific, and saves tonight's DraftKings picks (line, price, chance, rank, grade) to `data/picks/nba/{date}.json`. This is the record for the late-January test. For that test, a game's official picks are those in the last saved run before its tip. The site doesn't show this file.
+   - **Ladders from Dec 17-22** made live were built on wrong chances (fixed in v3.6.1); they are kept but left out of the ladder record, with a note.
+   - **Research section** (Tab 5, closed by default): red-flag audit, old A++ checklist, learning, calibration, brain. The brain's header button appears only when an idea is live or it is paused.
+39. **Persistence & safety.** Everything saved in the browser; JSON backup/restore includes prop history. No API keys anywhere (the Gemini Co-Pilot and its key field were removed in v2.17; any saved key is deleted on first load). Tailwind pre-built (no CDN).
 
 ## Known limits
 - **Long shots: fair odds, not book prices.** There is no book feed, so value is only known once you type the book's price. Books see role changes and injuries too: a big lift is a reason to check the price, not an edge by itself. Long shots miss most nights; the record (Tab 4) shows whether the tail-checked chances hold up, by chance band and against his usual night. On real games the checked chances only just beat his usual night on log loss (0.2768 vs 0.2772), so lifts are modest by design.
@@ -199,6 +205,8 @@ v1's "edge" mostly came from hand-typed baselines, the same injury was counted t
 
 ## Verification
 **v3.5.1:** team-data unit test for the per-stat ranks (planted center scoring recovered, thin data unranked); browser 56/56 book-line (badges on every card, highlights present, ranks 1–30), NFL 75/75 (badges QB/RB/WR/TE, highlights present); all other suites passing.
+
+**v3.7.0:** all 12 unit suites; browser 294/294, 64/64 book-line (new: no top grade on a losing price, break-even on cards, Research closed by default, skewed ladders left out), 55/55, 23/23; the pick log's first real run saved 30 picks.
 
 **v3.6.1:** all 12 unit suites; browser 294/294, 59/59 book-line (new: real lines rank first, matchup flags don't cap a real line, the book price is used only at its own line), 55/55, 23/23.
 

@@ -179,6 +179,7 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else handler(route))
     page = ctx.new_page()
+    page.add_init_script("addEventListener('DOMContentLoaded', () => { const r = document.getElementById('research'); if (r) r.open = true; })")   # its panels are checked below
     errors = []
     page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
     page.on('console', lambda m: errors.append(f'console.{m.type}: {m.text}') if m.type == 'error' and 'net::ERR' not in m.text and 'Failed to load resource' not in m.text else None)
@@ -494,7 +495,7 @@ with sync_playwright() as p:
     check('board sorts best grade first by default', grades and all(rank[grades[i]] >= rank[grades[i + 1]] for i in range(len(grades) - 1)), str(grades[:12]))
     page.wait_for_timeout(200)
     terms = page.evaluate("[...document.querySelectorAll('#tab-board .gl')].map(g => g.textContent)")
-    check('glossary annotates board terms', all(t in terms for t in ['PRA', 'Insulation']) and any(t.lower() == 'win prob' for t in terms), str(terms[:20]))
+    check('glossary annotates board terms', all(t in terms for t in ['PRA', 'REB']) and any(t.lower() == 'win prob' for t in terms), str(terms[:20]))
     check('glossary keeps button text intact', page.inner_text('#gbtn-GOLD').strip() == '★ Gold Motor' and page.inner_text('#gbtn-IRONCLAD').strip() == 'A++ / A+', page.inner_text('#gbtn-IRONCLAD'))
     page.evaluate("switchTab('usage')"); page.wait_for_timeout(300)
     mins = page.evaluate("[...document.querySelectorAll('#tab-usage .gl')].filter(g => g.textContent === 'MIN').map(g => !!g.closest('th'))")

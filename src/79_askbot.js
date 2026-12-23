@@ -852,7 +852,7 @@
     // ---------------------------------------------------------------- UI
     const askState = { msgs: [], ctx: {}, greeted: false };
     function askData() {
-      return { recs: state.autoTracked || [], ladders: state.ladderLog || [], today: state.todayKey || localDateKey(), ladderStart: (typeof ladderSettings === 'function' ? ladderSettings().start : 10) };
+      return { recs: state.autoTracked || [], ladders: (state.ladderLog || []).filter(l => typeof ladderSkewed !== 'function' || !ladderSkewed(l)), today: state.todayKey || localDateKey(), ladderStart: (typeof ladderSettings === 'function' ? ladderSettings().start : 10) };
     }
     function askPush(role, payload) {
       askState.msgs.push({ role, ...payload });
