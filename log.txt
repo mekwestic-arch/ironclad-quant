@@ -1,0 +1,6 @@
+remote: 
+remote: Create a pull request for 'v4-live' on GitHub by visiting:        
+remote:      https://github.com/mekwestic-arch/ironclad-quant/pull/new/v4-live        
+remote: 
+2026-12-24T23:04:58Z 20261225: 5 games (5 to come), 328 lines, 27 injuries, Kalshi 217, next tip in 17.9 h
+next game is more than 14 hours away; one reading is enough
