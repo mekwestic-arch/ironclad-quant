@@ -8,7 +8,9 @@ async function pool(a, n, f) { const q = [...a]; await Promise.all(Array.from({ 
 const save = (name, rows) => { fs.writeFileSync(`research/${name}.jsonl.gz`, zlib.gzipSync(rows.map(r => JSON.stringify(r)).join('\n'))); console.log(name, rows.length, fs.statSync(`research/${name}.jsonl.gz`).size); };
 const games = []; const seen = new Set();
 const RANGES = [['20231024','20231130'],['20231201','20231231'],['20240101','20240131'],['20240201','20240229'],['20240301','20240331'],['20240401','20240414'],['20241022','20241130'],['20241201','20241231'],['20250101','20250131'],['20250201','20250228'],['20250301','20250331'],['20250401','20250413'],['20251021','20251110'],['20251111','20251203']];
-for (const [x, y] of RANGES) { const j = await get(`${SITE}/scoreboard?dates=${x}-${y}&limit=900`); let n = 0; (j.events || []).forEach(e => { if (e.season?.type !== 2 || !e.status?.type?.completed || seen.has(e.id)) return; seen.add(e.id); n++; const et = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(e.date)).replaceAll('-', ''); games.push({ id: e.id, date: et }); }); console.log(x, y, n); }
+const dayList = []; for (const [x, y] of RANGES) { for (let d = x; d <= y; d = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + 1)).toISOString().slice(0, 10).replaceAll('-', '')) dayList.push(d); }
+await pool(dayList, 8, async (d) => { const j = await get(`${SITE}/scoreboard?dates=${d}`); if (j._err) console.log(d, JSON.stringify(j)); (j.events || []).forEach(e => { if (e.season?.type !== 2 || !e.status?.type?.completed || seen.has(e.id)) return; seen.add(e.id); games.push({ id: e.id, date: d }); }); });
+games.sort((a, b) => a.date.localeCompare(b.date)); console.log('days', dayList.length, 'games', games.length);
 const aid = (x) => (String(x?.athlete?.$ref || '').match(/athletes\/(\d+)/) || [])[1];
 const out = [];
 await pool(games, 8, async (g) => {
