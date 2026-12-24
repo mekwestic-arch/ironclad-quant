@@ -1,0 +1,44 @@
+name: Play-style matchups
+
+# Overnight, after the last game (and again in the morning in case ESPN was late): read finished NBA games from ESPN's free
+# pages and rebuild data/style/nba.json, which the site reads for its play-style matchup lines.
+on:
+  schedule:
+    - cron: '41 8 * * *'
+    - cron: '11 13 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/style.yml', 'scripts/style.mjs', 'scripts/style_model.mjs']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play-style
+  cancel-in-progress: false
+
+jobs:
+  style:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/style.test.mjs
+      - run: node scripts/style.mjs
+      - run: |
+          git config user.name "ironclad-snapshots"
+          git config user.email "ironclad-snapshots@users.noreply.github.com"
+          git add data/style
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -q -m "Play-style matchups $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 7
+          done
+          exit 1
