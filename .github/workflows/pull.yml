@@ -1,0 +1,20 @@
+name: Season data pull
+on:
+  push:
+    branches: [v4-data]
+    paths: ['engine/**', '.github/workflows/pull.yml']
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: node engine/jobs/fetch_season.mjs 2>&1 | tee log.txt
+      - if: always()
+        run: |
+          git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
+          git add data log.txt && git commit -q -m "Season data" && git push -q origin HEAD:v4-data
