@@ -358,6 +358,7 @@ with sync_playwright() as p:
     check('no estimate from a loose, missing or far-apart strike', not es['far'].get('est') and not es['out'].get('est') and es['reb'] is None, json.dumps(es)[:500])
     pc = page.evaluate("['52','52¢','0.52','-108','+120','even','105','abc','', '100', '-52', '−150'].map(__ironclad.novigCents)")
     check('Novig prices are read as cents or American odds', pc == [52, 52, 52, 51.9, 45.5, 50, 48.8, None, None, 50, None, 60], str(pc))
+    check('cents to American odds', page.evaluate("[50, 52, 40, 80].map(__ironclad.centsToAm)") == ['+100', '-108', '+150', '-400'])
     inp = '#novig-' + A['id'].replace('|', '\\|')
     page.evaluate("id => document.getElementById('novig-' + id).focus()", A['id']); page.keyboard.type('5'); page.evaluate('renderBoard()'); page.keyboard.type('1')
     check('typing a price survives a repaint', page.evaluate("id => [document.getElementById('novig-' + id).value, document.activeElement.id]", A['id']) == ['51', 'novig-' + A['id']])

@@ -56,7 +56,7 @@
       const m = (x) => (x[1] + x[2]) / 200, w = (k - a[0]) / (b[0] - a[0]);
       return { mid: +(100 * sigmoidP(logitP(m(a)) * (1 - w) + logitP(m(b)) * w)).toFixed(1), from: [[a[0], +(100 * m(a)).toFixed(1)], [b[0], +(100 * m(b)).toFixed(1)]] };
     }
-    function centsToAm(c) { return c > 0 && c < 100 ? (c < 50 ? `+${Math.round((100 - c) / c * 100)}` : `-${Math.round(c / (100 - c) * 100)}`) : ''; }
+    function centsToAm(c) { return c > 0 && c < 100 ? (c <= 50 ? `+${Math.round((100 - c) / c * 100)}` : `-${Math.round(c / (100 - c) * 100)}`) : ''; }
     // A typed price in cents: 52, 52¢, 0.52, -108 or +120. Null when it can't be a price.
     function novigCents(raw) {
       const s = String(raw ?? '').trim().replace(/\s|¢|\$|c$/gi, '').replace(/^[−–]/, '-');
