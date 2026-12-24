@@ -389,7 +389,7 @@
         }
         const gradeRank = (e) => ({ 'A++': 5, 'A+': 4, 'A': 3, 'B': 2, 'FLAG': 1 }[e.grade] || 0);
         // My plays keep their mixed order (one of each kind in turn); anything you added yourself comes first.
-        const mixed = () => (playStyle() !== 'mine' ? 0 : (a.isAuto ? 1 : 0) - (b.isAuto ? 1 : 0) || (a.isAuto && b.isAuto ? (+a.autoRank || 99) - (+b.autoRank || 99) : 0));
+        const mixed = () => (playStyle() === 'any' ? 0 : (a.isAuto ? 1 : 0) - (b.isAuto ? 1 : 0) || (a.isAuto && b.isAuto ? (+a.autoRank || 99) - (+b.autoRank || 99) : 0));
         const best = () => (madeUp(a) - madeUp(b)) || mixed() || (gradeRank(b) - gradeRank(a)) || (num(b.evPct) - num(a.evPct)) || (num(b.hitProb) - num(a.hitProb));
         if (sortBy === 'ev') return (num(b.evPct) - num(a.evPct)) || best(); // unpriced props fall back to grade order
         return best();

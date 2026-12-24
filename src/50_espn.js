@@ -82,7 +82,7 @@
           });
         });
         linkPropsToSlate();
-        if (candState.dateKey !== dateKey) { candState.rows = []; candState.mine = []; candState.dateKey = null; if (espnRosterState.loadedTeams.size) buildCandidates(); }
+        if (candState.dateKey !== dateKey) { candState.rows = []; candState.mine = []; candState.match = []; candState.dateKey = null; if (espnRosterState.loadedTeams.size) buildCandidates(); }
       }
       if (state.sheet && !findSlateGameById(state.sheet.gameId)) state.sheet = null;
       renderSlateStrip(); updateHeaderSlateBadge(); populateBoardGameFilter(); renderAllDataViews();

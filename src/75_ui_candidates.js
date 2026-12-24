@@ -6,7 +6,7 @@
     // insulation and the season record; on 1,192 graded picks that ranking didn't predict hits at all:
     // ranks 1–5 hit 55.1%, ranks 16–30 hit 58.3%. Hit rates did rise with the model's chance.)
     const CANDIDATE_MARKETS = ['PTS', 'REB', 'AST', 'PRA', 'P+R', 'P+A', 'R+A'];
-    const candState = { dateKey: null, loading: false, done: 0, total: 0, rows: [], mine: [], market: 'ALL', builtAt: null };
+    const candState = { dateKey: null, loading: false, done: 0, total: 0, rows: [], mine: [], match: [], market: 'ALL', builtAt: null };
 
     // MY PLAYS (v3.8): ranking everything by chance fills the board with whatever stat DraftKings prices as heavy favorites
     // that night (over 0.5 threes, 1.5 assists). This keeps the owner's kinds of plays and takes the likeliest of each in
@@ -15,9 +15,22 @@
     const PLAY_STYLE_KEY = 'ironclad.v2.playStyle';
     const MY_PLAYS = { guard: ['PTS', 'AST', 'P+A'], big: ['PTS', 'REB', 'P+R'] };
     const MY_PLAY_ORDER = ['PTS', 'AST', 'REB', 'P+A', 'P+R'];
+    // BEST MATCHUPS (v3.9): My plays kinds for main scorers (points line 14.5+) facing a defense ranked 20th-30th against his
+    // position in that stat, softest first. The January test counts only 24th-30th (written down Dec 24).
+    const MATCH_MIN_RANK = 20, MATCH_MIN_PTS_LINE = 14.5, PLAY_STYLES = ['mine', 'match', 'any'];
+    function matchupRankOf(r) { const d = dvpFor(r.ev.oppTeam || getTeam(r.pseudo.opp), r.pseudo.pos, r.pseudo.market); return d && isNum(d.rank) ? d.rank : null; }
+    function pickMatchups(all, count) {
+      const scorers = new Set(all.filter(r => r.pseudo.market === 'PTS' && r.ref >= MATCH_MIN_PTS_LINE).map(r => String(r.pseudo.athleteId)));
+      const used = new Set(), out = [];
+      all.filter(r => scorers.has(String(r.pseudo.athleteId)) && isMyPlay(r.pseudo.pos, r.pseudo.market))
+        .map(r => ({ r, rank: matchupRankOf(r) })).filter(x => x.rank >= MATCH_MIN_RANK)
+        .sort((a, b) => (b.r.book ? 1 : 0) - (a.r.book ? 1 : 0) || b.rank - a.rank || b.r.score - a.r.score)
+        .forEach(({ r }) => { const id = String(r.pseudo.athleteId); if (out.length < count && !used.has(id)) { used.add(id); out.push(r); } });
+      return out;
+    }
     const playStyleMem = { v: null };
     function playStyle() {
-      if (!playStyleMem.v) { try { playStyleMem.v = localStorage.getItem(PLAY_STYLE_KEY) === 'any' ? 'any' : 'mine'; } catch (e) { playStyleMem.v = 'mine'; } }
+      if (!playStyleMem.v) { try { const s = localStorage.getItem(PLAY_STYLE_KEY); playStyleMem.v = PLAY_STYLES.includes(s) ? s : 'mine'; } catch (e) { playStyleMem.v = 'mine'; } }
       return playStyleMem.v;
     }
     function isMyPlay(pos, market) { return MY_PLAYS[/G/.test(String(pos || '').toUpperCase()) ? 'guard' : 'big'].includes(market); }
@@ -36,9 +49,9 @@
       });
       return out;
     }
-    function shownCandidates() { return playStyle() === 'mine' ? candState.mine : candState.rows.slice(0, AUTO_COUNT); }
+    function shownCandidates() { return playStyle() === 'mine' ? candState.mine : playStyle() === 'match' ? candState.match : candState.rows.slice(0, AUTO_COUNT); }
     function setPlayStyle(mode) {
-      playStyleMem.v = mode === 'any' ? 'any' : 'mine';
+      playStyleMem.v = PLAY_STYLES.includes(mode) ? mode : 'mine';
       try { localStorage.setItem(PLAY_STYLE_KEY, playStyleMem.v); } catch (e) { /* private mode */ }
       if (candState.dateKey === state.slate.dateKey && candState.builtAt && !candState.loading) syncAutoProps(candState.dateKey);
       renderCandidates(); renderBoard();
@@ -58,7 +71,7 @@
     async function buildCandidates({ force = false } = {}) {
       const dateKey = state.slate.dateKey;
       const games = getSlateGames().filter(g => g.state === 'pre');
-      if (state.slate.source !== 'espn' || !games.length) { candState.rows = []; candState.mine = []; candState.dateKey = dateKey; renderCandidates(); return; }
+      if (state.slate.source !== 'espn' || !games.length) { candState.rows = []; candState.mine = []; candState.match = []; candState.dateKey = dateKey; renderCandidates(); return; }
       if (candState.loading || (!force && candState.dateKey === dateKey && candState.rows.length)) { renderCandidates(); return; }
       candState.loading = true; candState.dateKey = dateKey; candState.done = 0;
       const teams = [...new Set(games.flatMap(g => [g.away, g.home]))];
@@ -81,6 +94,7 @@
       rows.sort(candidateOrder);   // DraftKings lines first, model-made lines only fill what's left
       candState.rows = rows;
       candState.mine = pickMyPlays(all, AUTO_COUNT);
+      candState.match = pickMatchups(all, AUTO_COUNT);
       syncAutoProps(dateKey);
       candState.loading = false;
       candState.builtAt = new Date();
@@ -131,14 +145,14 @@
       else {
         const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
         msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
-          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} ranked below them at the model's own line until DraftKings posts those games` : ''}. ${playStyle() === 'mine' ? 'Your kinds of plays, mixed evenly, one per player. Each kind is ranked' : 'Ranked'} by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance is DraftKings' own, moved slightly by the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} ranked below them at the model's own line until DraftKings posts those games` : ''}. ${playStyle() === 'mine' ? 'Your kinds of plays, mixed evenly, one per player. Each kind is ranked' : playStyle() === 'match' ? 'Main scorers against the softest defenses for their position, softest first. Ties are ranked' : 'Ranked'} by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance is DraftKings' own, moved slightly by the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
             : `<span class="text-amber-300">Preview only: DraftKings hasn't posted these games yet, so these are the model's own easy lines, not lines you can bet at a fair price. Real lines usually go up the evening before or that morning.</span>`);
       }
       const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto', nextSides = bookOversOnly() ? 'both' : 'over';
       const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
       const sty = (m, label, tip) => `<button id="style-${m}" onclick="setPlayStyle('${m}')" title="${tip}" aria-pressed="${playStyle() === m}" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${playStyle() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
       el.innerHTML = `<div class="text-xs text-gray-400">${msg}</div>
-        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Show</span>${sty('mine', 'My plays', "Guards: points and assists. Forwards and centers: points and rebounds.")}${sty('any', 'Any stat', 'Whatever is likeliest to hit, any stat')}</div>
+        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Show</span>${sty('mine', 'My plays', "Guards: points and assists. Forwards and centers: points and rebounds.")}${sty('match', 'Best matchups', 'Main scorers against defenses ranked 20th to 30th versus their position')}${sty('any', 'Any stat', 'Whatever is likeliest to hit, any stat')}</div>
         <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Rank by</span>${btn('chance', 'Chance of hitting')}${btn('edge', 'Edge over price')}<span id="book-status" class="text-gray-500">${escapeHtml(bookStatusText())}</span>
           <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button>
           <button onclick="setPickSides('${nextSides}')" class="underline hover:text-white">${nextSides === 'both' ? 'show Unders too' : 'Overs only'}</button>

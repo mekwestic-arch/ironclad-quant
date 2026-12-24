@@ -58,7 +58,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.8.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.8.0', 'v3.2'])
+    check('version 3.9.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.9.0', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -277,6 +277,12 @@ with sync_playwright() as p:
     check('My plays: chances are untouched', mp['same'])
     order = page.evaluate("[...document.querySelectorAll('#board-grid .panel-glass')].map(e => +((e.innerText.match(/AUTO #(\\d+)/) || [])[1] || 0)).filter(Boolean)")
     check('My plays: the board keeps the mixed order', len(order) >= 5 and order == sorted(order), str(order))
+    page.click('#style-match'); page.wait_for_timeout(500)
+    bm = page.evaluate("""(() => { const I = __ironclad, S = I.state, c = I.candState.match;
+      return { rows: c.map(r => ({ id: String(r.pseudo.athleteId), pos: r.pseudo.pos, m: r.pseudo.market, rank: I.matchupRankOf(r), dk: !!r.book })), shown: S.customProps.filter(p => p.isAuto && p.date === S.todayKey).length, cards: document.querySelectorAll('#board-grid .needs-cell').length }; })()""")
+    b = bm['rows']; grp = [[x['rank'] for x in b if x['dk'] == d] for d in (True, False)]
+    check('Best matchups: soft spots only, softest first, right kinds, one per player', len(b) > 0 and all(x['rank'] >= 20 and ok(x) for x in b) and all(g == sorted(g, reverse=True) for g in grp) and len({x['id'] for x in b}) == len(b), json.dumps(b)[:600])
+    check('Best matchups: the board shows exactly those', bm['shown'] == len(b), json.dumps([bm['shown'], len(b)]))
     page.click('#style-any'); page.wait_for_timeout(500)
     check('My plays: "Any stat" brings the old list back exactly', page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.player, p.market, p.side, p.line, p.mult, p.autoRank]).sort())") == before)
     # ---- Monte Carlo prop simulator in the deep-dive (v3.5.1)
