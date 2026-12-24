@@ -51,16 +51,18 @@
       if (!ledger.ready || readUi.busy) return 0;
       readUi.busy = true; let n = 0;
       try {
-        for (const r of readsAll()) {
+        for (const r of [...readsAll(), ...novigAll()]) {
           const age = Date.now() - Date.parse(r.start);
+          if (r.grade && r.kind === 'novig' && r.features.closeMid === undefined && r.eventId) { const m = await novigClose(r); r.features.closeMid = m; ledgerPut('decisions', r); n++; }
           if (r.grade || !r.eventId || !(age >= 2.5 * 3600e3)) continue;
           if (!r.close) { await ledgerRun(); if (!r.close && age < 6 * 3600e3) continue; }
           if (r.grade) { n++; continue; }
           const g = ledgerGradeFrom(r, await ledgerNbaScanOutcome(r));
+          if (g && r.kind === 'novig' && !isNum(r.features.closeMid)) { const m = await novigClose(r); if (m !== null) r.features.closeMid = m; }
           if (g) { r.grade = g; ledgerPut('decisions', r); n++; }
         }
       } catch (e) { console.warn('Reads:', e); } finally { readUi.busy = false; }
-      if (n) renderReads();
+      if (n) { renderReads(); renderNovig(); }
       return n;
     }
     function readClv(r) {   // price taken against the closing no-vig price, same number only

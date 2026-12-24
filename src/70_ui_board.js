@@ -328,6 +328,7 @@
           </div>
           <div class="flex flex-wrap gap-1">${flagChipsHtml(ev.flags)}</div>
           ${matchupLinesHtml(ev)}
+          ${kalLinesHtml(ev)}
           ${readButtonHtml(ev)}
           <div class="flex items-center gap-2 pt-1">
             <button onclick="openDeepDive('${ev.id}')" class="px-2.5 py-2 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-cyan-300 transition shrink-0">Deep-Dive &amp; Alt</button>
@@ -417,7 +418,10 @@
         </div>`;
         return;
       }
+      // a repaint must not interrupt typing a Novig price
+      const typing = document.activeElement?.id?.startsWith('novig-') ? { id: document.activeElement.id, at: document.activeElement.selectionStart } : null;
       grid.innerHTML = list.map(boardCardHtml).join('');
+      if (typing) { const el = document.getElementById(typing.id); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(typing.at, typing.at); } catch (e) { /* not a text field */ } } }
     }
 
     function deleteCustomProp(id) {

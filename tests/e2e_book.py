@@ -39,6 +39,7 @@ TYPES = {'PTS': 'Total Points', 'REB': 'Total Rebounds', 'AST': 'Total Assists',
 MILES = {'PTS': 'Points Milestones', 'REB': 'Rebounds Milestones', 'AST': 'Assists Milestones', '3PM': '3-Point Field Goals Milestones'}
 
 STYLE = {'nba': None, 'def': None}
+KAL = {'doc': None}
 def style_handler(route):
     body = STYLE['def'] if 'defenders' in route.request.url else STYLE['nba']
     route.fulfill(status=200 if body else 404, body=json.dumps(body or {}), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
@@ -55,6 +56,7 @@ with sync_playwright() as p:
     ctx.add_init_script("try { if (!localStorage.getItem('ironclad.v2.playStyle')) localStorage.setItem('ironclad.v2.playStyle', 'any'); } catch (e) {}")   # My plays (the default) is tested in e2e_book
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else (core_handler(route) if 'sports.core.api.espn.com' in route.request.url else handler(route)))
     ctx.route('**/data/style/**', style_handler)
+    ctx.route('**/kalshi-live/now.json*', lambda route: route.fulfill(status=200 if KAL['doc'] else 404, body=json.dumps(KAL['doc'] or {}), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
@@ -64,7 +66,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.10.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.10.0', 'v3.2'])
+    check('version 3.11.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.11.0', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -336,6 +338,42 @@ with sync_playwright() as p:
       return { kept, late, late2, g: r.grade, s: I.readStats(I.readsAll()), txt: document.getElementById('my-reads').textContent, dec: r.takenDec }; })""" + f"('{rid}')")
     check('after tip a read cannot be undone or added', [gr['kept'], gr['late'], gr['late2']] == [1, 1, 1], json.dumps(gr)[:300])
     check('reads are graded from the box score with record, units and closing price', gr['g'] and gr['g']['result'] == 'win' and gr['s']['w'] == 1 and abs(gr['s']['units'] - (gr['dec'] - 1)) < 1e-9 and '1-0' in gr['txt'] and '+2.5%' in gr['txt'] and '99 more' in gr['txt'], json.dumps(gr)[:700])
+    # ---- Kalshi's price and the Novig check (v3.11)
+    check('without Kalshi prices the cards leave the line out', page.evaluate("document.querySelectorAll('.kal-row').length") == 0)
+    ks = page.evaluate("""(() => { const I = __ironclad, S = I.state, g = new Map(S.slate.games.map(x => [x.id, x])); return S.customProps.filter(p => p.isAuto && p.date === S.todayKey && +p.autoRank <= 15 && ['PTS','REB','AST','3PM','PRA'].includes(p.market))
+      .map(p => ({ id: p.id, player: p.player, m: p.market, line: p.line, side: p.side, code: I.kalCode(g.get(p.gameId)), n: I.kalName(p.player) })); })()""")
+    A, Bx, Cx = ks[0], ks[1], ks[2]
+    KAL['doc'] = {'v': 1, 'at': '2026-12-07T18:58:00Z', 'games': {}}
+    def kput(x, rows):
+        KAL['doc']['games'].setdefault(x['code'], {'start': '2026-12-08T00:00Z', 'q': {}})['q'][f"{x['n']}|{x['m']}"] = rows
+    kput(A, [[int(A['line'] + .5), 53, 55]]); kput(Bx, [[int(Bx['line'] + .5), 40, 52]]); kput(Cx, [[int(Cx['line'] + .5) - 2, 70, 72], [int(Cx['line'] + .5) + 9, 20, 23]])
+    page.evaluate("__ironclad.kalLoad().then(() => renderBoard())"); page.wait_for_timeout(600)
+    kr = page.evaluate("(ids => ids.map(id => { const q = __ironclad.kalQuote(__ironclad.evaluateQuantProp(__ironclad.state.customProps.find(p => p.id === id))); return q; }))(" + json.dumps([A['id'], Bx['id'], Cx['id']]) + ")")
+    rows_txt = page.evaluate("[...document.querySelectorAll('.kal-row')].map(e => e.innerText)")
+    check('Kalshi: the exact line gives the middle price and a Novig limit 2 cents under it', kr[0]['exact'] and kr[0]['mid'] == 54 and kr[0]['max'] == 52 and any('54% chance' in t and '2 min ago' in t and '52¢ (-108) or cheaper' in t for t in rows_txt), json.dumps([kr, rows_txt])[:600])
+    check('Kalshi: a loose price is not used, and a missing line shows the closest ones', kr[1]['loose'] and any('too loose' in t for t in rows_txt) and not kr[2]['exact'] and any("doesn't have this line" in t and '71¢' in t and '22¢' in t.replace('21.5', '22') for t in rows_txt), json.dumps(rows_txt)[:500])
+    es = page.evaluate("""(id => { const I = __ironclad, p = I.state.customProps.find(x => x.id === id), ev = I.evaluateQuantProp(p), g = I.state.slate.games.find(x => x.id === p.gameId); const q = I.kalState.doc.games[I.kalCode(g)].q, key = I.kalName(p.player) + '|PTS'; q[key] = [[20, 60, 62], [25, 33, 35], [30, 10, 20]];
+      const at = (line, side) => I.kalQuote({ ...ev, market: 'PTS', line, side: side || 'Over' }); const r = { a: at(22.5), u: at(22.5, 'Under'), far: at(27.5), out: at(33.5), reb: I.kalEstimate([[4, 60, 62], [8, 20, 22]], 6, 'REB'), v: I.novigVerdict(42, at(22.5)) }; delete q[key]; return r; })""" + f"('{A['id']}')")
+    check('a points line between two Kalshi strikes is estimated, with a 3-cent cushion', es['a']['est'] and abs(es['a']['mid'] - 44.5) <= .15 and es['a']['max'] == 41 and abs(es['u']['mid'] - (100 - es['a']['mid'])) < .11 and not es['v']['good'], json.dumps(es)[:500])
+    check('no estimate from a loose, missing or far-apart strike', not es['far'].get('est') and not es['out'].get('est') and es['reb'] is None, json.dumps(es)[:500])
+    pc = page.evaluate("['52','52¢','0.52','-108','+120','even','105','abc','', '100', '-52', '−150'].map(__ironclad.novigCents)")
+    check('Novig prices are read as cents or American odds', pc == [52, 52, 52, 51.9, 45.5, 50, 48.8, None, None, 50, None, 60], str(pc))
+    inp = '#novig-' + A['id'].replace('|', '\\|')
+    page.evaluate("id => document.getElementById('novig-' + id).focus()", A['id']); page.keyboard.type('5'); page.evaluate('renderBoard()'); page.keyboard.type('1')
+    check('typing a price survives a repaint', page.evaluate("id => [document.getElementById('novig-' + id).value, document.activeElement.id]", A['id']) == ['51', 'novig-' + A['id']])
+    page.keyboard.press('Enter'); page.wait_for_timeout(250)
+    v1 = page.evaluate("[...document.querySelectorAll('.novig-msg')].map(e => e.textContent)")
+    page.evaluate("id => { novigType(id, '54'); novigCheck(id); }", A['id']); page.evaluate("id => novigCheck(id)", A['id']); page.evaluate("id => { novigType(id, 'zzz'); novigCheck(id); }", A['id']); page.wait_for_timeout(150)
+    nv = page.evaluate("__ironclad.novigAll().map(r => ({ n: r.features.novig, k: r.features.kalshi, good: r.features.good, dec: r.takenDec, line: r.line, sup: r.supersededAt }))")
+    check('a check says good or skip and is logged once per new price', v1 == ['Good price: 3¢ under Kalshi.'] and [x['n'] for x in nv] == [51, 54] and [x['good'] for x in nv] == [True, False] and abs(nv[0]['dec'] - 100 / 51) < 1e-3 and not any(x['sup'] for x in nv), json.dumps([v1, nv]))
+    check('Novig checks stay out of the backtest and out of My reads', page.evaluate("(() => { const I = __ironclad, d = I.novigAll(); const x = I.btRowsFromLedger([{ sport: 'nba', decisions: d, scans: [] }], { universe: 'decisions' }); return [(x.rows || x).length, I.readsAll().some(r => r.kind === 'novig')]; })()") == [0, False])
+    ng = page.evaluate("""(async () => { const I = __ironclad, all = I.novigAll(), keep = all.map(r => r.start); all.forEach(r => { r.start = new Date(Date.now() - 4 * 3600e3).toISOString(); r.close = { status: 'missing' }; r.features.closeMid = 56; });
+      I.ledger.boxes.set(all[0].eventId, { at: Date.now(), state: 'post', rows: [{ athleteId: all[0].athleteId, normName: '', didNotPlay: false, stats: { pts: 60, reb: 30, ast: 30, tpm: 9, stl: 0, blk: 0 } }] });
+      await I.readsRun(); I.renderNovig(); return { s: I.novigStats(I.novigAll()), txt: document.getElementById('novig-checks').innerText || document.getElementById('novig-checks').textContent }; })()""")
+    sx = ng['s']; check('the paper record counts one bet per prop at the first good price', sx['props'] == 1 and sx['firstGood'] == 1 and len(sx['bets']) == 1 and sx['w'] == 1 and sx['l'] == 0 and abs(sx['units'] - (100 / 51 - 1)) < 1e-6 and sx['beat'] == 1 and abs(sx['clv'] - 5) < 1e-9 and '1-0' in ng['txt'] and '99 more' in ng['txt'], json.dumps(ng)[:600])
+    KAL['doc'] = {**KAL['doc'], 'at': '2026-12-07T18:10:00Z'}
+    page.evaluate("__ironclad.kalLoad().then(() => renderBoard())"); page.wait_for_timeout(400)
+    check('prices older than 35 minutes are hidden', page.evaluate("document.querySelectorAll('.kal-row').length") == 0)
     page.click('#style-any'); page.wait_for_timeout(500)
     check('My plays: "Any stat" brings the old list back exactly', page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.player, p.market, p.side, p.line, p.mult, p.autoRank]).sort())") == before)
     # ---- Monte Carlo prop simulator in the deep-dive (v3.5.1)
