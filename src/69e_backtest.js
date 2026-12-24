@@ -47,6 +47,7 @@
           // bet near the close with knowledge of how the line moved (audit fix v3.4.4).
           const first = new Map();
           (set.decisions || []).forEach(d => {
+            if (d.kind === 'read') return;   // your own reads are graded on their own (77b_reads.js)
             if (c.universe === 'auto' && d.kind !== 'auto') return;
             if (c.universe === 'paper' && d.kind !== 'paper') return;
             const k = `${d.kind}|${d.ref}`;

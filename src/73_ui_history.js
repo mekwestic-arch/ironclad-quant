@@ -403,7 +403,7 @@
             Persist.schedule();
             renderAutoTrackPanel(); renderReportCard();
           }
-          if (parsed?.ledger) ledgerSafe(() => ledgerImport(parsed.ledger));   // decision records, closes, grades, data audit (v3.4)
+          if (parsed?.ledger) ledgerSafe(() => ledgerImport(parsed.ledger)); if (parsed?.ledger) renderReads();   // decision records, closes, grades, data audit (v3.4)
           if (Array.isArray(parsed?.ladderLog)) {
             const have = new Set(state.ladderLog.map(l => l.id));
             parsed.ladderLog.filter(l => l && typeof l.id === 'string' && /^\d{8}\|[AB]$/.test(l.id) && Array.isArray(l.legs) && !have.has(l.id)).forEach(l => state.ladderLog.push(l));

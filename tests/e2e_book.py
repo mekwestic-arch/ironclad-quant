@@ -38,6 +38,11 @@ TYPES = {'PTS': 'Total Points', 'REB': 'Total Rebounds', 'AST': 'Total Assists',
          'P+A': 'Total Points and Assists', 'R+A': 'Total Assists and Rebounds', 'PRA': 'Total Points, Rebounds, and Assists'}
 MILES = {'PTS': 'Points Milestones', 'REB': 'Rebounds Milestones', 'AST': 'Assists Milestones', '3PM': '3-Point Field Goals Milestones'}
 
+STYLE = {'nba': None, 'def': None}
+def style_handler(route):
+    body = STYLE['def'] if 'defenders' in route.request.url else STYLE['nba']
+    route.fulfill(status=200 if body else 404, body=json.dumps(body or {}), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
+
 def item(aid, tname, line, am, am_open, open_line=None):
     return {'athlete': {'$ref': f'http://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/2027/athletes/{aid}?lang=en&region=us'},
             'provider': {'$ref': 'x'}, 'type': {'id': '1', 'name': tname},
@@ -49,6 +54,7 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={'width': 1500, 'height': 1000}, timezone_id='America/Los_Angeles')
     ctx.add_init_script("try { if (!localStorage.getItem('ironclad.v2.playStyle')) localStorage.setItem('ironclad.v2.playStyle', 'any'); } catch (e) {}")   # My plays (the default) is tested in e2e_book
     ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('file://') else (core_handler(route) if 'sports.core.api.espn.com' in route.request.url else handler(route)))
+    ctx.route('**/data/style/**', style_handler)
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
@@ -58,7 +64,7 @@ with sync_playwright() as p:
     page.goto(PAGE)
     page.wait_for_function("document.querySelectorAll('#slate-strip button').length === 4", timeout=15000)
     page.wait_for_function("__ironclad.state.customProps.filter(p => p.isAuto).length >= 10", timeout=90000)
-    check('version 3.9.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.9.0', 'v3.2'])
+    check('version 3.10.0, core model v3.2', page.evaluate("[__ironclad.APP_VERSION, __ironclad.MODEL_VERSION]") == ['3.10.0', 'v3.2'])
     base = page.evaluate("""__ironclad.state.customProps.filter(p => p.isAuto && p.date === __ironclad.state.todayKey).map(p => ({ m: p.market, line: p.line, book: p.bookSrc || '', mult: p.mult }))""")
     check('no book feed: picks stay at the model\'s typical line, unpriced', base and all(not b['book'] and not b['mult'] for b in base), json.dumps(base[:3]))
 
@@ -283,6 +289,53 @@ with sync_playwright() as p:
     b = bm['rows']; grp = [[x['rank'] for x in b if x['dk'] == d] for d in (True, False)]
     check('Best matchups: soft spots only, softest first, right kinds, one per player', len(b) > 0 and all(x['rank'] >= 20 and ok(x) for x in b) and all(g == sorted(g, reverse=True) for g in grp) and len({x['id'] for x in b}) == len(b), json.dumps(b)[:600])
     check('Best matchups: the board shows exactly those', bm['shown'] == len(b), json.dumps([bm['shown'], len(b)]))
+    # ---- play-style matchups, likely defenders, tough defender (v3.10)
+    check('without style data the cards simply leave the lines out', page.evaluate("document.querySelectorAll('#board-grid .style-line').length") == 0)
+    ids = page.evaluate("""(() => { const I = __ironclad; return { teams: I.TEAMS_DATA.map(t => t.abbr).sort(), rows: [...new Map([...I.candState.rows, ...I.candState.mine].map(r => [String(r.pseudo.athleteId), [String(r.pseudo.athleteId), r.pseudo.team, r.pseudo.opp, r.pseudo.pos]])).values()],
+      roster: [...I.espnRosterState.byAthlete.values()].map(p => [p.fullName, p.team]) }; })()""")
+    pl = {}
+    for n, (aid, t, o, pos) in enumerate(ids['rows']):
+        rk = [(k + n * 5) % 30 + 1 for k in range(30)]
+        pl[aid] = {'t': t, 'p': pos, 'u': 12 + n % 9, 'r': rk, 's': {o: [['Same <b>Style', 21, 14.6, '20261201'], ['Other Guy', 9, 12.0, '20261130']]}}
+    STYLE['nba'] = {'v': 1, 'at': '2026-12-07T09:00:00Z', 'teams': ids['teams'], 'players': pl}
+    STYLE['def'] = {'v': 1, 'tough': -4.3, 'players': {nm: [-6.0 if k % 2 else 1.0] + [50 + (k * 37) % 300] * 12 for k, (nm, t) in enumerate(ids['roster'])}}
+    before_ch = page.evaluate("JSON.stringify(__ironclad.candState.rows.map(r => [r.pseudo.player, r.pseudo.market, r.ref, r.ev.hitProb, r.ev.grade]))")
+    page.evaluate("(async () => { __ironclad.styleState.at = 0; await __ironclad.styleLoad(); setRankBy('chance'); })()")
+    page.wait_for_function("__ironclad.styleState.data && !__ironclad.candState.loading", timeout=60000); page.wait_for_timeout(1200)
+    sm = page.evaluate("""(() => { const I = __ironclad, d = I.styleState.data, c = I.candState.match;
+      const want = (r) => ['PTS', 'P+A', 'P+R'].includes(r.pseudo.market) && d.players[r.pseudo.athleteId] ? d.players[r.pseudo.athleteId].r[d.teams.indexOf(r.pseudo.opp)] : null;
+      return { rows: c.map(r => [want(r), I.matchupRankOf(r)]), lines: [...document.querySelectorAll('#board-grid .style-line summary')].map(e => e.textContent), sims: document.querySelector('#board-grid .style-line div')?.textContent || '', tags: document.querySelectorAll('#board-grid .style-line b').length,
+        defs: [...document.querySelectorAll('#board-grid .def-line')].map(e => e.textContent), tough: document.querySelectorAll('#board-grid .tough-def').length, cards: document.querySelectorAll('#board-grid .needs-cell').length }; })()""")
+    check('Best matchups uses the play-style rank for points when there is one', any(w is not None for w, g in sm['rows']) and all(w is None or w == g for w, g in sm['rows']) and all(g >= 20 for w, g in sm['rows']), json.dumps(sm)[:500])
+    check('cards show the play-style line with names and usual scoring, safely escaped', len(sm['lines']) > 0 and all('vs his play style' in x and 'of 30' in x for x in sm['lines']) and 'Same <b>Style 21 points (usually 15)' in sm['sims'] and sm['tags'] == 0, json.dumps(sm)[:600])
+    check('cards show three likely defenders, all from the opponent', len(sm['defs']) > 0 and all(x.count(',') == 2 for x in sm['defs']), json.dumps(sm['defs'][:3]))
+    td = page.evaluate("""(() => { const I = __ironclad, S = I.state; return S.customProps.filter(p => p.isAuto && p.date === S.todayKey).map(p => { const d = I.likelyDefenders(I.evaluateQuantProp(p)); if (!d) return null;
+      return { ok: d.top.every(x => (I.espnRosterState.byTeam.get(p.opp) || []).some(r => r.fullName === x.name && r.status !== 'Out')), tough: !!d.tough, first: d.top[0].hold }; }).filter(Boolean); })()""")
+    check('likely defenders are on the other team and not Out; the warning follows the main defender', len(td) > 0 and all(x['ok'] and x['tough'] == (x['first'] <= -4.3) for x in td), json.dumps(td)[:400])
+    check('matchup data never changes a chance, line or grade', page.evaluate("JSON.stringify(__ironclad.candState.rows.map(r => [r.pseudo.player, r.pseudo.market, r.ref, r.ev.hitProb, r.ev.grade]))") == before_ch)
+    stale = page.evaluate("(() => { const I = __ironclad, d = I.styleState.data, keep = d.at, r = I.candState.rows[0].pseudo; const a = !!I.styleFor(r.athleteId, r.opp); d.at = '2026-11-20T00:00:00Z'; const b = !!I.styleFor(r.athleteId, r.opp); d.at = keep; return [a, b]; })()")
+    check('stale matchup data is not shown', stale == [True, False], str(stale))
+    # ---- My reads (v3.10)
+    rid = page.evaluate("__ironclad.state.customProps.find(p => p.isAuto && p.bookSrc === 'DK' && p.date === __ironclad.state.todayKey && +p.autoRank <= 15).id")
+    page.click(f"button[onclick=\"openRead('{rid}')\"]"); page.wait_for_timeout(150)
+    check('My read asks for a reason', page.locator('#board-grid .read-row button').filter(has_text='Weak defender').count() == 1)
+    page.click(f"button[onclick=\"saveRead('{rid}','defender')\"]"); page.wait_for_timeout(300)
+    rd = page.evaluate("""(id => { const I = __ironclad, p = I.state.customProps.find(x => x.id === id), a = I.readsAll(); return { n: a.length, r: a[0], line: p.line, am: p.bookAm, player: p.player, row: [...document.querySelectorAll('.read-row')].map(e => e.textContent).find(t => t.includes('✓')) }; })""" + f"('{rid}')")
+    check('a read is saved with the line, price and reason', rd['n'] == 1 and rd['r']['line'] == rd['line'] and rd['r']['takenAm'] == rd['am'] and rd['r']['features']['reason'] == 'defender' and 'Weak defender' in (rd['row'] or ''), json.dumps(rd)[:500])
+    page.evaluate(f"undoRead('{rid}')"); page.wait_for_timeout(200)
+    check('a read can be undone before tip', page.evaluate("__ironclad.readsAll().length") == 0)
+    page.evaluate(f"saveRead('{rid}','matchup')"); page.wait_for_timeout(200)
+    check('the backtest leaves reads out', page.evaluate("(() => { const I = __ironclad, all = [...I.ledger.decisions.values()]; const n = (u, d) => { const x = I.btRowsFromLedger([{ sport: 'nba', decisions: d, scans: [] }], { universe: u }); return (x.rows || x).length; }; const rd = all.filter(d => d.kind === 'read'), au = all.filter(d => d.kind === 'auto'); return [rd.length, n('decisions', rd), au.length > 0 && n('decisions', au) > 0]; })()") == [1, 0, True])
+    gr = page.evaluate("""(async (id) => { const I = __ironclad, p = I.state.customProps.find(x => x.id === id), r = I.readsAll()[0], real = r.start, tip = p.tipISO, gm = p.gameId;
+      r.start = new Date(Date.now() - 4 * 3600e3).toISOString(); r.close = { status: 'ok', line: r.line, clvPct: { mult: 2.5 } };
+      undoRead(id); const kept = I.readsAll().length;
+      p.tipISO = r.start; saveRead(id, 'other'); const late = I.readsAll().length; 
+      const o = I.state.customProps.find(x => x.isAuto && x.player !== p.player && x.date === p.date), ot = o.tipISO; o.tipISO = r.start; saveRead(o.id, 'other'); const late2 = I.readsAll().length; o.tipISO = ot; p.tipISO = tip;
+      I.ledger.boxes.set(r.eventId, { at: Date.now(), state: 'post', rows: [{ athleteId: r.athleteId, normName: '', didNotPlay: false, stats: { pts: 60, reb: 30, ast: 30, tpm: 9, stl: 0, blk: 0 } }] });
+      await I.readsRun(); I.renderReads();
+      return { kept, late, late2, g: r.grade, s: I.readStats(I.readsAll()), txt: document.getElementById('my-reads').textContent, dec: r.takenDec }; })""" + f"('{rid}')")
+    check('after tip a read cannot be undone or added', [gr['kept'], gr['late'], gr['late2']] == [1, 1, 1], json.dumps(gr)[:300])
+    check('reads are graded from the box score with record, units and closing price', gr['g'] and gr['g']['result'] == 'win' and gr['s']['w'] == 1 and abs(gr['s']['units'] - (gr['dec'] - 1)) < 1e-9 and '1-0' in gr['txt'] and '+2.5%' in gr['txt'] and '99 more' in gr['txt'], json.dumps(gr)[:700])
     page.click('#style-any'); page.wait_for_timeout(500)
     check('My plays: "Any stat" brings the old list back exactly', page.evaluate("JSON.stringify(__ironclad.state.customProps.filter(p => p.isAuto).map(p => [p.player, p.market, p.side, p.line, p.mult, p.autoRank]).sort())") == before)
     # ---- Monte Carlo prop simulator in the deep-dive (v3.5.1)

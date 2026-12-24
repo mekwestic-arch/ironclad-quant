@@ -327,7 +327,8 @@
             <div title="How often this has to hit at this price just to break even"><div class="text-[9px] text-gray-500 uppercase">Needs</div><div class="needs-cell text-xs font-mono font-bold ${!isNum(needs) ? 'text-gray-500' : short ? 'text-rose-400' : 'text-emerald-400'}">${isNum(needs) ? fmtPct(needs, 1) : 'no price'}</div></div>
           </div>
           <div class="flex flex-wrap gap-1">${flagChipsHtml(ev.flags)}</div>
-
+          ${matchupLinesHtml(ev)}
+          ${readButtonHtml(ev)}
           <div class="flex items-center gap-2 pt-1">
             <button onclick="openDeepDive('${ev.id}')" class="px-2.5 py-2 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-cyan-300 transition shrink-0">Deep-Dive &amp; Alt</button>
             <button onclick="toggleSlipProp('${ev.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition ${inSlip ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-[#1B253A] hover:bg-cyan-500 hover:text-[#07090F] text-white'}">${inSlip ? '✓ In Slip' : '+ Add to Slip'}</button>
