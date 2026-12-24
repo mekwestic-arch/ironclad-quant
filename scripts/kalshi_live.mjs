@@ -55,11 +55,12 @@ async function main() {
     let wait = 15 * 60e3;
     try {
       const now = Date.now(), games = await upcoming(now), next = Math.min(...games.map(g => Date.parse(g.start)));
-      if (!games.length || next - now > HORIZON_MS) { console.log(`no game within 14 hours (${games.length} listed); stopping`); if (last !== '{}' && !games.length) { fs.writeFileSync(file, JSON.stringify({ v: 1, at: new Date(now).toISOString(), games: {} })); git('add', 'now.json'); try { git('commit', '-q', '-m', 'Kalshi prices: none'); git('push', '-q', 'origin', 'HEAD:kalshi-live'); } catch { /* unchanged */ } } break; }
+      if (!games.length) { console.log('no games listed; stopping'); break; }
       const doc = buildDoc(await markets(), games, now), sig = JSON.stringify(doc.games), n = Object.values(doc.games).reduce((s, g) => s + Object.values(g.q).reduce((q, r) => q + r.length, 0), 0);
       if (!n) throw new Error('no two-sided markets came back');
       if (sig !== last || now - saved > HEARTBEAT_MS) { fs.writeFileSync(file, JSON.stringify(doc)); git('add', 'now.json'); git('commit', '-q', '-m', `Kalshi prices ${doc.at}`); git('push', '-q', 'origin', 'HEAD:kalshi-live'); last = sig; saved = now; commits++; }
       fails = 0; console.log(doc.at, 'games', games.length, 'prices', n, 'commits', commits);
+      if (next - now > HORIZON_MS) { console.log('next game is more than 14 hours away; one reading is enough'); break; }
       wait = next - now < CLOSE_MS ? 5 * 60e3 : 15 * 60e3;
     } catch (e) { fails++; console.log('failed:', e.message); if (fails >= 6) throw e; wait = 3 * 60e3; }
     await sleep(Math.min(wait, Math.max(0, MAX_RUN_MS - (Date.now() - t0)) + 1000));
