@@ -1,20 +1,18 @@
 name: Research pull
 on:
   push:
-    branches: [research-espn]
-    paths: ['research/hist.mjs', '.github/workflows/research.yml']
+    branches: [research-probe]
 permissions:
   contents: write
 jobs:
   pull:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: node research/hist.mjs 2>&1 | tee research/log.txt
-      - if: always()
-        run: |
+      - run: node research/probe.mjs 2>&1 | tee research/log.txt
+      - run: |
           git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
-          git add research && git commit -q -m "Research data" && git push -q origin HEAD:research-espn
+          git add research && git commit -q -m "Research data" && git push -q origin HEAD:research-probe
