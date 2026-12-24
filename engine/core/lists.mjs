@@ -1,4 +1,5 @@
-// The lists on the site. One play per player, softest matchups first, never more than 40% of one stat, nothing on tiny lines.
+// The lists on the site. One play per player, softest matchups first, never more than 40% of one stat, never more than half combos
+// (points + assists and the like), nothing on tiny lines.
 import { chanceAll } from './slips.mjs';
 import { KINDS, LADDER_MIN, likelyRung, scoreOf } from './slate.mjs';
 
@@ -7,8 +8,8 @@ const SHARE = 0.4;
 const ok = (S, p) => { const w = S.players.get(p.pid); return w && !w.status && (w.pl.u?.[0] ?? 0) >= MIN_MINUTES; };
 
 function mixed(cands, n, S, { perTeam = 2 } = {}) {        // cands: best first; takes turns so no stat, team or game takes over
-  const out = [], stat = {}, team = {}, game = {}, used = new Set(), games = new Set(cands.map(c => c.gid)).size || 1, cap = Math.max(2, Math.ceil(n * SHARE)), perGame = Math.max(3, Math.ceil(1.6 * n / games));
-  for (const c of cands) { if (out.length >= n) break; const t = S.players.get(c.pid).team; if (used.has(c.pid) || (stat[c.s] || 0) >= cap || (team[t] || 0) >= perTeam + (games <= 3 ? 1 : 0) || (game[c.gid] || 0) >= perGame) continue; out.push(c); used.add(c.pid); stat[c.s] = (stat[c.s] || 0) + 1; team[t] = (team[t] || 0) + 1; game[c.gid] = (game[c.gid] || 0) + 1; }
+  const out = [], stat = {}, team = {}, game = {}, used = new Set(), half = Math.ceil(n / 2), isCombo = (s) => s.includes('+') || s === 'PRA'; let combos = 0; const games = new Set(cands.map(c => c.gid)).size || 1, cap = Math.max(2, Math.ceil(n * SHARE)), perGame = Math.max(3, Math.ceil(1.6 * n / games));
+  for (const c of cands) { if (out.length >= n) break; const t = S.players.get(c.pid).team; if (used.has(c.pid) || (stat[c.s] || 0) >= cap || (isCombo(c.s) && combos >= half) || (team[t] || 0) >= perTeam + (games <= 3 ? 1 : 0) || (game[c.gid] || 0) >= perGame) continue; out.push(c); used.add(c.pid); stat[c.s] = (stat[c.s] || 0) + 1; if (isCombo(c.s)) combos++; team[t] = (team[t] || 0) + 1; game[c.gid] = (game[c.gid] || 0) + 1; }
   return out;
 }
 const sizeFor = (S, per, lo, hi) => Math.max(lo, Math.min(hi, Math.round(per * new Set(S.plays.map(p => p.gid)).size)));

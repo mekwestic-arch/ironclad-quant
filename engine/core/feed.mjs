@@ -1,6 +1,7 @@
 // Puts one "live" file together from fresh pages: which games are on, tonight's lines and prices, who is out.
 // The GitHub job does this every 5 to 15 minutes; the website does the same by itself if that file is late.
 import { nameKey } from './util.mjs';
+import { isOut } from './espn.mjs';
 import { TEAMS } from './teams.mjs';
 import { implied } from './price.mjs';
 
@@ -15,10 +16,11 @@ export function pidByName(base, teams) { const m = new Map(), set = new Set(team
 // props: { gameId: { main, miles } } fresh ones only. kal: { code: { q: { 'name|PTS': [[k, bid, ask]] } } }. prev: the last live file.
 export function buildLive({ base, boards, props = {}, injuries = null, kal = null, kalAt = null, prev = null, now = Date.now() }) {
   const day = pickDay(boards); if (!day) return null; const old = new Map((prev?.day === day ? prev.games : []).map(g => [g.id, g])), iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const outNow = (teams) => (injuries || prev?.inj || []).filter(x => isOut(x.status) && teams.includes(base?.players?.[x.pid]?.t || x.team)).map(x => x.pid).sort((a, b) => a - b);
   const games = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]).sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id).map(g => {
     const was = old.get(g.id), live = started(g, now), o = { id: g.id, start: g.start, home: g.home, away: g.away, neutral: g.neutral, tv: g.tv, rec: g.rec, spread: g.spread ?? was?.spread ?? null, total: g.total ?? was?.total ?? null };
-    if (live && was) return { ...o, spread: was.spread ?? o.spread, total: was.total ?? o.total, main: was.main, miles: was.miles, kal: was.kal, linesAt: was.linesAt, kalAt: was.kalAt, lock: 1 };   // after tip the pregame lines stay as they were
-    const f = props[g.id];
+    if (live && was) return { ...o, spread: was.spread ?? o.spread, total: was.total ?? o.total, main: was.main, miles: was.miles, kal: was.kal, linesAt: was.linesAt, kalAt: was.kalAt, outs: was.outs || outNow([g.home, g.away]), lock: 1 };   // after tip the pregame lines stay as they were
+    o.outs = outNow([g.home, g.away]); const f = props[g.id];
     if (f) { const miles = {}; f.miles.forEach(([pid, s, k, am]) => { const p = implied(am); if (KEEP_MILES.has(s) && p >= 0.045 && p <= 0.965) (miles[`${pid}|${s}`] = miles[`${pid}|${s}`] || []).push([k, am]); }); o.main = f.main.slice().sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])); o.miles = Object.fromEntries(Object.keys(miles).sort().map(k => [k, miles[k].sort((a, b) => a[0] - b[0])])); o.linesAt = iso; }
     else { o.main = was?.main || []; o.miles = was?.miles || {}; o.linesAt = was?.linesAt || null; }
     const q = kal?.[kalshiCode(day, g.away, g.home)]?.q;

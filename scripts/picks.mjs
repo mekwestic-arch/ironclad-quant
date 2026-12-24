@@ -1,5 +1,5 @@
 // Ironclad Quant: log the site's own NBA picks without anyone opening it (run by .github/workflows/picks.yml).
-// Opens this repo's index.html in headless Chrome, waits for the season replay and tonight's DraftKings scan, and saves the
+// Opens this repo's classic/index.html (v3.11, kept for the January tests) in headless Chrome, waits for the season replay and tonight's DraftKings scan, and saves the
 // auto picks the page shows to data/picks/nba/{YYYYMMDD}.json. Only games that haven't tipped; nothing is ever rewritten.
 //   picks: { key: { player, team, opp, eventId, start, market, side, line, proj } }        key = eventId|player|market|side|line
 //   runs:  [{ at, version, calibDays, list: [[key, rank, American price, chance, chance needed, grade], ...], mine: [same] }]
@@ -47,7 +47,7 @@ async function main() {
   try {
     const page = await (await browser.newContext({ timezoneId: 'America/Los_Angeles', viewport: { width: 1400, height: 1000 } })).newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${srv.address().port}/`);
+    await page.goto(`http://127.0.0.1:${srv.address().port}/classic/`);
     const status = () => page.evaluate(() => {
       const I = window.__ironclad, S = I?.state; if (!S) return {};
       const up = (S.slate.games || []).filter(g => g.state === 'pre' || Date.parse(g.tipISO) > Date.now()).length;

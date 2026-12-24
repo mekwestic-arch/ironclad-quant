@@ -19,12 +19,12 @@ export function buildSlate(base, live) {
   const inj = new Map((live.inj || []).map(x => [x.pid, x])), outBy = {};
   (live.inj || []).forEach(x => { const t = base.players[x.pid]?.t || x.team; if (t && isOut(x.status)) (outBy[t] = outBy[t] || []).push(x.pid); });
   const players = new Map(), plays = [];
-  const games = [...(live.games || [])].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id).map(g => ({ ...g, day: live.day, out: { [g.home]: outBy[g.home] || [], [g.away]: outBy[g.away] || [] } }));
+  const games = [...(live.games || [])].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id).map(g => { const split = (t) => (g.lock && g.outs ? g.outs.filter(q => base.players[q]?.t === t) : outBy[t] || []); return { ...g, day: live.day, out: { [g.home]: split(g.home), [g.away]: split(g.away) } }; });   // once a game starts, who was out is settled
   games.forEach(g => {
     const lines = new Map(); (g.main || []).forEach(m => { const a = lines.get(m[0]); if (a) a.push(m); else lines.set(m[0], [m]); });
     lines.forEach((list, pid) => {
       const pl = base.players[pid]; if (!pl) return; const team = pl.t === g.home || pl.t === g.away ? pl.t : null; if (!team) return;
-      const opp = team === g.home ? g.away : g.home, x = inj.get(pid), status = x && isQuestionable(x.status) ? x.status : null, outs = g.out[team], oppOuts = g.out[opp]; if (x && isOut(x.status)) return;
+      const opp = team === g.home ? g.away : g.home, x = inj.get(pid), status = !g.lock && x && isQuestionable(x.status) ? x.status : null, outs = g.out[team], oppOuts = g.out[opp]; if (g.lock ? outs.includes(pid) : x && isOut(x.status)) return;
       const who = { pid, pl, team, opp, gid: g.id, game: g, home: team === g.home, status, outs, oppOuts, def: defenders(base, pid, pl, opp, oppOuts), plays: [] };
       list.forEach(([, s, line, over, under, ol, oo, ou]) => {
         const rungs = ladder(s, { main: [line, over, under], miles: g.miles?.[`${pid}|${s}`] || [], kal: g.kal?.[`${pid}|${s}`] || null }), k = Math.floor(line) + 1, me = rungs.find(r => r.k === k); if (!me) return;
