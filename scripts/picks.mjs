@@ -3,7 +3,8 @@
 // auto picks the page shows to data/picks/nba/{YYYYMMDD}.json. Only games that haven't tipped; nothing is ever rewritten.
 //   picks: { key: { player, team, opp, eventId, start, market, side, line, proj } }        key = eventId|player|market|side|line
 //   runs:  [{ at, version, calibDays, list: [[key, rank, American price, chance, chance needed, grade], ...], mine: [same] }]
-//   list = likeliest of any stat (the main test); mine = the owner's kinds of plays ("My plays", from site v3.8)
+//   list = likeliest of any stat (the main test); mine = the owner's kinds of plays ("My plays", from site v3.8);
+//   match = "Best matchups" (from site v3.10)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -21,15 +22,15 @@ export function readPicks(style) {
     .map(r => ({ player: r.player, team: r.team, opp: r.opp, eventId: r.eventId, start: r.tipISO, market: r.market, side: r.side, line: r.line, proj: r.proj,
       rank: r.autoRank, am: props.get(r.propId)?.bookAm || null, p: r.modelProb, needs: +((1 - (r.pushProb || 0)) / r.mult).toFixed(4), grade: r.grade }));
 }
-export function merge(doc, rows, meta, own = []) {
+export function merge(doc, rows, meta, own = [], soft = []) {
   const pack = (rs) => rs.map(r => {
     const key = [r.eventId, r.player, r.market, r.side, r.line].join('|');
     if (!doc.picks[key]) doc.picks[key] = { player: r.player, team: r.team, opp: r.opp, eventId: r.eventId, start: r.start, market: r.market, side: r.side, line: r.line, proj: r.proj };
     return [key, r.rank, r.am, r.p, r.needs, r.grade];
   });
-  const list = pack(rows), mine = pack(own);
+  const list = pack(rows), mine = pack(own), match = pack(soft);
   if (!list.length && !doc.runs.length) return false;
-  doc.runs.push({ ...meta, list, mine });
+  doc.runs.push({ ...meta, list, mine, match });
   return true;
 }
 
@@ -64,11 +65,11 @@ async function main() {
     }
     console.log(`after ${Math.round((Date.now() - t0) / 1000)} s`, JSON.stringify(s), 'page errors:', errors.length, errors.slice(0, 3));
     if (!ready) throw new Error('the page never settled; nothing saved');
-    const rows = await page.evaluate(readPicks, 'any'), own = await page.evaluate(readPicks, 'mine');
+    const rows = await page.evaluate(readPicks, 'any'), own = await page.evaluate(readPicks, 'mine'), soft = await page.evaluate(readPicks, 'match');
     const dir = path.join(ROOT, 'data', 'picks', 'nba'), file = path.join(dir, `${s.today}.json`);
     let doc; try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { doc = { v: 1, date: s.today, picks: {}, runs: [] }; }
-    console.log(`${rows.length} DraftKings picks`, JSON.stringify(rows.slice(0, 5)), `${own.length} of the owner's kinds`);
-    if (!merge(doc, rows, { at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), version: s.v, calibDays: s.calib }, own)) return;
+    console.log(`${rows.length} DraftKings picks`, JSON.stringify(rows.slice(0, 5)), `${own.length} of the owner's kinds`, `${soft.length} best matchups`);
+    if (!merge(doc, rows, { at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), version: s.v, calibDays: s.calib }, own, soft)) return;
     fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(doc));
   } finally { await browser.close(); srv.close(); }
 }

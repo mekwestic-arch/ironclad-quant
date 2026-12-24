@@ -1225,7 +1225,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
               <span class="ap-hide">IRONCLAD QUANT</span><span class="ap-only">Ironclad Quant</span> <span class="hidden sm:inline text-cyan-400 font-mono font-semibold text-xs ct-hide ap-hide">// NBA EDGE &amp; USAGE TERMINAL</span><span class="ct-only ct-tagline">NBA edge &amp; usage</span><span class="ap-only ap-tagline">NBA</span>
             </h1>
-            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.9.0</span>
+            <span class="ct-chip text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">v3.10.0</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 flex-wrap">
             <span class="ct-chip inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -1738,6 +1738,13 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
         </div>
         </details>
 
+        <!-- MY READS (v3.10) -->
+        <div class="panel-glass rounded-2xl p-4 space-y-2">
+          <h2 class="text-sm font-bold text-white">My reads</h2>
+          <p class="text-xs text-gray-400">Your own calls and why you made them, graded automatically. Saved in this browser only; Backup JSON below includes them.</p>
+          <div id="my-reads"></div>
+        </div>
+
         <div class="vg-plaque flex items-end justify-between gap-2 px-1 pt-1">
           <div>
             <h2 class="text-base font-extrabold text-white tracking-tight flex items-center gap-2"><span class="w-1.5 h-5 rounded-full bg-cyan-400"></span>Your paper slips</h2>
@@ -2226,7 +2233,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
     // =========================================================================
     // 0. VERSION & CONFIG
     // =========================================================================
-    const APP_VERSION = '3.9.0';
+    const APP_VERSION = '3.10.0';
     const MODEL_VERSION = 'v3.2';
     const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
     // site.api.espn.com is the host v1 already called successfully from the browser; site.web is the fallback.
@@ -7027,6 +7034,7 @@ html[data-theme="apple"] .grade-chip { border-radius: 8px; }
           // bet near the close with knowledge of how the line moved (audit fix v3.4.4).
           const first = new Map();
           (set.decisions || []).forEach(d => {
+            if (d.kind === 'read') return;   // your own reads are graded on their own (77b_reads.js)
             if (c.universe === 'auto' && d.kind !== 'auto') return;
             if (c.universe === 'paper' && d.kind !== 'paper') return;
             const k = `${d.kind}|${d.ref}`;
@@ -8146,6 +8154,73 @@ self.onmessage = (e) => {
     }
 
     // =========================================================================
+    // PLAY-STYLE MATCHUPS AND LIKELY DEFENDERS (v3.10)
+    // data/style/nba.json (rebuilt nightly by the repo's GitHub Action from ESPN play-by-play): for every player, how each
+    // defense has done this season against players who score the way he does, ranked 1 (toughest) to 30 (softest).
+    // data/style/defenders.json (fixed file, NBA matchup tracking 2024-25 and 2025-26): who usually guards which kind of
+    // scorer, and how far below or above their usual those scorers finished.
+    // Shown on the cards and used to order Best matchups. Never changes a chance, a grade or the tracked list.
+    // =========================================================================
+    const styleState = { data: null, def: null, at: 0, busy: null };
+    const STYLE_MARKETS = ['PTS', 'P+A', 'P+R', 'PRA'];      // only points were tested
+    const STYLE_SOFT = 24, STYLE_TOUGH = 7, STYLE_MAX_AGE_DAYS = 6;
+    async function styleFetch(file) {
+      try { const r = await fetch(`${ledgerSnapBase('./')}data/style/${file}?h=${Math.floor(Date.now() / 3600e3)}`); return r.ok ? await r.json() : null; } catch (e) { return null; }
+    }
+    function styleLoad() {
+      if (styleState.busy) return styleState.busy;
+      if (styleState.at && Date.now() - styleState.at < 2 * 3600e3) return Promise.resolve(styleState);
+      styleState.busy = (async () => {
+        const [d, f] = await Promise.all([styleFetch('nba.json'), styleState.def ? null : styleFetch('defenders.json')]);
+        if (d && Array.isArray(d.teams) && d.teams.length === 30 && d.players) styleState.data = d;
+        if (f && f.players) styleState.def = { tough: +f.tough, by: new Map(Object.entries(f.players).map(([n, v]) => [normalizePlayerKey(n), v])) };
+        styleState.at = d || f ? Date.now() : Date.now() - 2 * 3600e3 + 10 * 60e3;   // nothing came back: try again in ten minutes
+        styleState.busy = null;
+        return styleState;
+      })();
+      return styleState.busy;
+    }
+    // { rank, usual, sim: [[name, points, usual, date]] } or null. Old data (the nightly job stopped) is not shown.
+    function styleFor(athleteId, opp) {
+      const d = styleState.data, p = d?.players?.[String(athleteId || '')], i = d ? d.teams.indexOf(opp) : -1;
+      if (!p || i < 0 || !isNum(p.r?.[i]) || Date.now() - Date.parse(d.at) > STYLE_MAX_AGE_DAYS * 86400e3) return null;
+      return { rank: p.r[i], usual: p.u, sim: p.s?.[opp] || [] };
+    }
+    function defSlotOf(pos) { const p = String(pos || '').toUpperCase(); return /^(PG|SG|G)/.test(p) ? 0 : /^(PF|SF|F)/.test(p) ? 1 : /^C/.test(p) ? 2 : -1; }
+    // The opponents likeliest to spend the most time on him, from who took those assignments the last two seasons.
+    function likelyDefenders(q) {
+      const def = styleState.def, slot = defSlotOf(q.pos);
+      if (!def || slot < 0) return null;
+      const out = (id) => /^(Out|Doubtful)/.test(espnRosterState.byAthlete.get(String(id))?.status || '');
+      const mine = styleState.data?.players?.[String(q.athleteId)]?.u;
+      const ahead = isNum(mine) ? Object.entries(styleState.data.players).filter(([id, p]) => p.t === q.team && p.u > mine && !out(id)).length : 1;
+      const k = 1 + slot * 4 + Math.min(ahead, 3), list = [], unknown = [];
+      (espnRosterState.byTeam.get(q.opp) || []).forEach(r => {
+        if (!r.athleteId || out(r.athleteId) || r.status === 'Out') return;
+        const prof = getProfile(r.athleteId, state.slate.dateKey);
+        if (!prof || !(prof.ewMin?.avgMin >= 15)) return;
+        const v = def.by.get(normalizePlayerKey(r.fullName));
+        if (v) list.push({ name: r.fullName, share: v[k], hold: v[0] }); else unknown.push(r.fullName);
+      });
+      if (list.length < 5) return null;
+      list.sort((a, b) => b.share - a.share);
+      return { top: list.slice(0, 3), tough: list[0].hold <= def.tough ? list[0] : null, unknown };
+    }
+    function matchupLinesHtml(ev) {
+      if (ev.isSample || !STYLE_MARKETS.includes(ev.market)) return '';
+      const s = styleFor(ev.athleteId, ev.opp), d = ev.date === state.todayKey ? likelyDefenders(ev) : null;
+      if (!s && !d) return '';
+      const last = (n) => escapeHtml(n), cls = s ? (s.rank >= STYLE_SOFT ? 'text-emerald-300' : s.rank <= STYLE_TOUGH ? 'text-rose-300' : 'text-gray-300') : '';
+      const word = s ? (s.rank >= STYLE_SOFT ? ', soft' : s.rank <= STYLE_TOUGH ? ', tough' : '') : '';
+      return `<div class="match-lines text-[11px] text-gray-400 space-y-1">
+        ${s ? `<details class="style-line"><summary class="cursor-pointer"><span class="font-bold ${cls}">${escapeHtml(ev.opp)} vs his play style: ${ordinal(s.rank)} of 30${word}</span></summary>
+          <div class="pt-1">${s.sim.length ? `Players most like him, last time they faced ${escapeHtml(ev.opp)}: ${s.sim.map(x => `${last(x[0])} ${x[1]} points (usually ${Math.round(x[2])})`).join(', ')}.` : `No close matches have faced ${escapeHtml(ev.opp)} yet this season.`} 1st is the toughest defense for him, 30th the softest.</div></details>` : ''}
+        ${d ? `<div class="def-line" title="From who took these assignments the last two seasons. The first name is the main defender about 4 times in 10.${d.unknown.length ? ` No history for ${escapeHtml(d.unknown.join(', '))}.` : ''}">Likely defenders: ${d.top.map(x => last(x.name)).join(', ')}</div>` : ''}
+        ${d?.tough ? `<div class="tough-def font-bold text-rose-300">Tough defender: ${last(d.tough.name)}. Scorers usually finish below their average against him.</div>` : ''}
+      </div>`;
+    }
+
+    // =========================================================================
     // 7. UI — HEADER, SLATE, PROJECTION SHEET, PROP BOARD, DEEP-DIVE, ADD PROP
     // =========================================================================
     function updateHeaderSlateBadge() {
@@ -8474,7 +8549,8 @@ self.onmessage = (e) => {
             <div title="How often this has to hit at this price just to break even"><div class="text-[9px] text-gray-500 uppercase">Needs</div><div class="needs-cell text-xs font-mono font-bold ${!isNum(needs) ? 'text-gray-500' : short ? 'text-rose-400' : 'text-emerald-400'}">${isNum(needs) ? fmtPct(needs, 1) : 'no price'}</div></div>
           </div>
           <div class="flex flex-wrap gap-1">${flagChipsHtml(ev.flags)}</div>
-
+          ${matchupLinesHtml(ev)}
+          ${readButtonHtml(ev)}
           <div class="flex items-center gap-2 pt-1">
             <button onclick="openDeepDive('${ev.id}')" class="px-2.5 py-2 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-cyan-300 transition shrink-0">Deep-Dive &amp; Alt</button>
             <button onclick="toggleSlipProp('${ev.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition ${inSlip ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-[#1B253A] hover:bg-cyan-500 hover:text-[#07090F] text-white'}">${inSlip ? '✓ In Slip' : '+ Add to Slip'}</button>
@@ -9943,7 +10019,7 @@ self.onmessage = (e) => {
             Persist.schedule();
             renderAutoTrackPanel(); renderReportCard();
           }
-          if (parsed?.ledger) ledgerSafe(() => ledgerImport(parsed.ledger));   // decision records, closes, grades, data audit (v3.4)
+          if (parsed?.ledger) ledgerSafe(() => ledgerImport(parsed.ledger)); if (parsed?.ledger) renderReads();   // decision records, closes, grades, data audit (v3.4)
           if (Array.isArray(parsed?.ladderLog)) {
             const have = new Set(state.ladderLog.map(l => l.id));
             parsed.ladderLog.filter(l => l && typeof l.id === 'string' && /^\d{8}\|[AB]$/.test(l.id) && Array.isArray(l.legs) && !have.has(l.id)).forEach(l => state.ladderLog.push(l));
@@ -10133,14 +10209,19 @@ self.onmessage = (e) => {
     const PLAY_STYLE_KEY = 'ironclad.v2.playStyle';
     const MY_PLAYS = { guard: ['PTS', 'AST', 'P+A'], big: ['PTS', 'REB', 'P+R'] };
     const MY_PLAY_ORDER = ['PTS', 'AST', 'REB', 'P+A', 'P+R'];
-    // BEST MATCHUPS (v3.9): My plays kinds for main scorers (points line 14.5+) facing a defense ranked 20th-30th against his
-    // position in that stat, softest first. The January test counts only 24th-30th (written down Dec 24).
-    const MATCH_MIN_RANK = 20, MATCH_MIN_PTS_LINE = 14.5, PLAY_STYLES = ['mine', 'match', 'any'];
-    function matchupRankOf(r) { const d = dvpFor(r.ev.oppTeam || getTeam(r.pseudo.opp), r.pseudo.pos, r.pseudo.market); return d && isNum(d.rank) ? d.rank : null; }
+    // BEST MATCHUPS (v3.10): My plays kinds against defenses ranked 20th-30th for him, softest first. For points and points
+    // combos that is his play style (69i_matchups.js); rebounds, assists and players without a style read use his position.
+    // The January test's own rule (24th-30th by position, points line 14.5+) is written in the Project and doesn't read this.
+    const MATCH_MIN_RANK = 20, PLAY_STYLES = ['mine', 'match', 'any'];
+    function matchupRankOf(r) {
+      const s = STYLE_MARKETS.includes(r.pseudo.market) ? styleFor(r.pseudo.athleteId, r.pseudo.opp) : null;
+      if (s) return s.rank;
+      const d = dvpFor(r.ev.oppTeam || getTeam(r.pseudo.opp), r.pseudo.pos, r.pseudo.market);
+      return d && isNum(d.rank) ? d.rank : null;
+    }
     function pickMatchups(all, count) {
-      const scorers = new Set(all.filter(r => r.pseudo.market === 'PTS' && r.ref >= MATCH_MIN_PTS_LINE).map(r => String(r.pseudo.athleteId)));
       const used = new Set(), out = [];
-      all.filter(r => scorers.has(String(r.pseudo.athleteId)) && isMyPlay(r.pseudo.pos, r.pseudo.market))
+      all.filter(r => isMyPlay(r.pseudo.pos, r.pseudo.market))
         .map(r => ({ r, rank: matchupRankOf(r) })).filter(x => x.rank >= MATCH_MIN_RANK)
         .sort((a, b) => (b.r.book ? 1 : 0) - (a.r.book ? 1 : 0) || b.rank - a.rank || b.r.score - a.r.score)
         .forEach(({ r }) => { const id = String(r.pseudo.athleteId); if (out.length < count && !used.has(id)) { used.add(id); out.push(r); } });
@@ -10202,6 +10283,7 @@ self.onmessage = (e) => {
       // v3.3: DraftKings' real lines (69b_book.js); a game without posted props keeps the model's typical line
       if (bookOn()) { try { await Promise.race([refreshBookLines(), sleep(20000)]); } catch (e) { console.warn('Book lines:', e); } startBookTimer(); }
       if (bookOn()) bookComputeTilt(players, games, dateKey);   // the model's overall lean against DraftKings tonight (market check)
+      try { await Promise.race([styleLoad(), sleep(6000)]); } catch (e) { /* cards fall back to position matchups */ }
       const rows = [], all = [];
       players.forEach(p => {
         const g = games.find(x => [x.away, x.home].includes(p.team));
@@ -10263,14 +10345,14 @@ self.onmessage = (e) => {
       else {
         const dk = autos.filter(p => p.bookSrc === BOOK_SRC).length;
         msg = `<strong class="text-white">${autos.length}</strong> auto picks tracked today${autos.length > BOARD_TOP ? `; the board shows the top ${BOARD_TOP}${state.showAll30 ? ' — all ' + autos.length + ' shown now' : ' (use "Show all 30" to see the rest)'}` : ''}. `
-          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} ranked below them at the model's own line until DraftKings posts those games` : ''}. ${playStyle() === 'mine' ? 'Your kinds of plays, mixed evenly, one per player. Each kind is ranked' : playStyle() === 'match' ? 'Main scorers against the softest defenses for their position, softest first. Ties are ranked' : 'Ranked'} by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance is DraftKings' own, moved slightly by the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
+          + (dk ? `${dk === autos.length ? 'All' : dk} at DraftKings' real line and price (${bookOversOnly() ? 'Overs only' : 'Over or Under, whichever side the model likes more'})${dk < autos.length ? `; ${autos.length - dk} ranked below them at the model's own line until DraftKings posts those games` : ''}. ${playStyle() === 'mine' ? 'Your kinds of plays, mixed evenly, one per player. Each kind is ranked' : playStyle() === 'match' ? 'Your kinds of plays against the defenses that struggle most with players like him, softest first. Ties are ranked' : 'Ranked'} by ${bookRankMode() === 'edge' ? 'edge over the price' : 'chance of hitting'}${marketCheckOn() ? `; each chance is DraftKings' own, moved slightly by the model's lean on that prop (its overall lean tonight, ${fmtSigned(100 * (sigmoidP((bookState.tilt || {})._all || 0) - 0.5), 0, ' pts')} on the Over, removed)` : '; model alone (market check off)'}.`
             : `<span class="text-amber-300">Preview only: DraftKings hasn't posted these games yet, so these are the model's own easy lines, not lines you can bet at a fair price. Real lines usually go up the evening before or that morning.</span>`);
       }
       const nextBook = bookOn() ? 'off' : 'auto', nextMk = marketCheckOn() ? 'off' : 'auto', nextSides = bookOversOnly() ? 'both' : 'over';
       const btn = (m, label) => `<button onclick="setRankBy('${m}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${bookRankMode() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
       const sty = (m, label, tip) => `<button id="style-${m}" onclick="setPlayStyle('${m}')" title="${tip}" aria-pressed="${playStyle() === m}" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${playStyle() === m ? 'bg-cyan-500 text-[#07090F] border-cyan-500' : 'border-[#1B253A] text-gray-400 hover:text-white'}">${label}</button>`;
       el.innerHTML = `<div class="text-xs text-gray-400">${msg}</div>
-        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Show</span>${sty('mine', 'My plays', "Guards: points and assists. Forwards and centers: points and rebounds.")}${sty('match', 'Best matchups', 'Main scorers against defenses ranked 20th to 30th versus their position')}${sty('any', 'Any stat', 'Whatever is likeliest to hit, any stat')}</div>
+        <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Show</span>${sty('mine', 'My plays', "Guards: points and assists. Forwards and centers: points and rebounds.")}${sty('match', 'Best matchups', 'Defenses ranked 20th to 30th against players who score the way he does')}${sty('any', 'Any stat', 'Whatever is likeliest to hit, any stat')}</div>
         <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-500"><span>Rank by</span>${btn('chance', 'Chance of hitting')}${btn('edge', 'Edge over price')}<span id="book-status" class="text-gray-500">${escapeHtml(bookStatusText())}</span>
           <button onclick="setBookLines('${nextBook}')" class="underline hover:text-white">${nextBook === 'off' ? 'use model lines instead' : 'use DraftKings lines'}</button>
           <button onclick="setPickSides('${nextSides}')" class="underline hover:text-white">${nextSides === 'both' ? 'show Unders too' : 'Overs only'}</button>
@@ -11134,6 +11216,101 @@ self.onmessage = (e) => {
       runAutoTrack();
       runHistoryRebuild();
     }
+
+    // =========================================================================
+    // MY READS (v3.10): your own calls, saved before tip with a reason, then graded like every other pick.
+    // Stored in the forward ledger as kind 'read' (so closing prices, grading, backup and restore already work). A read is
+    // frozen when saved: it can be undone until tip-off, never after. Kept out of the backtest and the site's own record.
+    // =========================================================================
+    const READ_REASONS = [['matchup', 'Bad matchup for them'], ['defender', 'Weak defender'], ['minutes', 'More minutes'], ['revenge', 'Revenge game'], ['other', 'Something else']];
+    const READS_ENOUGH = 100;
+    const readUi = { open: null, busy: false };
+    function readsAll() { return [...ledger.decisions.values()].filter(r => r.kind === 'read'); }
+    function readRef(p) { return `${p.date}|${normalizeStr(p.player)}|${p.market}`; }
+    function readFor(p) { const ref = readRef(p); return readsAll().find(r => r.ref === ref && !r.supersededAt) || null; }
+    function readStart(p) { const g = findSlateGameById(p.gameId); return p.tipISO || g?.tipISO || ''; }
+    function readLabel(r) { return (READ_REASONS.find(x => x[0] === r.features?.reason) || READ_REASONS[4])[1]; }
+    function readButtonHtml(ev) {
+      const p = getAllProps().find(x => x.id === ev.id);
+      if (!p || ev.isSample || ev.date !== state.todayKey || !ledger.ready) return '';
+      const have = readFor(p), open = Date.parse(readStart(p)) > Date.now();
+      if (have) return `<div class="read-row flex items-center justify-between gap-2 text-[11px]"><span class="font-bold text-emerald-300">✓ My read: ${escapeHtml(readLabel(have))}, ${escapeHtml(fmtLine(have.side, have.line, have.market))}</span>${open ? `<button onclick="undoRead('${ev.id}')" class="underline text-gray-400 hover:text-white shrink-0">Undo</button>` : ''}</div>`;
+      if (!open) return '';
+      if (readUi.open !== ev.id) return `<div class="read-row"><button onclick="openRead('${ev.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-gray-300 transition">My read</button></div>`;
+      return `<div class="read-row space-y-1.5"><div class="text-[11px] text-gray-300 font-semibold">What do you see?</div><div class="flex flex-wrap gap-1.5">${READ_REASONS.map(([k, t]) => `<button onclick="saveRead('${ev.id}','${k}')" class="px-2.5 py-1.5 rounded-xl bg-[#07090F] hover:bg-gray-800 border border-[#1B253A] text-[11px] font-semibold text-cyan-300 transition">${t}</button>`).join('')}<button onclick="openRead(null)" class="px-2 py-1.5 text-[11px] text-gray-500 hover:text-white">Cancel</button></div></div>`;
+    }
+    function openRead(id) { readUi.open = id; renderBoard(); }
+    function saveRead(id, reason) {
+      const p = getAllProps().find(x => x.id === id); readUi.open = null;
+      if (!p || !READ_REASONS.some(r => r[0] === reason)) return renderBoard();
+      const start = readStart(p);
+      if (!(Date.parse(start) > Date.now())) { showToast('That game has already started, so the read was not saved.'); return renderBoard(); }
+      if (readFor(p)) return renderBoard();
+      const ev = evaluateQuantProp(p), g = findSlateGameById(p.gameId), eventId = p.eventId || g?.eventId || '', aid = ev.athleteId || p.athleteId || '';
+      const s = styleFor(aid, p.opp);
+      const rec = ledgerSafe(() => ledgerDecide({
+        kind: 'read', ref: readRef(p), date: p.date, eventId, start, athleteId: aid, player: p.player, team: p.team, opp: p.opp, market: p.market, side: ev.side, line: ev.line,
+        takenAm: p.bookSrc ? (p.bookAm || null) : null, takenDec: p.mult, book: ledgerNbaBook(eventId, aid, p.market), modelProb: ev.hitProb,
+        features: { ...ledgerNbaFeatures(ev), reason, styleRank: s ? s.rank : null, posRank: dvpFor(ev.oppTeam, ev.pos, p.market).rank }, dataThrough: ledgerNbaThrough(ev), modelVersion: MODEL_VERSION
+      }));
+      // An undone and re-saved read at the same number is a new record, so it is live again.
+      showToast(rec ? `Read saved: ${p.player} ${fmtLine(ev.side, ev.line, p.market)}.${ledger.db ? '' : ' This browser blocks storage, so it will be lost when you close the page.'}` : 'That read could not be saved.');
+      renderBoard(); renderReads();
+    }
+    function undoRead(id) {
+      const p = getAllProps().find(x => x.id === id), r = p && readFor(p);
+      if (!r) return;
+      if (!(Date.parse(r.start) > Date.now())) { showToast('That game has started, so the read stays.'); return renderBoard(); }
+      ledger.decisions.delete(r.id);
+      try { ledger.db?.transaction('decisions', 'readwrite').objectStore('decisions').delete(r.id); } catch (e) { /* memory only */ }
+      renderBoard(); renderReads();
+    }
+    // Reads on finished games: the closing price first, then the final box score.
+    async function readsRun() {
+      if (!ledger.ready || readUi.busy) return 0;
+      readUi.busy = true; let n = 0;
+      try {
+        for (const r of readsAll()) {
+          const age = Date.now() - Date.parse(r.start);
+          if (r.grade || !r.eventId || !(age >= 2.5 * 3600e3)) continue;
+          if (!r.close) { await ledgerRun(); if (!r.close && age < 6 * 3600e3) continue; }
+          if (r.grade) { n++; continue; }
+          const g = ledgerGradeFrom(r, await ledgerNbaScanOutcome(r));
+          if (g) { r.grade = g; ledgerPut('decisions', r); n++; }
+        }
+      } catch (e) { console.warn('Reads:', e); } finally { readUi.busy = false; }
+      if (n) renderReads();
+      return n;
+    }
+    function readClv(r) {   // price taken against the closing no-vig price, same number only
+      return isNum(r.close?.clvPct?.mult) ? r.close.clvPct.mult / 100 : null;
+    }
+    function readStats(list) {
+      const s = { n: 0, w: 0, l: 0, push: 0, pend: 0, priced: 0, need: 0, units: 0, clvN: 0, clv: 0 };
+      list.forEach(r => {
+        const g = r.grade?.result;
+        const c = readClv(r); if (c !== null) { s.clvN++; s.clv += c; }
+        if (!g) { s.pend++; return; }
+        if (g === 'push' || g === 'void') { s.push++; return; }
+        s.n++; if (g === 'win') s.w++; else s.l++;
+        if (r.takenDec > 1) { s.priced++; s.need += 1 / r.takenDec; s.units += g === 'win' ? r.takenDec - 1 : -1; }
+      });
+      return s;
+    }
+    function renderReads() {
+      const el = document.getElementById('my-reads');
+      if (!el) return;
+      const all = readsAll().filter(r => !r.supersededAt).sort((a, b) => b.decidedAt.localeCompare(a.decidedAt));
+      if (!all.length) { el.innerHTML = '<p class="text-xs text-gray-400">Nothing yet. When you see something on a card, tap <strong>My read</strong> before tip-off and pick the reason. The site grades it for you.</p>'; return; }
+      const row = (name, s, bold) => `<tr class="${bold ? 'font-bold text-white' : 'text-gray-300'}"><td class="py-1 pr-3">${escapeHtml(name)}</td><td class="py-1 px-2 text-right">${s.w}-${s.l}</td><td class="py-1 px-2 text-right">${s.n ? fmtPct(s.w / s.n, 0) : '—'}</td><td class="py-1 px-2 text-right">${s.priced ? fmtPct(s.need / s.priced, 0) : '—'}</td><td class="py-1 px-2 text-right">${s.priced ? fmtSigned(s.units, 1, '') : '—'}</td><td class="py-1 px-2 text-right">${s.clvN ? fmtSigned(100 * s.clv / s.clvN, 1, '%') : '—'}</td><td class="py-1 pl-2 text-right">${s.pend || ''}</td></tr>`;
+      const tot = readStats(all), left = READS_ENOUGH - tot.n;
+      const res = (r) => (!r.grade ? 'waiting' : r.grade.result === 'win' ? `won with ${r.grade.actual}` : r.grade.result === 'loss' ? `lost with ${r.grade.actual}` : r.grade.result === 'push' ? 'push' : 'did not play');
+      el.innerHTML = `<p class="text-xs text-gray-400 mb-2">${left > 0 ? `${left} more graded read${left === 1 ? '' : 's'} before this says much. Until then it is mostly luck.` : 'Enough reads to take seriously. Trust a reason when its hit rate stays above what it needs and it beats the closing price.'}</p>
+        <div class="overflow-x-auto"><table class="w-full text-xs tabular-nums"><thead><tr class="text-[10px] text-gray-500"><th class="text-left py-1 pr-3">Reason</th><th class="text-right px-2">Record</th><th class="text-right px-2">Hit</th><th class="text-right px-2">Needed</th><th class="text-right px-2">Units</th><th class="text-right px-2">Against closing price</th><th class="text-right pl-2">Waiting</th></tr></thead>
+        <tbody>${row('All reads', tot, true)}${READ_REASONS.map(([k, t]) => [t, all.filter(r => (r.features?.reason || 'other') === k)]).filter(x => x[1].length).map(([t, l]) => row(t, readStats(l))).join('')}</tbody></table></div>
+        <details class="mt-2"><summary class="cursor-pointer text-xs font-semibold text-cyan-400">Show each read</summary><div class="pt-1 space-y-1">${all.slice(0, 60).map(r => `<div class="text-xs text-gray-400">${escapeHtml(formatDateKey(r.date, { month: 'short', day: 'numeric' }))}: <span class="text-gray-200 font-semibold">${escapeHtml(r.player)} ${escapeHtml(fmtLine(r.side, r.line, r.market))}</span>, ${escapeHtml(readLabel(r).toLowerCase())}, ${res(r)}</div>`).join('')}</div></details>`;
+    }
+    function readsBoot() { renderReads(); setTimeout(readsRun, 15000); setInterval(readsRun, 10 * 60e3); }
 
     // =========================================================================
     // GLOSSARY — hover (or long-press on a phone) any stat abbreviation or
@@ -14882,7 +15059,7 @@ self.onmessage = (e) => {
       // board / slate
       switchTab, toggleFilter, setGradeFilter, renderBoard, resetBoardFilters, togglePastProps, openDeepDive, closeDeepDive, openAddPropForPlayer,
       addAltToSlip, addAltFromLadder, updateLadderEv, setCustomAltSide, updateCustomAlt, addCustomAlt,
-      setLearningMode, setCalibrationMode, setRankBy, setPlayStyle, setBookLines, setMarketCheck, setPickSides, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion, setAppearance,
+      setLearningMode, setCalibrationMode, setRankBy, setPlayStyle, openRead, saveRead, undoRead, setBookLines, setMarketCheck, setPickSides, btRunUI, btDownloadUI, mcBankrollUI, mcPropUI, qlOpen, qlClose, qlSetTrack, qlSetDim, qlSortBy, toggleShowAll30, copyLadder, setLadderSetting, setDarkMarket, setDarkSort, toggleDarkAll, darkOddsPreview, addDarkToBoard, darkRefreshLive, darkCardToggle, toggleAutoTrack, clearAutoTrack, exportAutoTrackCSV, setReportSource, rebuildHistoryNow, setPhFilter, setPhView, phSetDay, phSetPlayer, phShowMore, phClearBot, askSubmit, askChip, askClear, setTheme, toggleTheme, setThemeMotion, setAppearance,
       openGoldMotorPanel, closeGoldMotorPanel, saveGoldSettings, resetGoldSettings, renderGoldPanelList, refreshGoldMotorNow, deleteCustomProp, shiftSlateDate, goToTodaySlate, refreshSlateAndData,
       toggleProjectionSheet, openPropFromSheet, focusBoardGame, buildCandidates,
       // usage / matrix
@@ -14902,7 +15079,7 @@ self.onmessage = (e) => {
     });
 
     // Debug handle for the browser console (and automated tests).
-    window.__ironclad = { setPlayStyle, playStyle, matchupRankOf, pickMyPlays, isMyPlay, state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK, propLineProbs, altSurvPair, altUsualFor, altFade, ALT_TAIL, calibStore, CALIB_VERSION, bookState, bookMarketBlend, bookComputeTilt, BOOK_MODEL_WEIGHT, packAutoRecords, unpackAutoRecords, parseBookProps, refreshBookLines, bookLineFor, bookMilestoneFor, bookRowsForPlayer, bookAmToDec, BOOK_SRC, calibWalkForward, calibMapsFor, calibrateDist, calibApply, calibCollectDay, calibAddObs, calibSummary, calibDayDone, CALIB_CFG, CALIB_EDGES, chanceGrade, CHANCE_GRADE, histPreTipOuts, histLineupsBefore, ledger, ledgerDecide, ledgerDevig, devigMultiplicative, devigPower, ledgerCloseFrom, ledgerGradeFrom, ledgerRun, ledgerExport, ledgerImport, ledgerDecideAuto, assertNoLeak, LEDGER_NBA_TYPES, ledgerScan, ledgerScanNba, ledgerBacktest, runBacktest, btRowsFromLedger, btText, btWalkForward, mcRun, mcSimProp, mcBankroll, mcBankrollPayload, mcBankrollHtml, mcPropInput, mcState, mcWorkerSource, ql, qlOpen, qlClose, TEAMS_DATA, dvpFor, defRankOf };
+    window.__ironclad = { setPlayStyle, playStyle, matchupRankOf, styleState, styleLoad, styleFor, likelyDefenders, readsAll, readsRun, readStats, renderReads, pickMyPlays, isMyPlay, state, evaluateQuantProp, gameLogState, espnRosterState, SAMPLE_PROPS, APP_VERSION, MODEL_VERSION, goldFor, goldSlateRows, computeGoldMotor, runAutoTrack, computeReportCard, runHistoryRebuild, histState, datesToRebuild, histKick, seasonStartKey, Persist, brain, brainSummary, brainAdjust, brainFeatures, brainSearch, brainPropose, brainObserve, brainIdeaText, BRAIN_FEATS, BRAIN_MARKETS, teamData, teamAuto, tdRatings, tdUsageCalc, tdLinesFromSummaries, tdTeamsAsOf, tdStatusAsOf, tdUsageFor, tdApplyToday, tdFlush, getTeam, LEAGUE, getAllUsageRows, injState, injRefresh, injObserve, injTier, injAlerts, injBoardSnap, learnedFor, learnTableFor, rawLearnObs, recencyFor, candState, ladderState, runLadders, chooseLadder, ladderProgress, ladderStatus, ladderEstMult, buildLadders, askAnswer, askParse, askState, phState, gradeRecipeFor, refreshA2Owners, a2State, GRADE_INGS, scoreCandidate, vg, setTheme, starryScene, CT, brainShots, brainShooting, brainHelpStats, brainZoneOf, BRAIN_ZONES, renderBrainConsole, openBrainConsole, closeBrainConsole, brainBadgeHtml, brainDeepDiveRow, drawCourtChart, brainLive, brainDiscover, darkStore, darkState, darkLive, runDark, darkPlayerRead, darkPlaysFrom, darkTopList, darkRank, darkKick, darkLivePoll, darkComputeLive, darkLiveProject, darkLiveChance, darkGameClock, darkParseDetail, darkContainers, darkCalibSum, darkDayDone, parseBookOdds, fmtAmerican, DARK_CFG, DARK_RUNGS, DARK_VERSION, darkCheckWith, darkCheckParams, darkTailCheck, DARK_CHECK, propLineProbs, altSurvPair, altUsualFor, altFade, ALT_TAIL, calibStore, CALIB_VERSION, bookState, bookMarketBlend, bookComputeTilt, BOOK_MODEL_WEIGHT, packAutoRecords, unpackAutoRecords, parseBookProps, refreshBookLines, bookLineFor, bookMilestoneFor, bookRowsForPlayer, bookAmToDec, BOOK_SRC, calibWalkForward, calibMapsFor, calibrateDist, calibApply, calibCollectDay, calibAddObs, calibSummary, calibDayDone, CALIB_CFG, CALIB_EDGES, chanceGrade, CHANCE_GRADE, histPreTipOuts, histLineupsBefore, ledger, ledgerDecide, ledgerDevig, devigMultiplicative, devigPower, ledgerCloseFrom, ledgerGradeFrom, ledgerRun, ledgerExport, ledgerImport, ledgerDecideAuto, assertNoLeak, LEDGER_NBA_TYPES, ledgerScan, ledgerScanNba, ledgerBacktest, runBacktest, btRowsFromLedger, btText, btWalkForward, mcRun, mcSimProp, mcBankroll, mcBankrollPayload, mcBankrollHtml, mcPropInput, mcState, mcWorkerSource, ql, qlOpen, qlClose, TEAMS_DATA, dvpFor, defRankOf };
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeDeepDive(); closeCustomPropModal(); closeGoldMotorPanel(); }
@@ -14939,7 +15116,7 @@ self.onmessage = (e) => {
       loadBrain();
       loadDark();
       loadCalib();
-      ledgerBootNba().catch(e => console.warn('Ledger unavailable:', e));   // forward ledger (v3.4): no UI
+      ledgerBootNba().then(() => { readsBoot(); renderBoard(); }).catch(e => console.warn('Ledger unavailable:', e));   // forward ledger (v3.4): no UI
       // Book lines were removed in v2.9 and the Gemini Co-Pilot in v2.17: forget any saved keys and settings
       ['oddsKey', 'oddsBooks', 'oddsPreset', 'oddsAuto', 'geminiKey', 'geminiModel'].forEach(k => { if (k in state.settings) delete state.settings[k]; });
       try { localStorage.removeItem('ironclad.v2.lines'); } catch (e) { /* ignore */ }
