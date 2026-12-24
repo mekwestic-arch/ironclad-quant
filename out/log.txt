@@ -1,0 +1,21 @@
+webkit 27.2
+iphone first cards after 2639 ms; Christmas Day | 5 min ago
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
+iphone_dark first cards after 673 ms; Christmas Day | 5 min ago
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
+se first cards after 946 ms; Christmas Day | 5 min ago
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
+ipad first cards after 402 ms; Christmas Day | 5 min ago
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
