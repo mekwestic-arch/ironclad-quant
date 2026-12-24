@@ -1,14 +1,15 @@
-name: Kalshi prices
+name: Lines and prices
 
-# While NBA games are coming up: read Kalshi's public player prices every 5 to 15 minutes and commit now.json to the
-# kalshi-live branch (the site reads it from there). One run lasts up to about 5.5 hours; the next one queues behind it.
+# Through the day, every 5 to 15 minutes: tonight's games, DraftKings' lines (free, through ESPN), Kalshi's prices (public, no key)
+# and who is out, saved to the kalshi-live branch. The site reads them from there. Also freezes the site's own picks at each tip.
+# One run lasts up to about 5.5 hours; the next one queues behind it.
 on:
   schedule:
     - cron: '9 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/kalshi-live.yml', 'scripts/kalshi_live.mjs']
+    paths: ['.github/workflows/kalshi-live.yml', 'engine/jobs/live.mjs', 'scripts/kalshi_live.mjs']
 
 permissions:
   contents: write
@@ -27,7 +28,7 @@ jobs:
           ref: main
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - run: node scripts/kalshi_live.test.mjs
       - name: Open the price branch
         run: |
@@ -38,8 +39,8 @@ jobs:
             git worktree add -q --detach live origin/kalshi-live
           else
             git worktree add -q --detach live
-            cd live && git checkout -q --orphan kalshi-live && git rm -rfq . && echo "Kalshi's current NBA player prices for the Ironclad site. Written by a job; see scripts/kalshi_live.mjs on main." > README.md && git add README.md && git commit -q -m "Start" && git push -q origin HEAD:kalshi-live
+            cd live && git checkout -q --orphan kalshi-live && git rm -rfq . && echo "Tonight's lines and prices for the Ironclad site. Written by a job; see engine/jobs/live.mjs on main." > README.md && git add README.md && git commit -q -m "Start" && git push -q origin HEAD:kalshi-live
           fi
-      - run: node scripts/kalshi_live.mjs
+      - run: node engine/jobs/live.mjs
         env:
           LIVE_DIR: live
