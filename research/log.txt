@@ -1,0 +1,135 @@
+sports series 4490 nba 325
+KXTRADEOFFNBA | Pro basketball trades offseason | fee quadratic 1 | open 0 | undefined undefined undefined
+KXTOP3NBADRAFT | NBA Draft Top 3 | fee quadratic 1 | open 0 | undefined undefined undefined
+KXPLAYEROPTIONNBA | player option nba | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBATRADE | Pro Basketball Trade | fee quadratic 1 | open 48 | Josh Hart 0.1000 0.9900
+KXNBATOTALPRECISE | NBA Total Points Range | fee quadratic 1 | open 1000 | Over 360.5 points 0.0000 0.0100
+KXNBATOPDRAFT | NBA Top Draft Pick | fee quadratic 1 | open 100 | Tounde Yessoufou 0.0000 0.0900
+KXNBASUMMERSPREAD | Pro Basketball Summer League Spread | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASUMMERPTS | Pro Basketball Summer Player Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASUMMER1HSPREAD | Pro Basketball Summer League 1st Half Spread | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASTOCKS | NBA Player Steals and Blocks | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASTOCKPROT | NBA Player Steals + Blocks Protected | fee quadratic 1 | open 8 | Victor Wembanyama: 6+ 0.1400 0.3500
+KXNBASTOCK | NBA Player Steals + Blocks | fee quadratic 1 | open 8 | Victor Wembanyama: 6+ 0.1300 0.3600
+KXNBASTLPROT | NBA Player Steals Protected | fee quadratic 1 | open 67 | Rui Hachimura: 2+ 0.1000 0.3100
+KXNBASTL | NBA Player Steals | fee quadratic 1 | open 67 | Rui Hachimura: 2+ 0.1100 0.3000
+KXNBASTATLEADER | NBA Regular Season League Leader | fee quadratic 1 | open 696 | Cooper Flagg 0.0000 0.0300
+KXNBASTATAVG | NBA Player Stat Average | fee quadratic 1 | open 189 | AJ Dybantsa: 7.5+ RPG 0.3300 0.4300
+KXNBASTARTERS | Pro Basketball Starting Lineup | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASTAKESALE | NBA Team Ownership Stake Sale Agreement | fee quadratic 1 | open 1 | Agreement before Jan 1, 2027 0.0500 0.2300
+KXNBASTADIUM | NBA Stadium Completion | fee quadratic 1 | open 1 | Before May 1, 2030 0.2100 0.2900
+KXNBASPREAD | NBA Spread | fee quadratic_with_maker_fees 1 | open 165 | Golden State wins by over 7.5 points 0.2100 0.2500
+KXNBASOUTHEAST | Pro Basketball Southeast Division Winner | fee quadratic 1 | open 5 | Washington 0.0000 0.0100
+KXNBASERIESTOTALPTS | Pro Basketball Series Total Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASERIESSPREAD | NBA Series Game Spread | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASERIESREBLEADER | Pro Basketball Series Rebounds Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASERIESPTSSPREAD | Pro Basketball Series Points Spread | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASERIESPTSLEADER | Pro Basketball Series Points Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASERIESPTS | Pro Basketball Series Player Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBASERIESASTLEADER | Pro Basketball Series Assists Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAREBPROT | NBA Player Rebounds Protected | fee quadratic 1 | open 181 | Karl-Anthony Towns: 18+ 0.0900 0.2200
+KXNBAREB | NBA Player Rebounds | fee quadratic 1 | open 181 | Karl-Anthony Towns: 18+ 0.1000 0.2300
+KXNBARACE | NBA Race to Points | fee quadratic 1 | open 30 | Golden State 0.4300 0.4500
+KXNBARA | Pro Basketball Player Rebounds + Assists | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPTSSSSS | Player Points Range | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPTSPROT | NBA Player Points Protected | fee quadratic 1 | open 165 | Luka Dončić: 40+ 0.2000 0.3000
+KXNBAPTSPRECISE | NBA Player Points Range | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPTSLEADER | NBA Game Points Leader | fee quadratic 1 | open 39 | Yaxel Lendeborg 0.0200 0.1300
+KXNBAPTSDAYLEADER | NBA Points Leader of the Day | fee quadratic 1 | open 35 | Victor Wembanyama 0.0000 0.9900
+KXNBAPTSCOMBINED | NBA Combined Player Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPTSALLGAMES | Pro Basketball Points in Every Game | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPTS | NBA Player Points | fee quadratic 1 | open 165 | Luka Dončić: 40+ 0.1800 0.2900
+KXNBAPREPACK3ML | 3ML Basketball Combo | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPREPACK2ML | 2 ML Basketball Combo | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPRAPROT | Pts + Reb + Ast Protected | fee quadratic 1 | open 125 | Luka Dončić: 55+ 0.2300 0.3300
+KXNBAPRADAYLEADER | NBA Daily Pts + Reb + Ast Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPRA | NBA Player Points + Rebounds + Assists | fee quadratic 1 | open 125 | Luka Dončić: 55+ 0.2400 0.2800
+KXNBAPR | Pro Basketball Player Points + Rebounds | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPLAYOFFPTS | NBA Playoffs Player Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPLAYOFF3D | NBA Playoff Triple-Double | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPLAYERSPECIALS | Pro Basketball Player Specials | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPLAYERHIGHSCORE | NBA Highest Scoring Performance in Regular Season | fee quadratic 1 | open 33 | Cade Cunningham: 54+ points 0.0100 0.0700
+KXNBAPLAYERDEAL | NBA Player Brand Deal | fee quadratic 1 | open 11 | 741 Performance 0.0100 0.9900
+KXNBAPICKTRADE | Pro Basketball Pick Trade | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPARTNERSHIP | NBA Player Partnership Deal | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAPACIFIC | Pro Basketball Pacific Division Winner | fee quadratic 1 | open 5 | Sacramento 0.0000 0.0100
+KXNBAPA | Pro Basketball Player Points + Assists | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAONE3PT | NBA Players to Make One Three | fee quadratic 1 | open 6 | Ivica Zubac 0.0000 0.0800
+KXNBANEXTCONTRACT | Pro Basketball Next Contract Size | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBALASTTOLOSE | NBA Last Undefeated Team | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBALADDERPTS | NBA Player Points Ladder | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBALADDER3PT | NBA Player Threes Ladder | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAHUSTLE | NBA Hustle Award | fee quadratic 1 | open 75 | Zach Edey 0.0000 0.0100
+KXNBAH2HTEAM3PT | NBA H2H Team Three Pointers | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAH2HPTSMARGIN | NBA H2H Player Points Bracketed | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAH2HPTS | NBA Head-to-Head Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAH2HPRA | NBA Head-to-Head Points, Rebounds and Assists | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAH2HBENCHPTS | NBA Head-to-Head Bench Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAH2H3PT | NBA Head-to-Head Three Pointers | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAFRANCHISEOWNER | NBA Franchise Owner | fee quadratic 1 | open 3 | Nancy Walton Laurie and/or Bill Laurie 0.9600 1.0000
+KXNBAFRANCHISECOST | NBA Franchise Cost | fee quadratic 1 | open 16 | Above $9.5 billion 0.0100 0.0600
+KXNBAFIRST50PTS | First NBA Player to Score 50 Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAESCALATORPTS | NBA Player Points Escalator | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAESCALATOR3PT | NBA Player Threes Escalator | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAEAST1SEED | NBA Eastern Conference 1 Seed | fee quadratic 1 | open 15 | Washington 0.0000 0.0100
+KXNBAEAST | Pro Basketball Eastern Conference Champion | fee quadratic_with_maker_fees 1 | open 15 | Washington 0.0000 0.0100
+KXNBADRAFTTRADE | Pro Basketball Draft Trade | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTOP5 | NBA Draft Top 5 Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTOP30 | NBA Draft Top 30 Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTOP25 | NBA Draft Top 25 Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTOP20 | NBA Draft Top 20 Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTOP15 | NBA Draft Top 15 Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTOP10 | NBA Draft Top 10 Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTOP | Pro Basketball Top Draft | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTTEAM | Pro Basketball Team to Draft | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTPICKKK | NBA Draft Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTPICK | NBA Draft Pick | fee quadratic 1 | open 75 | Tyran Stokes 0.0100 0.1500
+KXNBADRAFTOU | Pro Basketball Players Draft Position | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTMATCHUP | Pro Basketball Draft Matchup | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTINT | Pro Basketball International Players Drafted | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTCONF | Pro Basketball Players Drafted by Conference | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTCOMP | Pro Basketball Draft Comparison | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFTCAT | Pro Basketball Draft Category | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT9 | NBA Draft Ninth Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT8 | NBA Draft Eighth Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT7 | NBA Draft Seventh Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT6 | NBA Draft Sixth Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT5 | NBA Draft Fifth Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT4 | NBA Draft Fourth Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT3 | NBA Draft Third Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT2 | NBA Draft Second Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT10 | NBA Draft Tenth Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBADRAFT1 | NBA Draft First Pick | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBACITYEXPAND | NBA City Franchise Expansion | fee quadratic 1 | open 8 | Before Sep 1, 2027 0.9500 1.0000
+KXNBACENTRAL | Pro Basketball Central Division Winner | fee quadratic 1 | open 5 | Milwaukee 0.0000 0.0100
+KXNBACELEBRITY3PT | NBA Celebrity 3PT Contest | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBABLKPROT | NBA Player Blocks Protected | fee quadratic 1 | open 14 | Aday Mara: 3+ 0.2100 0.3800
+KXNBABLK | NBA Player Blocks | fee quadratic 1 | open 14 | Aday Mara: 3+ 0.2400 0.3200
+KXNBABENCHPTS | NBA Bench Points | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBAASTPROT | NBA Player Assists Protected | fee quadratic 1 | open 155 | Luka Dončić: 12+ 0.0500 0.1400
+KXNBAAST | NBA Player Assists | fee quadratic 1 | open 155 | Luka Dončić: 12+ 0.0300 0.1300
+KXNBA4QSPREAD | NBA 4th Quarter Spread | fee quadratic 1 | open 65 | Golden State wins by over 8.5 points 0.0900 0.1600
+KXNBA4D | Any Player to Record a Quadruple Double | fee quadratic 1 | open 1 | Any player to record a quadruple double 0.0600 0.2400
+KXNBA3QSPREAD | NBA 3rd Quarter Spread | fee quadratic 1 | open 65 | Golden State wins by over 8.5 points 0.1100 0.1700
+KXNBA3PTPROT | NBA Player Threes Protected | fee quadratic 1 | open 197 | Luka Dončić: 7+ 0.0900 0.1700
+KXNBA3PTCONTEST | NBA 3-Point Contest Winner | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBA3PTALLGAMES | Pro Basketball 3-Pointers in Every Game | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBA3PT | NBA Player Threes | fee quadratic 1 | open 197 | Luka Dončić: 7+ 0.0800 0.1800
+KXNBA3DPROT | NBA Player Triple Double Protected | fee quadratic 1 | open 21 | Jaylen Brown 0.0100 0.0500
+KXNBA3D | NBA Player Triple Double | fee quadratic 1 | open 21 | Jaylen Brown 0.0100 0.0400
+KXNBA30PTSTREAK | NBA 30 Point Streak | fee quadratic 1 | open 0 | undefined undefined undefined
+KXNBA2QSPREAD | NBA 2nd Quarter Spread | fee quadratic 1 | open 65 | Golden State wins by over 7.5 points 0.1400 0.2000
+KXNBA2HSPREAD | NBA 2nd Half Spread | fee quadratic 1 | open 95 | Golden State wins by over 8.5 points 0.1200 0.2300
+KXNBA2DSTREAK | NBA Double Double Streak | fee quadratic 1 | open 8 | 60+ games 0.0000 0.1000
+KXNBA2DPROT | NBA Player Double Double Protected | fee quadratic 1 | open 41 | Tyrese Maxey 0.0200 0.0800
+KXNBA2D | NBA Player Double Double | fee quadratic 1 | open 41 | Tyrese Maxey 0.0300 0.0700
+KXNBA1QSPREAD | NBA 1st Quarter Spread | fee quadratic 1 | open 65 | Golden State wins by over 8.5 points 0.0900 0.1800
+KXNBA1HSPREAD | NBA 1st Half Spread | fee quadratic 1 | open 95 | Golden State wins by over 8.5 points 0.1600 0.2300
+KXLEADERNBASTL | NBA SPG Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXLEADERNBAREB | NBA RPG Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXLEADERNBAPTS | NBA PPG Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXLEADERNBABLK | NBA BPG Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXLEADERNBAAST | NBA APG Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXLEADERNBA3PT | NBA 3PG Leader | fee quadratic 1 | open 0 | undefined undefined undefined
+KXCITYNBAEXPAND | Cities NBA expand | fee quadratic 1 | open 3 | Mexico City 0.0200 0.0500
+all four read in 3192 ms 698
