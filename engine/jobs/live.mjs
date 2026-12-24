@@ -1,0 +1,59 @@
+// Runs on GitHub through the day. Every 5 to 15 minutes: which games are on, DraftKings' lines (free, through ESPN), Kalshi's prices
+// (public, no key), who is out. Saves to the kalshi-live branch (which never rebuilds the website):
+//   live.json           everything the new site needs for tonight
+//   nights/{date}.json  the site's own picks, frozen at each game's tip
+//   now.json            Kalshi's prices in the shape the classic site reads
+import path from 'node:path';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { SITE, parseInjuries, parseProps, parseScoreboard } from '../core/espn.mjs';
+import { addDays, etDay } from '../core/util.mjs';
+import { TEAMS } from '../core/teams.mjs';
+import { buildLive, kalshiCode, pickDay, started } from '../core/feed.mjs';
+import { buildSlate } from '../core/slate.mjs';
+import { updateNight } from '../core/night.mjs';
+import { fetchProps } from './fetch_season.mjs';
+import { getJson, pool, readJson, sleep, writeJson } from './net.mjs';
+import { SERIES, buildDoc } from '../../scripts/kalshi_live.mjs';
+
+const KAPI = 'https://external-api.kalshi.com/trade-api/v2', MIN = 60e3, H = 3600e3, MAX_RUN = +(process.env.MAX_RUN_MIN || 335) * MIN, HEARTBEAT = 14 * MIN, AHEAD = 14 * H;
+export async function kalshiMarkets() { const all = []; for (const t of Object.keys(SERIES)) { let cur = ''; for (let p = 0; p < 15; p++) { const j = await getJson(`${KAPI}/markets?series_ticker=${t}&status=open&limit=1000${cur ? `&cursor=${encodeURIComponent(cur)}` : ''}`); all.push(...(j.markets || [])); cur = j.cursor; if (!cur) break; } } return all; }
+export async function schedule(now, days = 4) { const t = etDay(now), keys = [addDays(t, -1), ...Array.from({ length: days }, (_, i) => addDays(t, i))], out = {}; await pool(keys, 5, async (d) => { out[d] = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`)); }); return out; }
+
+export async function reading({ base, prev, prevNight, now = Date.now(), log = console.log }) {
+  const boards = await schedule(now), day = pickDay(boards); if (!day) return { none: true };
+  const list = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
+  const props = {}; await pool(pre, 4, async (g) => { const items = await fetchProps(g.id); if (items) props[g.id] = parseProps(items); else warn.push(`no props page ${g.id}`); });
+  const injuries = parseInjuries(await getJson(`${SITE}/injuries`, { optional: true }) || { injuries: null }), markets = await kalshiMarkets().catch(e => { warn.push(`kalshi ${e.message}`); return null; });
+  const soon = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => !started(g, now) && Date.parse(g.start) - now < 30 * H && TEAMS[g.home] && TEAMS[g.away]).map(g => ({ code: kalshiCode(d, g.away, g.home), start: g.start }))), kal = markets ? buildDoc(markets, soon, now) : null;
+  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, prev, now }), slate = buildSlate(base, live), night = updateNight(prevNight, slate, now), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
+  live.sched = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => d > live.day && TEAMS[g.home] && TEAMS[g.away]).map(g => [d, g.start, g.away, g.home]));
+  warn.forEach(w => log('  note:', w)); return { live, night, kal, next, plays: slate.plays.length, pre: pre.length };
+}
+async function freshBase(root, have) {                       // the nightly job may finish while this one is running
+  const repo = process.env.GITHUB_REPOSITORY; if (!repo) return have || readJson(path.join(root, 'data/site/base.json'));
+  const j = await getJson(`https://raw.githubusercontent.com/${repo}/main/data/site/base.json?t=${Math.floor(Date.now() / (10 * MIN))}`, { optional: true, tries: 2 }); return j?.players ? j : have || readJson(path.join(root, 'data/site/base.json'));
+}
+async function main() {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), dir = path.resolve(process.env.LIVE_DIR || 'live'), at = (f) => path.join(dir, f), git = (...a) => execFileSync('git', a, { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] }).toString(), t0 = Date.now(), branch = process.env.LIVE_BRANCH || 'kalshi-live';
+  let base = null, baseAt = 0, saved = 0, sig = '', fails = 0;
+  while (Date.now() - t0 < MAX_RUN) {
+    let wait = 15 * MIN;
+    try {
+      const now = Date.now(); if (now - baseAt > 50 * MIN) { base = await freshBase(root, base); baseAt = now; }
+      const prev = readJson(at('live.json')), r = await reading({ base, prev, prevNight: prev?.day ? readJson(at(`nights/${prev.day}.json`)) : null, now });
+      if (r.none) { console.log('no games in the next few days; stopping'); break; }
+      const s = JSON.stringify([r.live.games, r.live.inj, r.live.day]);
+      if (s !== sig || now - saved > HEARTBEAT) {
+        writeJson(at('live.json'), r.live); if (Object.keys(r.night.games).length) writeJson(at(`nights/${r.night.d}.json`), r.night); if (r.kal) writeJson(at('now.json'), r.kal);
+        const old = fs.existsSync(at('nights')) ? fs.readdirSync(at('nights')).filter(f => f < `${addDays(r.live.day, -40)}.json`) : []; old.forEach(f => fs.rmSync(at(`nights/${f}`)));
+        git('add', '-A'); if (git('status', '--porcelain').trim()) { git('commit', '-q', '-m', `Tonight's lines ${r.live.at}`); git('push', '-q', 'origin', `HEAD:${branch}`); } sig = s; saved = now;
+      }
+      fails = 0; const gap = r.next - now; console.log(`${r.live.at} ${r.live.day}: ${r.live.games.length} games (${r.pre} to come), ${r.plays} lines, ${r.live.inj.length} injuries, Kalshi ${r.kal ? Object.values(r.kal.games).reduce((a, g) => a + Object.keys(g.q).length, 0) : 'failed'}, next tip in ${(gap / H).toFixed(1)} h`);
+      if (!(gap < AHEAD)) { console.log('next game is more than 14 hours away; one reading is enough'); break; }
+      wait = gap < 3 * H ? 5 * MIN : 15 * MIN;
+    } catch (e) { fails++; console.log('failed:', e.message); if (fails >= 6) throw e; wait = 2 * MIN; }
+    if (process.env.ONCE) break; await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
+  }
+}
+if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });

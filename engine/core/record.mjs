@@ -1,0 +1,49 @@
+// Season record: every night replayed with the site's own lists, plus the file behind "Test an idea".
+import { boxOf, gradeLeg, gradeSlip, nightLists, nightSlate, tally } from './replay.mjs';
+import { statOf } from './espn.mjs';
+import { posOf } from './season.mjs';
+import { sum } from './util.mjs';
+
+export const RECORD_FROM = (year) => `${year}1101`;          // the first ten days have too little history to rank anyone
+export const packLeg = (l) => [l.pid, l.s, l.k, +l.p.toFixed(3), l.src, l.v, l.gid];
+export const unpackLeg = (a) => ({ pid: a[0], s: a[1], k: a[2], p: a[3], src: a[4], v: a[5], gid: a[6], hit: a[5] == null ? null : a[5] >= a[2] });
+
+// The nightly checklist, fixed on Dec 24 before looking at any results. Good night = 4 of 5.
+export function checklist({ saved, games, lists, board, clv }) {
+  const t = lists.reduce((a, l) => ({ n: a.n + l.n, hits: a.hits + l.hits, exp: a.exp + l.exp, units: a.units + l.units, v: a.v + l.sd ** 2 }), { n: 0, hits: 0, exp: 0, units: 0, v: 0 }), roi = t.n ? t.units / t.n : null, all = board.n ? board.units / board.n : null;
+  return [saved == null ? null : saved === games, t.n ? t.units > 0 : null, clv == null ? null : clv > 0, t.n ? Math.abs(t.hits - t.exp) <= 2 * Math.sqrt(t.v) : null, roi == null || all == null ? null : roi > all];
+}
+export function gradeNight(L, box, boardLegs) {
+  const lists = {}, picks = {}; for (const k of ['match', 'likely', 'long']) { const g = (L[k] || []).map(l => gradeLeg(l, box)); lists[k] = tally(g); picks[k] = g.map(packLeg); }
+  const slips = (L.slips || []).map(s => { const g = gradeSlip(s, box); return { key: s.key, p: +s.p.toFixed(3), hit: g.hit, legs: g.legs.map(packLeg) }; }), board = tally(boardLegs.map(l => gradeLeg(l, box))); return { lists, picks, slips, board };
+}
+
+const LAB_STATS = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'], b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return typeof btoa === 'function' ? btoa(s) : Buffer.from(u8).toString('base64'); };
+export const LAB_COLS = [['day', 1], ['pid', 2], ['stat', 1], ['pos', 1], ['line', 2], ['p', 2], ['val', 1], ['rank', 1], ['posRk', 1], ['styRk', 1], ['defRk', 1], ['paceRk', 1], ['flags', 1], ['hits', 1], ['ratio', 1], ['min', 1], ['spread', 1], ['opp', 1]];
+export const FLAG = { home: 1, b2b: 2, fav: 4, out: 8, tough: 16, start: 32, kal: 64, his: 128 };
+
+export function buildRecord(S, defenders, { from, live = {}, log = () => {} } = {}) {
+  const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], rows = [], pids = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
+  const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
+  days.forEach((d, di) => {
+    const n = nightSlate(S, d, defenders); if (!n) return; const box = boxOf(S, d), L = live[d]?.lists ? live[d] : null, lists = L ? L.lists : nightLists(n.slate);
+    const boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeNight(lists, box, boardLegs), games = n.slate.games.length;
+    nights.push({ d, src: L ? 'live' : 'replay', games, ...(L ? { saved: L.saved, clv: L.clv } : {}), ...g, check: checklist({ saved: L ? L.saved : null, games, lists: [g.lists.match, g.lists.likely], board: g.board, clv: L ? L.clv : null }) });
+    [...g.picks.match, ...g.picks.likely, ...g.picks.long, ...g.slips.flatMap(s => s.legs)].forEach(a => { names[a[0]] = S.names.get(a[0])?.name || String(a[0]); });
+    n.slate.plays.forEach(p => {
+      const r = box.get(`${p.gid}|${p.pid}`); if (!r) return; const v = statOf(r, p.s);
+      p.rungs.forEach(q => { if (q.src === 'kal' || q.k === p.k) { const b = Math.min(18, Math.floor(q.p * 20)); if (b >= 0 && cal[b]) { cal[b][0]++; cal[b][1] += q.p; cal[b][2] += v >= q.k ? 1 : 0; } } });
+      if (!LAB_STATS.includes(p.s) || p.u == null) return; const w = n.slate.players.get(p.pid), T = n.base.teams[w.opp], pl = w.pl, i = n.base.order.indexOf(w.opp), sp = w.game.spread == null ? 0 : w.home ? w.game.spread : -w.game.spread;
+      const main = p.s === 'P+A' || p.s === 'P+R' || p.s === 'PRA' ? 'PTS' : p.s, sty = pl.sty ? 1 + pl.sty.filter((x, j) => j !== i && x < pl.sty[i]).length : 0;
+      rows.push([di, pix(p.pid), LAB_STATS.indexOf(p.s), 'GFC'.indexOf(pl.p), Math.round(p.line * 2), Math.round(p.p * 1000), Math.min(255, v), p.rank, T.pos[pl.p][main][1], sty, T.def[1], T.pace[1],
+        (w.home ? 1 : 0) | (n.base.teams[w.team].last === prev(d) ? 2 : 0) | (sp < 0 ? 4 : 0) | (p.out.v >= 0.03 ? 8 : 0) | (w.def?.tough ? 16 : 0) | (pl.log[0]?.[13] ? 32 : 0) | (p.src !== 'dk' ? 64 : 0) | (p.kind && p.big ? 128 : 0), p.hits, Math.max(0, Math.min(255, Math.round(100 * p.u / p.line))), Math.min(255, Math.round(pl.u[0] * 4)), Math.max(0, Math.min(255, Math.round(sp * 2) + 100)), i]);
+    });
+    log(`${d} ${games} games, matchups ${g.lists.match.hits}/${g.lists.match.n}, likely ${g.lists.likely.hits}/${g.lists.likely.n}`);
+  });
+  const N = rows.length, cols = {}; LAB_COLS.forEach(([name, size], c) => { const a = new Uint8Array(N * size); rows.forEach((r, i) => { a[i * size] = r[c] & 255; if (size === 2) a[i * size + 1] = (r[c] >> 8) & 255; }); cols[name] = b64(a); });
+  const total = (k) => { const a = nights.map(n => n.lists[k]); return { n: sum(a.map(x => x.n)), hits: sum(a.map(x => x.hits)), exp: +sum(a.map(x => x.exp)).toFixed(1), units: +sum(a.map(x => x.units)).toFixed(1), sd: +Math.sqrt(sum(a.map(x => x.sd ** 2))).toFixed(1) }; };
+  const sl = (key) => { const a = nights.flatMap(n => n.slips.filter(s => s.key === key && s.hit != null)); return { n: a.length, hits: a.filter(s => s.hit).length, exp: +sum(a.map(s => s.p)).toFixed(1), units: +sum(a.map(s => (s.hit ? 1 / (s.p + 0.02) - 1 : -1))).toFixed(1) }; };
+  return { record: { v: 1, from, nights, names, sum: { match: total('match'), likely: total('likely'), long: total('long'), ladder: sl('ladder'), four: sl('four'), trio: sl('match'), board: { n: sum(nights.map(n => n.board.n)), hits: sum(nights.map(n => n.board.hits)), exp: +sum(nights.map(n => n.board.exp)).toFixed(1) } }, cal: cal.map((c, i) => [i * 5, c[0], c[0] ? +(c[1] / c[0]).toFixed(3) : null, c[0] ? +(c[2] / c[0]).toFixed(3) : null]) },
+    lab: { v: 1, n: N, days, pids, names: Object.fromEntries(pids.map(p => [p, S.names.get(p)?.name || ''])), stats: LAB_STATS, order: null, cols } };
+}
+const prev = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) - 1)).toISOString().slice(0, 10).replaceAll('-', '');

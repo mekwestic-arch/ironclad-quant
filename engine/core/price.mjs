@@ -1,0 +1,41 @@
+// Turning prices into chances, and chances into the most a play is worth paying for.
+// Kalshi's middle price was the best estimate of a prop's real chance over a full season (99,822 markets), so it comes first.
+// DraftKings fills the gaps: its Overs hit about a point less often than its own no-vig price says, in every one of four seasons.
+import { clamp, expit, isNum, logit } from './util.mjs';
+
+export const implied = (am) => (am == null ? null : am > 0 ? 100 / (am + 100) : -am / (100 - am));
+export const centsToAm = (c) => (c > 0 && c < 100 ? (c <= 50 ? `+${Math.round((100 - c) / c * 100)}` : `-${Math.round(c / (100 - c) * 100)}`) : '');
+const safe = (p) => clamp(p, 0.004, 0.996);
+// Two-sided DraftKings line: split the margin evenly, then the small Over correction.
+export function dkTwoSided(over, under) { const a = implied(over), b = implied(under); return a && b ? expit(logit(safe(a / (a + b))) - 0.045) : null; }
+// Alternate lines only show an Over. Against Kalshi on 2,548 matching lines (Dec 23) the margin was a steady 0.28 on the log-odds scale.
+export function dkOneSided(over) { const a = implied(over); return a ? expit(logit(safe(a)) - 0.28) : null; }
+
+export const MARGIN = { kal: 2, est: 3, dk: 4, alt: 4 };      // cents under the fair chance before a Novig price counts as good
+export const MAX_SPREAD = 6; const STEP = { PTS: 5, PRA: 5, REB: 2, AST: 2 };
+// Kalshi rows: [[k, bid, ask], ...] in cents. Exact strike, or read off a straight line (log-odds) between the two next to it.
+export function kalshiAt(rows, k, stat) {
+  if (!rows?.length) return null;
+  const r = rows.find(x => x[0] === k); if (r && r[2] - r[1] <= MAX_SPREAD) return { p: (r[1] + r[2]) / 200, src: 'kal', bid: r[1], ask: r[2] };
+  const a = rows.filter(x => x[0] < k).pop(), b = rows.find(x => x[0] > k); if (!a || !b || b[0] - a[0] > (STEP[stat] || 0) || a[2] - a[1] > MAX_SPREAD || b[2] - b[1] > MAX_SPREAD) return null;
+  const m = (x) => logit(safe((x[1] + x[2]) / 200)), w = (k - a[0]) / (b[0] - a[0]); return { p: expit(m(a) * (1 - w) + m(b) * w), src: 'est', from: [a[0], b[0]] };
+}
+export const maxCents = (q) => (q ? Math.floor(100 * q.p - MARGIN[q.src] + 1e-9) : null);
+
+// All the "k or more" prices for one player and stat, lowest first. main = [line, over, under], miles = [[k, price]].
+export function ladder(stat, { main = null, miles = [], kal = null } = {}) {
+  const out = new Map(), put = (k, q) => { if (q && q.p > 0.015 && q.p < 0.985 && k > 0 && !out.has(k)) out.set(k, { k, ...q }); };
+  (kal || []).forEach(r => { const q = kalshiAt(kal, r[0], stat); if (q?.src === 'kal') put(r[0], q); });
+  if (main && main[0] % 1 === 0.5) { const k = main[0] + 0.5, e = kalshiAt(kal, k, stat); put(k, e?.src === 'est' ? e : { p: dkTwoSided(main[1], main[2]), src: 'dk' }); }
+  miles.forEach(([k, price]) => put(k, kalshiAt(kal, k, stat) || { p: dkOneSided(price), src: 'alt' }));
+  const a = [...out.values()].filter(q => isNum(q.p)).sort((x, y) => x.k - y.k); for (let i = 1; i < a.length; i++) if (a[i].p > a[i - 1].p) a[i].p = a[i - 1].p;   // more can never be likelier than less
+  a.forEach(q => { q.max = maxCents(q); }); return a;
+}
+
+// A price typed by hand, in cents: 52, 52¢, 0.52, -108 or +120. Null when it can't be a price.
+export function readPrice(raw) {
+  const s = String(raw ?? '').trim().replace(/\s|¢|\$|%|c$/gi, '').replace(/^[−–]/, '-'); if (/^even$/i.test(s)) return 50; if (!/^[+-]?\d*\.?\d+$/.test(s)) return null;
+  const n = parseFloat(s); if (Math.abs(n) >= 100) return +(n > 0 ? 10000 / (n + 100) : -n * 100 / (100 - n)).toFixed(1);
+  if (/^[+-]/.test(s)) return null; const c = n < 1 ? n * 100 : n; return c >= 1 && c <= 99 ? +c.toFixed(1) : null;
+}
+export function judge(cents, q) { const gap = +(100 * q.p - cents).toFixed(1), need = MARGIN[q.src]; return { good: gap >= need - 1e-9, gap, need }; }
