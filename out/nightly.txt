@@ -1,0 +1,4 @@
+87938 results and 28093 tour rows from 9 files; numbers so far run to 2026-12-24T01:35:00Z
+joined 516 of 521 tour matches, added 5, 0 new players
+56 matches since then, latest 2026-12-25T01:13:00Z
+2584 players, 0 live days, 300 ranked; sizes {"base":947057,"record":244464,"picks":438993,"lab":497815,"lab2":735351,"h2h":137,"players":4173587}
