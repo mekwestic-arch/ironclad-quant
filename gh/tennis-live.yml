@@ -1,0 +1,46 @@
+name: Tennis schedule and prices
+
+# All year: today's tour, qualifying and Challenger matches and scores (free, through ESPN), Kalshi's prices (public, no key) and the
+# weather, saved to the tennis-live branch. The tennis site reads them from there. Also freezes the site's own picks when a match begins.
+# Every 10 to 15 minutes while there is tennis within 14 hours; once an hour otherwise. One run lasts up to about 5.5 hours; the next one
+# queues behind it.
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tennis-live.yml', 'tennis/engine/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tennis-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Open the live branch
+        run: |
+          git config --global user.name "ironclad-snapshots"
+          git config --global user.email "ironclad-snapshots@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/tennis-live >/dev/null; then
+            git fetch -q --depth 1 origin +refs/heads/tennis-live:refs/remotes/origin/tennis-live
+            git worktree add -q --detach live origin/tennis-live
+          else
+            git worktree add -q --detach live
+            cd live && git checkout -q --orphan tennis-live && git rm -rfq . && echo "Today's tennis matches and prices for the Ironclad site. Written by a job; see tennis/engine/jobs/live.mjs on main." > README.md && git add README.md && git commit -q -m "Start" && git push -q origin HEAD:tennis-live
+          fi
+      - run: node tennis/engine/jobs/live.mjs
+        env:
+          LIVE_DIR: live
