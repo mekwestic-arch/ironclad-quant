@@ -1,14 +1,14 @@
-mine 5683
-500 {"calls":790,"r429":290,"fail":0}
-1000 {"calls":1574,"r429":573,"fail":0}
-1500 {"calls":2365,"r429":865,"fail":0}
-2000 {"calls":3153,"r429":1152,"fail":0}
-2500 {"calls":3955,"r429":1455,"fail":0}
-3000 {"calls":4749,"r429":1748,"fail":0}
-3500 {"calls":5545,"r429":2045,"fail":0}
-4000 {"calls":6335,"r429":2335,"fail":0}
-4500 {"calls":7138,"r429":2638,"fail":0}
-5000 {"calls":7938,"r429":2938,"fail":0}
-5500 {"calls":8724,"r429":3223,"fail":0}
-with prices 0
-saved 5683 173249 {"calls":9016,"r429":3333,"fail":0}
+mine 5192
+KXNFLPASSYDS-26NOV05JACBAL-BALJFAGNANO12-75 {"candlesticks":[],"ticker":"KXNFLPASSYDS-26NOV05JACBAL-BALJFAGNANO12-75"} [null,null,null,null,null,null,0]
+500 {"calls":794,"r429":291,"fail":0}
+1000 {"calls":1586,"r429":585,"fail":0}
+1500 {"calls":2377,"r429":876,"fail":0}
+2000 {"calls":3170,"r429":1168,"fail":0}
+2500 {"calls":3958,"r429":1456,"fail":0}
+3000 {"calls":4754,"r429":1752,"fail":0}
+3500 {"calls":5541,"r429":2040,"fail":0}
+4000 {"calls":6332,"r429":2331,"fail":0}
+4500 {"calls":7130,"r429":2629,"fail":0}
+5000 {"calls":7926,"r429":2925,"fail":0}
+with prices 4941
+saved 5192 261316 {"calls":8227,"r429":3034,"fail":0}
