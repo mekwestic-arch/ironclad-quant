@@ -1,0 +1,45 @@
+name: NFL lines and prices
+
+# All week: this week's games, DraftKings' lines (free, through ESPN), Kalshi's prices (public, no key), who is out and the wind at each
+# stadium, saved to the nfl-live branch. The NFL site reads them from there. Also freezes the site's own picks at each kickoff.
+# Every 5 to 15 minutes when a game is near; once an hour otherwise. One run lasts up to about 5.5 hours; the next one queues behind it.
+on:
+  schedule:
+    - cron: '26 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nfl-live.yml', 'nfl/engine/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nfl-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Open the price branch
+        run: |
+          git config --global user.name "ironclad-snapshots"
+          git config --global user.email "ironclad-snapshots@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/nfl-live >/dev/null; then
+            git fetch -q --depth 1 origin +refs/heads/nfl-live:refs/remotes/origin/nfl-live
+            git worktree add -q --detach live origin/nfl-live
+          else
+            git worktree add -q --detach live
+            cd live && git checkout -q --orphan nfl-live && git rm -rfq . && echo "This week's NFL lines and prices for the Ironclad site. Written by a job; see nfl/engine/jobs/live.mjs on main." > README.md && git add README.md && git commit -q -m "Start" && git push -q origin HEAD:nfl-live
+          fi
+      - run: node nfl/engine/jobs/live.mjs
+        env:
+          LIVE_DIR: live
