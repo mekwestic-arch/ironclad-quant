@@ -2,13 +2,13 @@ import { useState } from 'preact/hooks';
 import { KINDS, LADDER_MIN } from '../../engine/core/slate.mjs';
 import { PARTS, defenders, lift, matchRank, outLift, styleRank, usual, word } from '../../engine/core/matchup.mjs';
 import { chanceAt, judge, readPrice } from '../../engine/core/price.mjs';
-import { novigAt } from '../../engine/core/novig.mjs';
 import { logStat } from '../../engine/core/base.mjs';
 import { isOut, isQuestionable } from '../../engine/core/espn.mjs';
 import { S, toast } from './store.js';
 import { lazy } from './data.js';
 import { save, uid } from './user.js';
 import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Seg, Sheet, TeamLink, legFrom } from './ui.jsx';
+import { PracticeBet } from './practice.jsx';
 import { Bars, Court } from './charts.jsx';
 import { Prog, Why, isOn, stateOf, whyFor } from './tonight.jsx';
 import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, legText, ordinal, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
@@ -27,6 +27,7 @@ export function PlayerSheet({ id }) {
     <div class="chips tight" role="group" aria-label="Stat">{stats.map(k => <Chip key={k} on={k === s} onClick={() => setPick(k)}>{STAT_TAB[k]}</Chip>)}</div>
     {opp && pl.u && <Matchup pid={pid} pl={pl} s={s} opp={opp} w={w} play={play} next={next} />}
     {play && <Lines p={play} w={w} />}
+    {play && !isOn(w.game) && <PracticeBet key={`n${play.id}`} p={play} />}
     {play && !isOn(w.game) && <PriceCheck key={play.id} p={play} />}
     {play && !isOn(w.game) && <Call p={play} />}
     <Recent pid={pid} pl={pl} s={s} line={play?.line ?? null} />
@@ -61,8 +62,7 @@ function PriceCheck({ p }) {
     const j = judge(c, r), l = legFrom(p, r), abs = Math.abs(j.gap), it = `The real chance is about ${pc(r.p)}.`; setMsg({ good: j.good, leg: l, t: j.good ? `Good price: ${abs}¢ under. ${it}` : j.gap > 0 ? `Skip: only ${abs}¢ under, and it needs ${j.need}¢. ${it}` : j.gap === 0 ? `Skip: no room at all. ${it}` : `Skip: ${abs}¢ too expensive. ${it}` });
     const last = S.user.checks.find(x => x.gid === l.gid && x.pid === l.pid && x.s === l.s && x.k === l.k); if (!last || last.cents !== c) save({ checks: [{ id: uid(), at: new Date().toISOString(), gid: l.gid, pid: l.pid, n: l.n, t: l.t, o: l.o, s: l.s, k: l.k, p: l.p, src: l.src, cents: c, good: j.good, start: l.start, day: l.day, v: null, hit: null, close: null }, ...S.user.checks] });
   };
-  const nq = r && !any ? novigAt(S.slate?.players.get(p.pid)?.game.nov, p.pid, p.s, want) : null;
-  return <Section title="Check a Novig price" note={nq ? `Novig was asking ${nq.ask}¢ for this at the last reading. ${judge(nq.ask, r).good ? `That's a good price: worth up to ${r.max}¢.` : `Too much: worth up to ${Math.max(0, r.max)}¢.`}` : "Type what Novig is asking for the same bet. Check bad ones too, so you learn how often Novig is cheaper."}><form class="check" onSubmit={go}><select value={k} onChange={(e) => { setK(e.currentTarget.value); clear(); }} aria-label="Which line">{rows.map(x => <option key={x.k} value={x.k}>{x.k === p.k ? `Over ${p.line}` : `${x.k}+`} {STAT_NAME[p.s]}</option>)}<option value="own">Another line</option></select>{any && <input value={own} onInput={(e) => { setOwn(e.currentTarget.value.replace(/[^\d.]/g, '')); clear(); }} inputmode="decimal" placeholder="Over 22.5" aria-label="The line" />}<input value={text} onInput={(e) => { setText(e.currentTarget.value); clear(); }} autocomplete="off" autocapitalize="off" placeholder="52, -108 or +120" aria-label="Novig's price" /><Btn kind="fill">Check</Btn></form>{msg && <div class={`verdict ${msg.good ? 'good' : msg.bad ? 'warn' : 'bad'}`} role="status"><span>{msg.t}</span>{msg.leg && <AddBtn leg={msg.leg} />}</div>}</Section>;
+  return <Section title="Check another price" note="Type what Novig is asking for the same bet. Check bad ones too, so you learn how often Novig is cheaper."><form class="check" onSubmit={go}><select value={k} onChange={(e) => { setK(e.currentTarget.value); clear(); }} aria-label="Which line">{rows.map(x => <option key={x.k} value={x.k}>{x.k === p.k ? `Over ${p.line}` : `${x.k}+`} {STAT_NAME[p.s]}</option>)}<option value="own">Another line</option></select>{any && <input value={own} onInput={(e) => { setOwn(e.currentTarget.value.replace(/[^\d.]/g, '')); clear(); }} inputmode="decimal" placeholder="Over 22.5" aria-label="The line" />}<input value={text} onInput={(e) => { setText(e.currentTarget.value); clear(); }} autocomplete="off" autocapitalize="off" placeholder="52, -108 or +120" aria-label="Novig's price" /><Btn kind="fill">Check</Btn></form>{msg && <div class={`verdict ${msg.good ? 'good' : msg.bad ? 'warn' : 'bad'}`} role="status"><span>{msg.t}</span>{msg.leg && <AddBtn leg={msg.leg} />}</div>}</Section>;
 }
 function Call({ p }) {
   const l = legFrom(p), have = S.user?.reads.find(r => r.gid === l.gid && r.pid === l.pid && r.s === l.s && r.hit == null), [open, setOpen] = useState(false);

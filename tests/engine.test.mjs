@@ -119,12 +119,12 @@ test('Novig list is read page by page and asks for no key', async () => {
   const urls = [], out = await novigMarkets(1e12, async (u) => { urls.push(u); return urls.length === 1 ? { items: [1, 2], next: 'c/1' } : { items: [3] }; }); assert.deepEqual(out, [1, 2, 3]); assert.equal(urls.length, 2); assert.ok(urls[1].endsWith('&after=c%2F1') && urls[0].includes('/v3/public/')); 
 });
 test('Novig prices reach the season file', () => {
-  const d = built.record.nights.at(-1).d, L0 = openLab(structuredClone(built.lab)), i = [...L0.cols.day].findIndex(x => L0.days[x] === d), pid = L0.pids[L0.cols.pid[i]], s = L0.stats[L0.cols.stat[i]], k = Math.floor(L0.cols.line[i] / 2) + 1, nov = Object.fromEntries(S3.games.filter(g => g.d === d).map(g => [g.id, { [`${pid}|${s}`]: [[k, 40, 47.5, 93]] }]));
-  const r2 = buildRecord(S3, defenders, { from: d, live: { [d]: { nov } } }), L = openLab({ ...structuredClone(r2.lab), order: T.ABBRS }), only = runIdea(L, { stats: [], share: [90, 100] }); assert.equal(only.n, 1); near(only.byDay[0].nov.cost, 0.475); assert.equal(runIdea(L, { stats: [], share: [0, 10] }).n, 0);
-  const oldFile = structuredClone(built.lab); delete oldFile.cols.nov; delete oldFile.cols.share; assert.equal(runIdea(openLab(oldFile), { stats: [] }).n, built.lab.n, 'files made before this version still open');
+  const d = built.record.nights.at(-1).d, L0 = openLab(structuredClone(built.lab)), i = [...L0.cols.day].findIndex(x => L0.days[x] === d), pid = L0.pids[L0.cols.pid[i]], s = L0.stats[L0.cols.stat[i]], k = Math.floor(L0.cols.line[i] / 2) + 1, nov = Object.fromEntries(S3.games.filter(g => g.d === d).map(g => [g.id, { [`${pid}|${s}`]: [[k, 40, 47.5, 93, 0.03]] }]));
+  const r2 = buildRecord(S3, defenders, { from: d, live: { [d]: { nov } } }), L = openLab({ ...structuredClone(r2.lab), order: T.ABBRS }), only = runIdea(L, { stats: [], share: [90, 100] }); assert.equal(only.n, 1); near(only.byDay[0].nov.cost, 0.4825, 1e-3); assert.equal(runIdea(L, { stats: [], share: [0, 10] }).n, 0);
+  const oldFile = structuredClone(built.lab); delete oldFile.cols.cost; delete oldFile.cols.share; assert.equal(runIdea(openLab(oldFile), { stats: [] }).n, built.lab.n, 'files made before this version still open');
 });
 // A made-up season: hit chance q against a price of p, n plays a night.
-function fake(nights, per, p, hitOf, ask = 0) { const N = nights * per, c = Object.fromEntries(['day', 'pid', 'stat', 'pos', 'line', 'p', 'val', 'rank', 'posRk', 'styRk', 'defRk', 'paceRk', 'flags', 'hits', 'ratio', 'min', 'spread', 'opp', 'nov', 'share'].map(k => [k, new Uint16Array(N)])); for (let i = 0; i < N; i++) { c.day[i] = Math.floor(i / per); c.line[i] = 21; c.p[i] = Math.round(p * 1000); c.val[i] = hitOf(i) ? 11 : 10; c.nov[i] = ask * 2; } return { n: N, days: Array.from({ length: nights }, (_, i) => U.addDays('20261220', i)), pids: [1], stats: ['PTS'], names: {}, cols: c }; }
+function fake(nights, per, p, hitOf, ask = 0) { const N = nights * per, c = Object.fromEntries(['day', 'pid', 'stat', 'pos', 'line', 'p', 'val', 'rank', 'posRk', 'styRk', 'defRk', 'paceRk', 'flags', 'hits', 'ratio', 'min', 'spread', 'opp', 'cost', 'share'].map(k => [k, new Uint16Array(N)])); for (let i = 0; i < N; i++) { c.day[i] = Math.floor(i / per); c.line[i] = 21; c.p[i] = Math.round(p * 1000); c.val[i] = hitOf(i) ? 11 : 10; c.cost[i] = ask * 100; } return { n: N, days: Array.from({ length: nights }, (_, i) => U.addDays('20261220', i)), pids: [1], stats: ['PTS'], names: {}, cols: c }; }
 test('a trial counts only later games, stops at its size and judges once', () => {
   const id = { f: { stats: [] }, day: '20261225', need: 95 }; let r = trial(fake(10, 10, 0.5, i => i % 2), id); assert.equal(r.past.n, 60); assert.equal(r.now.n, 40); assert.equal(r.state, 'open'); assert.match(trialWords(r), /^55 plays to go/);
   const good = (i) => i % 10 < 7, long = trial(fake(60, 10, 0.5, good, 52), { ...id, need: 300 }); assert.equal(long.now.n, 300, 'later nights never change a verdict'); assert.equal(long.state, 'passed'); assert.ok(long.now.nov.units > 0);
@@ -133,4 +133,27 @@ test('a trial counts only later games, stops at its size and judges once', () =>
 });
 test('the seven ideas run on the real season', () => {
   const L = openLab(readJson(path.join(ROOT, 'data/site/lab.json'))); assert.equal(new Set(IDEAS.map(i => i.id)).size, 7); IDEAS.forEach(i => { const r = trial(L, i); assert.equal(i.day, LOCKED); if (!i.f.share) assert.ok(r.past.n > 200, i.id); });
+});
+
+// ---------------------------------------------------------------- the paper exchange
+import * as PP from '../engine/core/paper.mjs'; import { tonightFits, trialSummary } from '../engine/core/trial.mjs'; import nodeCrypto from 'node:crypto';
+// Novig's own published test key and answers (docs.novig.com, signing-vectors.json). Public on purpose; it opens nothing.
+const TEST_PEM = ['-----BEGIN PRIVATE', ' KEY-----\nMC4CAQAwBQYDK2VwBCIEIJvNzamVA44euwrCHa4ZdHbACbiOx+HIYd07z4WUnIL3\n-----END PRIVATE', ' KEY-----'].join('');
+test('signatures match Novig\'s published answers', async () => {
+  const k = await PP.readPem(TEST_PEM); assert.equal(k.alg, 'Ed25519'); assert.equal(k.key.extractable, false);
+  const a = await PP.stringToSign({ ts: 1755000000000, method: 'post', path: '/api/orders', body: '{"side":"BUY","price":"0.55","size":"100","market_id":"abc123"}' }); assert.equal(await PP.sign(k.key, k.alg, a), '/SIxOTIOTqWTbvU8eREjb6jISel1qGXm8r2tWqtj5VL48vN3wk5jWBmH+xLCCAhsdcnOyKvxFL5uL1n0VWUOAQ==');
+  const b = await PP.stringToSign({ ts: 1755000000000, method: 'GET', path: '/api/orders', query: 'status=open&limit=50' }); assert.equal(await PP.sign(k.key, k.alg, b), 'D9/FzREoDCsoQwdcwUB2TnINgSoE+axZdcP8f/UbpCFd++Rdn4vmUhRtEKXHxKIT3YiFsvfZoMLBv/RN04yGCA==');
+  assert.equal(PP.canonicalQuery('b=2&a=%7e&a=1&c'), 'a=1&a=~&b=2&c='); assert.equal(await PP.readPem('nonsense'), null);
+  const p = nodeCrypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }), q = await PP.readPem(p.privateKey.export({ type: 'pkcs8', format: 'pem' })); assert.equal(q.alg, 'P-256'); for (let i = 0; i < 40; i++) assert.ok(nodeCrypto.verify('sha256', Buffer.from(`x${i}`), p.publicKey, Buffer.from(await PP.sign(q.key, q.alg, `x${i}`), 'base64')));
+  const n = await PP.newKey(), txt = 'hello'; assert.ok(nodeCrypto.verify(null, Buffer.from(txt), nodeCrypto.createPublicKey(n.pem), Buffer.from(await PP.sign(n.key, n.alg, txt), 'base64')));
+});
+test('paper sizes, fees and score', () => {
+  near(PP.feeOf(50, 0.03), 0.75); assert.equal(PP.contractsFor(10, 50.75), 1970); assert.equal(PP.priceText(54.5), '0.545'); assert.equal(PP.contractsFor(1, 0), 0);
+  const f = PP.filled([{ orderId: 'o', qty: 100, cost: '0.5', fee: '0.0075' }, { orderId: 'z', clientId: 'b', qty: 50, cost: '0.25' }, { orderId: 'q', qty: 9, cost: '1' }], { id: 'b', orderId: 'o' }); assert.deepEqual(f, { qty: 150, paid: 0.7575 }); assert.equal(PP.filled([], { id: 'b' }), null);
+  const s = PP.score([{ state: 'filled', hit: true, qty: 2000, paid: 10, real: 48 }, { state: 'filled', hit: false, qty: 2000, paid: 10, real: 48 }, { state: 'filled', hit: null, qty: 5, paid: 1 }, { state: 'missed', hit: null }]); assert.deepEqual([s.n, s.hits, s.open, s.need, s.money], [2, 1, 1, 0.5, 0]); near(s.gap, 2);
+  assert.equal(parseNovig(mk({ under: ['0.5', 5] })).rate, 0); assert.equal(parseNovig({ ...mk({ under: ['0.5', 5] }), fee: { charged: 'WHEN_LIVE', coefficient: '0.06', preGame: { coefficient: '0.03' } } }).rate, 0.03, 'the pregame rate counts even when "charged" says live'); near(novigAt({ '1|PTS': [[9, 45, 50, 50, 0.03]] }, 1, 'PTS', 9).cost, 50.75);
+});
+test('tonight\'s plays go through the very same test as the season file', () => {
+  const d = built.record.nights.at(-1).d, L = openLab(structuredClone(built.lab)), n = nightSlate(S3, d, defenders), fits = tonightFits(n.slate, n.base), di = L.days.indexOf(d), box = boxOf(S3, d);
+  IDEAS.filter(x => !x.f.share).forEach(x => { const there = runIdea(L, x.f).byDay.find(q => q.day === d)?.n || 0, here = n.slate.plays.filter(p => fits.get(p.id)?.includes(x.id) && box.get(`${p.gid}|${p.pid}`)).length; assert.equal(here, there, x.id); }); assert.ok(di >= 0); assert.deepEqual(Object.keys(trialSummary(L)), IDEAS.map(i => i.id));
 });

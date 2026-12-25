@@ -70,6 +70,6 @@ function Checks() {
 }
 export function Record() {
   useEffect(() => { lazy('record'); }, []); const rec = S.record, bins = rec ? rec.cal.filter(c => c[1] >= 50).map(c => ({ n: c[1], said: c[2], hit: c[3] })) : [];
-  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><Night rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section></>}<Section title="Idea Lab" note="Seven ideas are on trial against games that haven't been played yet, and tonight's plays are priced on Novig."><Btn kind="fill" onClick={() => go('ideas')}>Open the Idea Lab</Btn></Section><Idea /><Reads /><Checks /></>;
+  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><Night rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section></>}<Section title="Does it work for real?" note="This page is the past, at closing prices. The Idea Lab tests the same kinds of picks on new games, with play money on Novig."><Btn kind="fill" onClick={() => go('ideas')}>Open the Idea Lab</Btn></Section><Reads /><Checks /></>;
 }
 export { save, POSS };

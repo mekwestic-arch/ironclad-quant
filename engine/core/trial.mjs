@@ -1,19 +1,20 @@
 // Ideas on trial. Each one is a single sentence with its rule, sample size and pass mark written down BEFORE the games are played.
 // The season so far only suggests an idea. The verdict comes from later games alone, is made once, at the size set in advance, and
 // has to hold at the price Novig really asked, not only against a fair price.
-import { runIdea } from './lab.mjs';
+import { filterOf, runIdea } from './lab.mjs';
+import { LAB_COLS, labRow } from './record.mjs';
 
 export const PASS_Z = 2.5;             // seven ideas at once: at 2 standard errors one would pass by luck about 1 time in 7; at 2.5, about 1 in 23
 export const NOVIG_MIN = 100;          // plays with a real Novig price needed before "it made money there" means anything
 export const LOCKED = '20261225';      // only games after this day count
 export const IDEAS = [
-  { id: 'c-soft', t: 'Centers go over on points and rebounds against the five softest defenses for centers.', f: { stats: ['PTS', 'REB'], pos: 'C', posRk: [26, 30] }, need: 300 },
-  { id: 'g-soft', t: 'Guards go over on points and assists against the five softest defenses for guards.', f: { stats: ['PTS', 'AST'], pos: 'G', posRk: [26, 30] }, need: 600 },
-  { id: 'f-soft', t: 'Forwards go over on points and rebounds against the five softest defenses for forwards.', f: { stats: ['PTS', 'REB'], pos: 'F', posRk: [26, 30] }, need: 600 },
-  { id: 'out', t: 'Players go over on points and assists when a key teammate is out.', f: { stats: ['PTS', 'AST'], out: true }, need: 600 },
-  { id: 'd-worst', t: 'Scorers go over against the five worst defenses in the league.', f: { stats: ['PTS'], defRk: [26, 30] }, need: 600 },
-  { id: 'money-on', t: 'The Over hits when 90% or more of the money waiting on Novig wants it.', f: { stats: [], share: [90, 100] }, need: 600 },
-  { id: 'money-off', t: 'The Over hits when 90% or more of the money waiting on Novig is against it.', f: { stats: [], share: [0, 10] }, need: 600 }
+  { id: 'c-soft', tag: 'Centers, soft defense', t: 'Centers go over on points and rebounds against the five softest defenses for centers.', f: { stats: ['PTS', 'REB'], pos: 'C', posRk: [26, 30] }, need: 300 },
+  { id: 'g-soft', tag: 'Guards, soft defense', t: 'Guards go over on points and assists against the five softest defenses for guards.', f: { stats: ['PTS', 'AST'], pos: 'G', posRk: [26, 30] }, need: 600 },
+  { id: 'f-soft', tag: 'Forwards, soft defense', t: 'Forwards go over on points and rebounds against the five softest defenses for forwards.', f: { stats: ['PTS', 'REB'], pos: 'F', posRk: [26, 30] }, need: 600 },
+  { id: 'out', tag: 'Key teammate out', t: 'Players go over on points and assists when a key teammate is out.', f: { stats: ['PTS', 'AST'], out: true }, need: 600 },
+  { id: 'd-worst', tag: 'Points, bottom-five defense', t: 'Scorers go over against the five worst defenses in the league.', f: { stats: ['PTS'], defRk: [26, 30] }, need: 600 },
+  { id: 'money-on', tag: 'Money on the Over', t: 'The Over hits when 90% or more of the money waiting on Novig wants it.', f: { stats: [], share: [90, 100] }, need: 600 },
+  { id: 'money-off', tag: 'Money against the Over', t: 'The Over hits when 90% or more of the money waiting on Novig is against it.', f: { stats: [], share: [0, 10] }, need: 600 }
 ].map(x => ({ ...x, day: LOCKED }));
 
 const blank = () => ({ n: 0, hits: 0, exp: 0, v: 0, sq: 0, nights: 0, nov: { n: 0, hits: 0, cost: 0, units: 0 } });
@@ -32,3 +33,11 @@ export function trialWords(r) {
   if (r.state === 'unpaid') return 'It beat the fair prices, but too few of the plays were for sale on Novig to say it makes money there.';
   return r.now.z >= PASS_Z ? 'Failed. It beat the fair prices but lost money at what Novig asked.' : 'Failed. The prices already knew it. Drop this one.';
 }
+
+// Which of tonight's main lines fit which ideas. -> Map of play id -> [idea ids]
+export function tonightFits(slate, base, ideas = IDEAS) {
+  const out = new Map(), tests = ideas.map(x => [x.id, filterOf(x.f)]);
+  slate.plays.forEach(p => { const r = labRow(slate, base, p, { d: slate.day, nov: slate.players.get(p.pid).game.nov }); if (!r) return; const c = Object.fromEntries(LAB_COLS.map(([n], i) => [n, [r[i]]])), ids = tests.filter(([, ok]) => ok(c, 0)).map(([id]) => id); if (ids.length) out.set(p.id, ids); }); return out;
+}
+// The few numbers the Tonight page shows next to a pick, so it doesn't have to load the whole season file.
+export const trialSummary = (L) => Object.fromEntries(IDEAS.map(x => { const r = trial(L, x), g = (t) => [t.n, t.gap == null ? null : +t.gap.toFixed(1), t.luck == null ? null : +t.luck.toFixed(1)]; return [x.id, { state: r.state, past: g(r.past), now: g(r.now) }]; }));

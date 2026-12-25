@@ -29,6 +29,7 @@ class Net:
             if '/summary' in u: e = re.search(r'event=(\d+)', u)[1]; return ok(self.summaries[e]) if e in self.summaries else no()
             if '/propBets' in u: e = re.search(r'events/(\d+)', u)[1]; return ok(self.props.get(e, {'items': [], 'pageCount': 1}))
             if '/injuries' in u: return ok(self.inj)
+        if 'novig.com' in u: return self.novig(route) if getattr(self, 'novig', None) else ok({'items': []})
         self.unknown.append(u); return route.abort()
 def open_page(p, base, net, size=(390, 844), dark=False, touch=True, when='2026-12-24T23:20:00Z', path='', prep=None, browser=None, zone='America/Los_Angeles'):
     b = browser or p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']); c = b.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=2 if touch else 1, is_mobile=touch, has_touch=touch, color_scheme='dark' if dark else 'light', locale='en-US', timezone_id=zone)

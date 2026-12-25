@@ -143,3 +143,7 @@ select { padding-right: 32px; text-overflow: ellipsis; background-image: linear-
 /* ------------------------------------------------------------ idea lab */
 .trial { display: flex; flex-direction: column; gap: 12px; } .trial header { justify-content: space-between; } .trial header h3 { flex: 1; font-size: 17px; line-height: 1.32; } .trial .state { flex: none; font-size: 14px; line-height: 23px; } .trial .link { align-self: flex-start; font-size: 15px; } .row.nov .row-side > span { color: var(--ink2); }
 @media (min-width: 760px) { .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ties { display: grid; gap: 4px; border-top: .5px solid var(--line); padding-top: 9px; } .tie { font-size: 14px; line-height: 1.36; color: var(--ink2); } .tie strong { color: var(--ink); font-weight: 600; } .tie strong.soft { color: var(--soft-ink); }
+.bridge { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 14px; margin: 0 0 12px; border-radius: 14px; background: var(--card); font-size: 15px; } .bridge span { flex: 1; } .bridge strong { color: var(--accent-ink); font-weight: 600; white-space: nowrap; } .bridge .icon { color: var(--ink2); }
+.steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 16px; } .trial .btn { align-self: flex-start; } .idea > .lead { margin: 10px 0; } .idea > .note { margin-top: 10px; } .idea > select { width: 100%; }
+.ties:empty { display: none; } .btns .seg { margin: 0; } .idea > .verdict { margin-top: 10px; }

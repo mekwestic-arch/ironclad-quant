@@ -7,3 +7,4 @@
 - The list rules in `engine/core/lists.mjs` and `slate.mjs` were frozen on Dec 24, 2026. Changing them restarts the live test.
 
 - v4.1.0 adds the Idea Lab (`site/src/ideas.jsx`), Novig's public prices (`engine/core/novig.mjs`, no key) and ideas on trial (`engine/core/trial.mjs`). The seven ideas, their sizes and the pass mark were fixed on Dec 25, 2026. Changing one means giving it a new id and a new start day. Test: `python3 tests/ideas_test.py`.
+- v4.2.0 joins Tonight and the Idea Lab and adds practice money: `site/src/paper.js` signs in the browser and only ever orders on api.paper.novig.com (`engine/core/paper.mjs`, checked against Novig's published test answers). Prices include Novig's pregame fee. Test: `python3 tests/paper_test.py`.

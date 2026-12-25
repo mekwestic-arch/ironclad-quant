@@ -20,9 +20,16 @@ export function gradeNight(L, box, boardLegs) {
 }
 
 const LAB_STATS = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'], b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return typeof btoa === 'function' ? btoa(s) : Buffer.from(u8).toString('base64'); };
-export const LAB_COLS = [['day', 1], ['pid', 2], ['stat', 1], ['pos', 1], ['line', 2], ['p', 2], ['val', 1], ['rank', 1], ['posRk', 1], ['styRk', 1], ['defRk', 1], ['paceRk', 1], ['flags', 1], ['hits', 1], ['ratio', 1], ['min', 1], ['spread', 1], ['opp', 1], ['nov', 1], ['share', 1]];   // nov: Novig's price at tip in half cents, share: waiting money on the Over + 1 (0 = not known)
+export const LAB_COLS = [['day', 1], ['pid', 2], ['stat', 1], ['pos', 1], ['line', 2], ['p', 2], ['val', 1], ['rank', 1], ['posRk', 1], ['styRk', 1], ['defRk', 1], ['paceRk', 1], ['flags', 1], ['hits', 1], ['ratio', 1], ['min', 1], ['spread', 1], ['opp', 1], ['cost', 2], ['share', 1]];   // cost: Novig's price at tip with its fee, in hundredths of a cent; share: waiting money on the Over + 1 (0 = not known)
 export const FLAG = { home: 1, b2b: 2, fav: 4, out: 8, tough: 16, start: 32, kal: 64, his: 128 };
 
+// One line as a row of numbers, in the order of LAB_COLS. Used for the season file and, the same way, for tonight's plays.
+export function labRow(slate, base, p, { d, day = 0, pid = () => 0, v = 0, nov = null }) {
+  if (!LAB_STATS.includes(p.s) || p.u == null) return null; const nv = novigAt(nov, p.pid, p.s, p.k), w = slate.players.get(p.pid), T = base.teams[w.opp], pl = w.pl, i = base.order.indexOf(w.opp), sp = w.game.spread == null ? 0 : w.home ? w.game.spread : -w.game.spread;
+  const main = p.s === 'P+A' || p.s === 'P+R' || p.s === 'PRA' ? 'PTS' : p.s, sty = pl.sty ? 1 + pl.sty.filter((x, j) => j !== i && x < pl.sty[i]).length : 0;
+  return [day, pid(), LAB_STATS.indexOf(p.s), 'GFC'.indexOf(pl.p), Math.round(p.line * 2), Math.round(p.p * 1000), Math.min(255, v), p.rank, T.pos[pl.p][main][1], sty, T.def[1], T.pace[1],
+    (w.home ? 1 : 0) | (base.teams[w.team].last === prev(d) ? 2 : 0) | (sp < 0 ? 4 : 0) | (p.out.v >= 0.03 ? 8 : 0) | (w.def?.tough ? 16 : 0) | (pl.log[0]?.[13] ? 32 : 0) | (p.src !== 'dk' ? 64 : 0) | (p.kind && p.big ? 128 : 0), p.hits, Math.max(0, Math.min(255, Math.round(100 * p.u / p.line))), Math.min(255, Math.round(pl.u[0] * 4)), Math.max(0, Math.min(255, Math.round(sp * 2) + 100)), i, nv ? Math.round(nv.cost * 100) : 0, nv ? nv.share + 1 : 0];
+}
 export function buildRecord(S, defenders, { from, live = {}, log = () => {} } = {}) {
   const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], rows = [], pids = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
   const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
@@ -34,10 +41,7 @@ export function buildRecord(S, defenders, { from, live = {}, log = () => {} } = 
     n.slate.plays.forEach(p => {
       const r = box.get(`${p.gid}|${p.pid}`); if (!r) return; const v = statOf(r, p.s);
       p.rungs.forEach(q => { if (q.src === 'kal' || q.k === p.k) { const b = Math.min(18, Math.floor(q.p * 20)); if (b >= 0 && cal[b]) { cal[b][0]++; cal[b][1] += q.p; cal[b][2] += v >= q.k ? 1 : 0; } } });
-      if (!LAB_STATS.includes(p.s) || p.u == null) return; const nv = novigAt(live[d]?.nov?.[p.gid], p.pid, p.s, p.k), w = n.slate.players.get(p.pid), T = n.base.teams[w.opp], pl = w.pl, i = n.base.order.indexOf(w.opp), sp = w.game.spread == null ? 0 : w.home ? w.game.spread : -w.game.spread;
-      const main = p.s === 'P+A' || p.s === 'P+R' || p.s === 'PRA' ? 'PTS' : p.s, sty = pl.sty ? 1 + pl.sty.filter((x, j) => j !== i && x < pl.sty[i]).length : 0;
-      rows.push([di, pix(p.pid), LAB_STATS.indexOf(p.s), 'GFC'.indexOf(pl.p), Math.round(p.line * 2), Math.round(p.p * 1000), Math.min(255, v), p.rank, T.pos[pl.p][main][1], sty, T.def[1], T.pace[1],
-        (w.home ? 1 : 0) | (n.base.teams[w.team].last === prev(d) ? 2 : 0) | (sp < 0 ? 4 : 0) | (p.out.v >= 0.03 ? 8 : 0) | (w.def?.tough ? 16 : 0) | (pl.log[0]?.[13] ? 32 : 0) | (p.src !== 'dk' ? 64 : 0) | (p.kind && p.big ? 128 : 0), p.hits, Math.max(0, Math.min(255, Math.round(100 * p.u / p.line))), Math.min(255, Math.round(pl.u[0] * 4)), Math.max(0, Math.min(255, Math.round(sp * 2) + 100)), i, nv ? Math.round(nv.ask * 2) : 0, nv ? nv.share + 1 : 0]);
+      const row = labRow(n.slate, n.base, p, { d, day: di, pid: () => pix(p.pid), v, nov: live[d]?.nov?.[p.gid] }); if (row) rows.push(row);
     });
     log(`${d} ${games} games, matchups ${g.lists.match.hits}/${g.lists.match.n}, likely ${g.lists.likely.hits}/${g.lists.likely.n}`);
   });
