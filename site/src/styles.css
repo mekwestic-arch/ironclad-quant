@@ -55,8 +55,8 @@ select { padding-right: 32px; text-overflow: ellipsis; background-image: linear-
 .add { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 17px; background: var(--fill); color: var(--accent-ink); position: relative; } .add::after { content: ""; position: absolute; inset: -6px; } .add.on { background: var(--accent); color: var(--on-accent); } .add.off { visibility: hidden; }
 
 /* ------------------------------------------------------------ games */
-.games { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * var(--pad)) 14px; padding: 2px var(--pad); scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: var(--pad); } .games::-webkit-scrollbar { display: none; }
-.game { flex: none; scroll-snap-align: start; display: grid; gap: 1px; padding: 9px 13px; border-radius: 12px; background: var(--card); font-size: 13.5px; color: var(--ink2); text-align: left; } .game strong { color: var(--ink); font-size: 15px; font-weight: 600; } .game strong i { font-style: normal; font-weight: 400; color: var(--ink2); } .game.on { background: var(--accent); color: var(--on-accent); } .game.on strong, .game.on strong i { color: inherit; }
+.games { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * var(--pad)) 14px; padding: 2px var(--pad); scrollbar-width: none; overflow-anchor: none; } .games::-webkit-scrollbar { display: none; }
+.game { flex: none; display: grid; gap: 1px; padding: 9px 13px; border-radius: 12px; background: var(--card); font-size: 13.5px; color: var(--ink2); text-align: left; } .game strong { color: var(--ink); font-size: 15px; font-weight: 600; } .game strong i { font-style: normal; font-weight: 400; color: var(--ink2); } .game.on { background: var(--accent); color: var(--on-accent); } .game.on strong, .game.on strong i { color: inherit; }
 .key { margin: 0 0 12px; }
 
 /* ------------------------------------------------------------ the matchup ruler */

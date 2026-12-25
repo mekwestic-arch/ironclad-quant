@@ -71,9 +71,14 @@ function Cards({ list }) {
 function Done({ p }) { const w = S.slate.players.get(p.pid), l = legFrom(p, p.leg), g = progress(l), t = !g || g.v == null ? 'Waiting' : g.none ? 'No stats' : g.hit ? 'Hit' : 'Missed'; return <div class="row"><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>{lineRow(p, l.k)}, {sideOf(w.game, w.team)} {teamName(w.opp)}</span></span><span class="row-side"><strong class={g?.hit ? 'soft' : g?.hit === false ? 'tough' : ''}>{t}</strong>{g?.v != null && !g.none && <span class="note">{g.v}</span>}</span></button></div>; }
 const lineRow = (p, k = p.k) => (p.s === 'TD' ? lineText('TD', k) : k === p.k ? `Over ${p.line} ${SHORT[p.s]}` : `${k}+ ${SHORT[p.s]}`);
 const scopeName = () => { const v = S.view, g = v.game && S.slate.games.find(x => x.id === v.game); return g ? 'in this game' : v.day ? (v.day === localDay(Date.now()) ? 'today' : `on ${dayName(v.day)}`) : null; };
+// Nothing to show for a day or a game: say so differently once it has started.
+function Quiet({ children }) {
+  const gs = S.slate.games.filter(inView), many = gs.length > 1; if (!gs.length || !gs.every(isOn)) return children;
+  return gs.every(isOver) ? <Empty title={many ? 'These games are over' : 'This game is over'}>None of the site's picks were here. Every pick is graded in the Record tab the next morning.</Empty> : <Empty title={many ? 'These games have started' : 'This game has started'}>None of the site's picks are here, and no new ones are made once a game is on.</Empty>;
+}
 function Scoped({ list, extra, empty }) {
   const scope = scopeName(), mine = list.filter(p => inView(gameOf(p))); if (!scope) return list.length ? <Cards list={list} /> : <NoLines />; const have = new Set(mine.map(p => p.pid)), more = extra(p => inView(gameOf(p)) && !isOver(gameOf(p)) && !have.has(p.pid)).slice(0, 12 * S.view.more);
-  if (!mine.length && !more.length) return <Empty title={`Nothing ${scope} yet`}>{empty}</Empty>;
+  if (!mine.length && !more.length) return <Quiet><Empty title={`Nothing ${scope} yet`}>{empty}</Empty></Quiet>;
   return <>{mine.length > 0 && <Cards list={mine} />}{more.length > 0 && <><h2 class={`minor ${mine.length ? '' : 'first'}`}>{mine.length ? `More ${scope}` : `Closest ${scope}`}</h2><p class="note key">{mine.length ? "Not among this week's picks." : `None of this week's picks are ${scope}. These come nearest.`}</p><div class="cards">{more.map(p => <PlayCard key={p.id} p={p} leg={p.leg || null} />)}</div></>}</>;
 }
 function Matchups() {
@@ -90,7 +95,7 @@ function All() {
   return <><div class="filters"><label class="search"><Icon n="search" size={17} /><input type="search" placeholder="Player or team" value={v.q} onInput={(e) => view({ q: e.currentTarget.value, more: 1 })} aria-label="Search players or teams" /></label>
     <div class="chips">{KSTATS.filter(s => s === 'mine' || has.has(s)).map(s => <Chip key={s} on={v.allStat === s} onClick={() => view({ allStat: s, more: 1 })}>{s === 'mine' ? 'My kinds' : STAT_TAB[s]}</Chip>)}</div>
     <div class="chips"><Chip on={v.allPos === 'any'} onClick={() => view({ allPos: 'any' })}>Any position</Chip>{['Q', 'R', 'W', 'T'].map(p => <Chip key={p} on={v.allPos === p} onClick={() => view({ allPos: p })}>{POSS[p]}</Chip>)}<label class="pick"><span>Sort</span><select value={v.allSort} onChange={(e) => view({ allSort: e.currentTarget.value })}>{SORTS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label></div></div>
-    {list.length ? <div class="group">{list.slice(0, n).map(p => <Row key={p.id} p={p} />)}</div> : <Empty title="Nothing matches">Clear a filter or the search box.</Empty>}{list.length > n && <div class="center"><Btn onClick={() => view({ more: v.more + 1 })}>Show 40 more of {list.length}</Btn></div>}</>;
+    {list.length ? <div class="group">{list.slice(0, n).map(p => <Row key={p.id} p={p} />)}</div> : S.slate.plays.some(p => inView(gameOf(p))) ? <Empty title="Nothing matches">Clear a filter or the search box.</Empty> : <Quiet><Empty title="No lines here yet">DraftKings posts most player lines a few days before a game.</Empty></Quiet>}{list.length > n && <div class="center"><Btn onClick={() => view({ more: v.more + 1 })}>Show 40 more of {list.length}</Btn></div>}</>;
 }
 export function Row({ p }) { const w = S.slate.players.get(p.pid), on = isOn(w.game), l = legFrom(p); return <div class="row"><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>{lineRow(p)}, {sideOf(w.game, w.team)} {teamName(w.opp)}</span></span><span class="row-side"><Rank rk={p.rank} /><strong>{pc(p.p)}</strong></span></button>{on ? <span class="add off" /> : <AddBtn leg={l} />}</div>; }
 // Early in the week, before anyone posts a line: the softest spots by matchup alone.

@@ -32,8 +32,8 @@ export function buildRecord(S, { from, labFrom = from, live = {}, left = {}, liv
   const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
   weeks.forEach(wk => {
     const n = weekSlate(S, wk); if (!n) return; const box = boxOf(S, wk), wi = used.push(wk) - 1;
-    if (wk >= from) {
-      const L = live[wk]?.lists ? live[wk] : null, lists = L ? L.lists : weekLists(n.slate), boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeWeek(lists, box, boardLegs), games = n.slate.games.length, must = L ? n.slate.games.filter(x => Date.parse(x.start) >= liveFrom || (L.ids || []).includes(x.id)).length : games;
+    const L = live[wk]?.lists ? live[wk] : null; if (wk >= from && (L || !left[wk])) {      // a week that has begun shows up once one of its games with saved picks is graded
+      const lists = L ? L.lists : weekLists(n.slate), boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeWeek(lists, box, boardLegs), games = n.slate.games.length, must = L ? n.slate.games.filter(x => Date.parse(x.start) >= liveFrom || (L.ids || []).includes(x.id)).length : games;
       out.push({ wk, src: L ? 'live' : 'replay', games, ...(left[wk] ? { left: left[wk] } : {}), ...(L ? { saved: L.saved, must, clv: L.clv } : {}), ...g, check: checklist({ saved: L ? L.saved : null, games: must, lists: [g.lists.match, g.lists.likely], board: g.board, clv: L ? L.clv : null }) });
       [...LISTS.flatMap(k => g.picks[k]), ...g.slips.flatMap(s => s.legs)].forEach(a => { names[a[0]] = S.names.get(a[0])?.name || String(a[0]); }); log(`${wk} ${games} games, matchups ${g.lists.match.hits}/${g.lists.match.n} (${g.lists.match.exp}), likely ${g.lists.likely.hits}/${g.lists.likely.n} (${g.lists.likely.exp}), touchdowns ${g.lists.td.hits}/${g.lists.td.n} (${g.lists.td.exp})`);
     }
