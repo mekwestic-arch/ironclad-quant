@@ -1,6 +1,6 @@
 // Turning prices into chances, and chances into the most a play is worth paying for.
-// Kalshi sells almost every football stat, with prices a cent or two apart, and over this season they were honest to within a point at
-// every level. So they come first. DraftKings' football lines reach us without prices: they tell us the number everyone is using.
+// Kalshi sells almost every football stat, with prices a cent or two apart, and over this season they were honest to within a point or two
+// at every level. So they come first. DraftKings' football lines reach us without prices: they tell us the number everyone is using.
 import { clamp, expit, isNum, logit } from './util.mjs';
 
 export const implied = (am) => (am == null ? null : am > 0 ? 100 / (am + 100) : -am / (100 - am));
