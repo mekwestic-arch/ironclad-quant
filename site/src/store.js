@@ -1,6 +1,6 @@
 // One small store. Everything on screen is drawn from S; change it with set() and the page redraws.
 import { useEffect, useState } from 'preact/hooks';
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 export const S = {
   base: null, live: null, slate: null, scores: new Map(), shards: {}, record: null, picks: null, lab: null, lab2: null,
   phase: 'loading', note: '', busy: false, now: Date.now(),

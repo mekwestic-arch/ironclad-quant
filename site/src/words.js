@@ -9,5 +9,5 @@ export const WORDS = [
   ['When a player stops injured', 'On Kalshi the other player wins the bet once a ball has been played. If the match never starts, Kalshi pays what the bet was worth at that point. Other places can have their own rules.'],
   ['Start times', 'A match waits for the one before it on its court, so times are estimates. Picks are frozen when a match really starts.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],
-  ['Does this beat the books?', 'In 18 months of replayed matches, yes, after costs: Underrated picks won 52.7% when their prices said 47.4%. That’s the best sign on any of the three sites, but it was a replay. The live record starting in January decides.']
+  ['Does this beat the books?', 'In 18 months of replayed matches, yes, after costs: Underrated picks won 52.7% when their prices said 47.3%. That’s the best sign on any of the three sites, but it was a replay. The live record starting in January decides.']
 ];

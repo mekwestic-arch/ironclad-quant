@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { openLab, runIdea, verdict } from '../../engine/core/lab.mjs';
+import { LAB_V, openLab, runIdea, verdict } from '../../engine/core/lab.mjs';
 import { lazy } from './data.js';
 import { S, view } from './store.js';
 import { Btn, Chip, Empty, Flag, Fold, Icon, Section, Seg, openPlayer } from './ui.jsx';
@@ -47,7 +47,7 @@ export function toFilter(f) { const two = (s) => (s ? s.split(',').map(Number) :
 const opened = {};
 function Idea() {
   const [f, setF] = useState({ luck: '-1' }), [res, setRes] = useState(null), [busy, setBusy] = useState(false), [more, setMore] = useState(false), [tries, setTries] = useState(0);
-  const run = async (g = f) => { const file = g.lv === '1' ? 'lab2' : 'lab'; setBusy(true); if (!S[file]) await lazy(file); if (!S[file]) { setBusy(false); setRes({ error: true }); return; } if (!opened[file] || opened[file].n !== S[file].n) opened[file] = openLab(S[file]); setRes({ ...runIdea(opened[file], toFilter(g)), lab: opened[file] }); setTries(t => t + 1); setBusy(false); }, put = (k, v) => { setF({ ...f, [k]: v }); setRes(null); };
+  const run = async (g = f) => { const file = g.lv === '1' ? 'lab2' : 'lab'; setBusy(true); if (!S[file]) await lazy(file); if (S[file]?.v !== LAB_V) { setBusy(false); setRes({ error: true }); return; } if (!opened[file] || opened[file].n !== S[file].n) opened[file] = openLab(S[file]); setRes({ ...runIdea(opened[file], toFilter(g)), lab: opened[file] }); setTries(t => t + 1); setBusy(false); }, put = (k, v) => { setF({ ...f, [k]: v }); setRes(null); };
   const Pick = ({ k }) => <select value={f[k] || ''} onChange={(e) => put(k, e.currentTarget.value)} class={f[k] ? 'set' : ''} aria-label={OPT[k][0][1]}>{OPT[k].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>, V = res && !res.error ? verdict(res) : null, L = res?.lab;
   return <Section title="Test an idea" note="Pick any conditions and bet every player who fits, at Kalshi's last price before the start."><div class="chips wrap">{IDEAS.map(([t, g]) => <Chip key={t} onClick={() => { setF(g); run(g); }}>{t}</Chip>)}</div>
     <div class="idea"><div class="picks">{['price', 'opp', 'luck', 'points', 'sf', 'lv', ...(more ? ['sex', 'rd', 'oppServe', 'oppReturn', 'surf', 'age', 'oppAge', 'rest', 'oppRest', 'rank', 'run', 'oppRun', 'h2h', 'home', 'gap'] : [])].map(k => Pick({ k }))}</div><div class="btns"><Btn kind="fill" onClick={() => run()} disabled={busy}>{busy ? 'Running' : 'Run it'}</Btn><Btn kind="text" onClick={() => setMore(!more)}>{more ? 'Fewer conditions' : 'More conditions'}</Btn></div></div>
