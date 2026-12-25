@@ -6,6 +6,7 @@ import { STAT_NAME } from './slate.mjs';
 import { etHour, sum } from './util.mjs';
 
 export const RECORD_FROM = (year) => year * 100 + 3;         // the first two weeks have too little history to rank anyone
+export const LIVE_FROM = Date.parse('2026-12-25T02:50:00Z');   // the site's first reading. A game already on by then can't have saved picks, so it isn't held against that week
 export const LISTS = ['match', 'likely', 'td', 'long'];
 export const packLeg = (l) => [l.pid, l.s, l.k, +l.p.toFixed(3), l.src, l.v, l.gid];
 export const unpackLeg = (a) => ({ pid: a[0], s: a[1], k: a[2], p: a[3], src: a[4], v: a[5], gid: a[6], hit: a[5] == null ? null : a[5] >= a[2] });
@@ -26,14 +27,14 @@ export const FLAG = { home: 1, night: 2, out: 4, cbout: 8, dome: 16, windy: 32, 
 const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return typeof btoa === 'function' ? btoa(s) : Buffer.from(u8).toString('base64'); }, byte = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const POSKEY = { 'R+R': 'RUSH', LREC: 'RECY', LRSH: 'RUSH' };
 
-export function buildRecord(S, { from, labFrom = from, live = {}, left = {}, log = () => {} } = {}) {
+export function buildRecord(S, { from, labFrom = from, live = {}, left = {}, liveFrom = LIVE_FROM, log = () => {} } = {}) {
   const weeks = [...new Set(S.games.map(g => g.wk))].filter(w => w >= Math.min(from, labFrom)), out = [], rows = [], pids = [], pidIx = new Map(), cal = Array.from({ length: 20 }, () => [0, 0, 0]), names = {}, used = [];
   const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
   weeks.forEach(wk => {
     const n = weekSlate(S, wk); if (!n) return; const box = boxOf(S, wk), wi = used.push(wk) - 1;
     if (wk >= from) {
-      const L = live[wk]?.lists ? live[wk] : null, lists = L ? L.lists : weekLists(n.slate), boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeWeek(lists, box, boardLegs), games = n.slate.games.length;
-      out.push({ wk, src: L ? 'live' : 'replay', games, ...(left[wk] ? { left: left[wk] } : {}), ...(L ? { saved: L.saved, clv: L.clv } : {}), ...g, check: checklist({ saved: L ? L.saved : null, games, lists: [g.lists.match, g.lists.likely], board: g.board, clv: L ? L.clv : null }) });
+      const L = live[wk]?.lists ? live[wk] : null, lists = L ? L.lists : weekLists(n.slate), boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeWeek(lists, box, boardLegs), games = n.slate.games.length, must = L ? n.slate.games.filter(x => Date.parse(x.start) >= liveFrom || (L.ids || []).includes(x.id)).length : games;
+      out.push({ wk, src: L ? 'live' : 'replay', games, ...(left[wk] ? { left: left[wk] } : {}), ...(L ? { saved: L.saved, must, clv: L.clv } : {}), ...g, check: checklist({ saved: L ? L.saved : null, games: must, lists: [g.lists.match, g.lists.likely], board: g.board, clv: L ? L.clv : null }) });
       [...LISTS.flatMap(k => g.picks[k]), ...g.slips.flatMap(s => s.legs)].forEach(a => { names[a[0]] = S.names.get(a[0])?.name || String(a[0]); }); log(`${wk} ${games} games, matchups ${g.lists.match.hits}/${g.lists.match.n} (${g.lists.match.exp}), likely ${g.lists.likely.hits}/${g.lists.likely.n} (${g.lists.likely.exp}), touchdowns ${g.lists.td.hits}/${g.lists.td.n} (${g.lists.td.exp})`);
     }
     n.slate.plays.forEach(p => {
