@@ -4,7 +4,7 @@ import { ABBRS } from '../core/teams.mjs';
 import { buildSeason } from '../core/season.mjs';
 import { buildBase, logRow } from '../core/base.mjs';
 import { RECORD_FROM, buildRecord } from '../core/record.mjs';
-import { etDay, seasonOf } from '../core/util.mjs';
+import { addDays, etDay, seasonOf } from '../core/util.mjs';
 import { listDays, readJson, writeJson } from './net.mjs';
 
 export function compile(root, { now = Date.now(), sched = [], nights = {}, log = console.log } = {}) {
@@ -12,7 +12,7 @@ export function compile(root, { now = Date.now(), sched = [], nights = {}, log =
   const days = listDays(dir).map(d => readJson(path.join(dir, `${d}.json`))); if (!days.length) { log('no season files'); return null; }
   days.forEach(d => { const nt = nights[d.date]; if (nt?.kal) d.games.forEach(g => { if (!g.kal && nt.kal[g.id]) g.kal = nt.kal[g.id]; }); });
   const S = buildSeason(days, readJson(path.join(site, 'rosters.json'))), defenders = readJson(path.join(site, 'defenders_src.json'));
-  const base = buildBase(S, today > S.through ? today : null, { defenders, upcoming: sched.map(g => [g.away, g.home]), at: new Date(now).toISOString() });
+  const base = buildBase(S, today > S.through ? today : null, { defenders, upcoming: sched.filter(g => g.d <= addDays(today, 2)).map(g => [g.away, g.home]), at: new Date(now).toISOString() });
   const { record, lab } = buildRecord(S, defenders, { from: RECORD_FROM(year), live: nights }); lab.order = ABBRS;
   const logs = {}; S.byPlayer.forEach((rows, pid) => { if (base.players[pid]) logs[pid] = rows.slice().reverse().map(logRow); });
   base.sched = sched.slice(0, 60); base.season = year; const at = base.at;
