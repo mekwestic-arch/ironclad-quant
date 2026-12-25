@@ -38,12 +38,12 @@ function Data() {
 function Backup() {
   const file = useRef(null), u = S.user, n = (u?.slips.length || 0) + (u?.reads.length || 0) + (u?.checks.length || 0);
   const out = async () => { const f = backupFile(); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Ironclad backup' }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-  const read = async (e) => { const f = e.currentTarget.files?.[0]; if (!f) return; const err = restore(await f.text()); toast(err || 'Added to what was here.'); e.currentTarget.value = ''; };
+  const read = async (e) => { const el = e.currentTarget, f = el.files?.[0]; if (!f) return; const err = restore(await f.text()); toast(err || 'Added to what was here.'); el.value = ''; };
   return <Section title="Your phone and your PC" note={`Slips, reads and price checks stay on the device you made them on (${plural(n, 'item')} here). To move them, save a backup and open it on the other one.`}><div class="btns"><Btn onClick={out}>Save a backup</Btn><Btn onClick={() => file.current.click()}>Open a backup</Btn><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div></Section>;
 }
 export function More() {
   const s = S.user?.set || {};
   return <><Top title="More" /><Ask /><Injuries /><Data /><Section title="Look"><Seg items={[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]} value={s.mode} onPick={(mode) => setting({ mode })} label="Light or dark" small /><Seg items={LOOKS} value={s.look} onPick={(look) => setting({ look })} label="Theme" small fit /></Section><Backup />
     <Section title="What the words mean"><dl class="words">{WORDS.map(([t, x]) => <div key={t}><dt>{t}</dt><dd>{x}</dd></div>)}</dl></Section>
-    <Section title="Other versions"><div class="links"><a href="../nfl/" data-rel="nfl/">NFL edition <Icon n="chev" size={16} /></a><a href="../classic/" data-rel="classic/">Classic site (v3.11) <Icon n="chev" size={16} /></a></div><p class="note">Ironclad Quant {VERSION}. For private use. Lines from DraftKings through ESPN, prices from Kalshi, tracking data from shufinskiy/nba_data.</p></Section></>;
+    <Section title="Other versions"><div class="links"><a href="../nfl/" data-rel="nfl/">NFL edition <Icon n="chev" size={16} /></a><a href="../tennis/" data-rel="tennis/">Tennis edition <Icon n="chev" size={16} /></a><a href="../classic/" data-rel="classic/">Classic site (v3.11) <Icon n="chev" size={16} /></a></div><p class="note">Ironclad Quant {VERSION}. For private use. Lines from DraftKings through ESPN, prices from Kalshi, tracking data from shufinskiy/nba_data.</p></Section></>;
 }
