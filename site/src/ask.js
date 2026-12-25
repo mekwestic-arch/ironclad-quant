@@ -4,10 +4,9 @@ import { corners, reasons, word } from '../../engine/core/matchup.mjs';
 import { isOut } from '../../engine/core/espn.mjs';
 import { nameKey, weekName } from '../../engine/core/util.mjs';
 import { S } from './store.js';
-import { longShots } from '../../engine/core/lists.mjs';
 import { KINDS } from '../../engine/core/slate.mjs';
 import { bestEach, nextGames, pickLists, spots } from './week.jsx';
-import { openSlate } from './slips.jsx';
+import { longNow } from './slips.jsx';
 import { busy, gainers } from './players.jsx';
 import { POSS, STAT_NAME, legText, ordinal, pc, sideOf, signed, sky, when } from './fmt.js';
 
@@ -47,7 +46,7 @@ export function ask(text) {
     const r = reasons(base, { pid, pl, stat: p.s, opp: w.opp, team: w.team, outs: w.outs, oppOuts: w.oppOuts, game: w.game, status: w.status, line: p, qb: w.qb }).filter(x => x.s).slice(0, 3); return { t: `${line(p)}. ${r.map(x => x.t).join(' ')}`, links: [P(pid, p.s), T(w.opp)] };
   }
   if (sl && (stat === 'TD') && /\b(who|likely|best|top|anytime|score|scorers?)\b/.test(q) && !/\b(worst|softest|weakest|allow|defen[cs]e)\b/.test(q)) { const l = fit(pickLists().td); return l.length ? list('The likeliest scorers in soft spots', l) : { t: 'No touchdown prices fit that yet.' }; }
-  if (/long ?shots?|\blottery\b|\bbig plays?\b/.test(q) && sl) { const o = openSlate(), l = o?.plays.length ? longShots(o) : []; return l.length ? list('Long shots', l) : { t: 'No long shots right now.' }; }
+  if (/long ?shots?|\blottery\b|\bbig plays?\b/.test(q) && sl) { const l = longNow(); return l.length ? list('Long shots', l) : { t: 'No long shots right now.' }; }
   if (/\b(likely|safe|safest|lock|sure|parlay|legs?)\b/.test(q) && sl) { const l = fit(pickLists().lk); return l.length ? list('The likeliest legs', l) : { t: 'No likely legs fit that right now.' }; }
   const cellOf = (t, p, s) => { const x = base.teams[t]; if (p === 'R' && s === 'TD') return [x.per.rtd[0], x.rk['per.rtd'], `${x.per.rtd[0].toFixed(1)} rushing touchdowns a game`]; const c = x.pos[`${p}.${s}`]; return c ? [c[2], c[1], `${signed(100 * (c[2] - 1), 0)}% ${STAT_NAME[s]}`] : null; };
   if (team && (stat || pos || /\b(defen[cs]e|defend|allow|give up|weak|bad|good)\b/.test(q)) && !/\bbest (play|matchup|prop)/.test(q)) { const x = base.teams[team], ps = pos ? [pos] : ['Q', 'R', 'W', 'T'], part = (p) => { const ss = stat && HAS[p].includes(stat) ? [stat] : [MAIN[p]], c = ss.map(s => cellOf(team, p, s)).filter(Boolean); return `${POSS[p]} against them: ${c.map(y => `${y[2]} (${ordinal(y[1])})`).join(', ')}`; }; return { t: `The ${teamName(team)} allow ${x.pa.toFixed(1)} points a game (${ordinal(x.rk.pa)}). ${ps.map(part).join('. ')}. Rushing touchdowns allowed: ${x.per.rtd[0].toFixed(1)} a game (${ordinal(x.rk['per.rtd'])}). 32nd is the softest.`, links: [T(team)] }; }

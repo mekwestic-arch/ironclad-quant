@@ -2,7 +2,7 @@
 // live = { at, wk, games: [{ id, d, start, home, away, spread, total, roof, wind, temp, sky, tv, rec, main: [[pid, stat, line, openLine]],
 //          kal: { 'pid|RECY': [[k, bid, ask]] } }], inj: [{ pid, status, ... }] }
 import { isOut, isQuestionable } from './espn.mjs';
-import { logStat } from './base.mjs';
+import { attach, logStat } from './base.mjs';
 import { PARTS, envLift, lift, matchRank, outLift, qbChange, usual } from './matchup.mjs';
 import { ladder } from './price.mjs';
 import { clamp } from './util.mjs';
@@ -18,6 +18,7 @@ export function hitsOf(pl, s, k, n = 10) { const l = (pl?.log || []).slice(0, n)
 export const regular = (pl) => { const u = pl?.u; if (!u) return false; return pl.p === 'Q' ? u.ATT >= 16 : pl.p === 'R' ? u.CAR + u.TGT >= 8 : pl.p === 'K' ? true : u.TGT >= 4 || (u.TGT >= 3 && pl.snap?.[0] >= 60); };
 
 export function buildSlate(base, live) {
+  if (!base.byTeam) attach(base);   // fresh from the file: without this nobody would count as missing
   const inj = new Map((live.inj || []).map(x => [x.pid, x])), outBy = {}, P = base.players;
   (live.inj || []).forEach(x => { const t = P[x.pid]?.t || x.team; if (t && isOut(x.status)) (outBy[t] = outBy[t] || []).push(x.pid); });
   const cbs = {}, backs = (t) => cbs[t] || (cbs[t] = new Set([...(base.teams[t]?.cb || []), ...(base.teams[t]?.saf || [])].map(c => c[0])));

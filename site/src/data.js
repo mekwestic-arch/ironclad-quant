@@ -71,7 +71,7 @@ export async function lazy(name) { if (S[name] || lazyBusy[name]) return S[name]
 
 // ---------------------------------------------------------------- the clock: what needs refreshing right now
 let lastLive = Date.now(), lastScores = 0, lastGrade = 0, lastVersion = Date.now();
-export const running = () => (S.live?.games || []).filter(g => Date.parse(g.start) <= Date.now() + MIN && S.scores.get(g.id)?.state !== 'post');
+const begun = () => (S.live?.games || []).filter(g => Date.parse(g.start) <= Date.now() + MIN); export const running = () => begun().filter(g => S.scores.get(g.id)?.state !== 'post');
 function tick() {
   if (document.hidden) return; const now = Date.now(); set({ now });
   if (now - (S.baseLoaded || 0) > 60 * MIN) { S.baseLoaded = now; loadBase().catch(() => {}); if (S.record) { S.record = null; lazy('record'); } }
@@ -86,12 +86,17 @@ async function checkVersion() { if (!web || Date.now() - lastVersion < 10 * MIN)
 // ---------------------------------------------------------------- scores and live stat lines
 export async function pollScores(all = false) {
   const wk = S.live?.wk; if (!wk) return; try { parseScoreboard(await getJson(weekUrl(wk))).forEach(g => S.scores.set(g.id, { state: g.done ? 'post' : g.state, period: g.period, clock: g.clock, score: g.score, detail: g.detail, wp: g.wp, sit: g.sit })); ping(); } catch { return; }
-  // Box scores are the heavy part (about 70 KB each), so only the games you're looking at, and your own slips first.
-  const u = S.user || {}, mine = new Set([...(u.slips || []).filter(s => !s.done).flatMap(s => s.legs), ...(u.draft || [])].map(l => l.gid)), seen = new Set(), l = S.slate?._lists, v = S.view;
-  if (S.tab === 'week' && l) ({ matchups: l.mt, likely: l.lk, td: l.td }[v.list] || []).forEach(p => seen.add(p.gid)); if (v.game) seen.add(v.game); const at = S.sheet?.k === 'p' && S.slate?.players.get(+String(S.sheet.id).split('.')[0]); if (at) seen.add(at.gid);
-  const wait = (id) => (all ? 0 : mine.has(id) ? 36e3 : seen.has(id) ? 70e3 : S.tab === 'slips' ? 120e3 : Infinity), run = S.live.games.filter(g => { const s = S.scores.get(g.id), b = S.boxes.get(g.id), w = wait(g.id); return s && Number.isFinite(w) && (s.state === 'in' ? Date.now() - (b?.at || 0) > w : s.state === 'post' && !b?.done); });
+  const wait = all ? () => 0 : howOften(), run = S.live.games.filter(g => { const s = S.scores.get(g.id), b = S.boxes.get(g.id), w = wait(g.id); return s && Number.isFinite(w) && (s.state === 'in' ? Date.now() - (b?.at || 0) > w : s.state === 'post' && !b?.done); });
   await Promise.all(run.slice(0, 12).map(g => loadBox(g.id))); settle();
 }
+// Box scores are the heavy part (about 70 KB each), so only the games you're looking at, and your own slips first.
+function howOften() {
+  const u = S.user || {}, mine = new Set([...(u.slips || []).filter(s => !s.done).flatMap(s => s.legs), ...(u.draft || [])].map(l => l.gid)), seen = new Set(), l = S.slate?._lists, v = S.view;
+  if (S.tab === 'week' && l) ({ matchups: l.mt, likely: l.lk, td: l.td }[v.list] || []).forEach(p => seen.add(p.gid)); if (v.game) seen.add(v.game); const at = S.sheet?.k === 'p' && S.slate?.players.get(+String(S.sheet.id).split('.')[0]); if (at) seen.add(at.gid);
+  return (id) => (mine.has(id) ? 36e3 : seen.has(id) ? 70e3 : S.tab === 'slips' ? 120e3 : Infinity);
+}
+// Opening a tab, a game or a player that shows live numbers asks for them at once instead of waiting for the next round.
+export function lookNow() { if (Date.now() - lastScores < 4e3) return; const wait = howOften(); if (begun().some(g => !S.boxes.has(g.id) && Number.isFinite(wait(g.id)))) { lastScores = Date.now(); pollScores(); } }
 export async function loadBox(gid) {
   try { const s = parseSummary(await getJson(`${SITE}/summary?event=${gid}`, { timeout: 20000 })); if (!s) return null; const box = { at: Date.now(), done: s.done, state: s.state, home: s.home, away: s.away, score: s.score, wp: s.wp, by: new Map(s.box.map(r => [r[B.pid], r])) }; S.boxes.set(gid, box); ping(); return box; } catch { return null; }
 }
