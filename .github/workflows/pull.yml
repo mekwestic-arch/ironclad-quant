@@ -1,0 +1,21 @@
+name: NFL live capture
+on:
+  push:
+    branches: [nfl4-live]
+    paths: ['live.mjs', '.github/workflows/pull.yml']
+permissions:
+  contents: write
+concurrency:
+  group: nfl4-live
+  cancel-in-progress: true
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
+          node live.mjs
