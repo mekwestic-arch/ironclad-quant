@@ -33,8 +33,8 @@ export const Ruler = ({ rk, thin = false }) => rk == null ? null : <div class={`
 export const Rank = ({ rk, long = false }) => rk == null ? null : <span class={`rank ${tone(rk)}`}>{long ? `${word(rk)} matchup, ` : ''}{ordinal(rk)}{long ? ' of 30' : ''}</span>;
 
 // ---------------------------------------------------------------- controls
-export function Seg({ items, value, onPick, label, small = false }) {
-  return <div class={`seg ${small ? 'small' : ''}`} role="tablist" aria-label={label}>{items.map(([k, t]) => <button key={k} role="tab" aria-selected={value === k} class={value === k ? 'on' : ''} onClick={() => onPick(k)}>{t}</button>)}</div>;
+export function Seg({ items, value, onPick, label, small = false, fit = false }) {
+  return <div class={`seg ${small ? 'small' : ''} ${fit ? 'fit' : ''}`} role="tablist" aria-label={label}>{items.map(([k, t]) => <button key={k} role="tab" aria-selected={value === k} class={value === k ? 'on' : ''} onClick={() => onPick(k)}>{t}</button>)}</div>;
 }
 export const Chip = ({ on, onClick, children, ...p }) => <button class={`chip ${on ? 'on' : ''}`} aria-pressed={!!on} onClick={onClick} {...p}>{children}</button>;
 export const Btn = ({ kind = '', children, ...p }) => <button class={`btn ${kind}`} {...p}>{children}</button>;
@@ -55,12 +55,12 @@ export function AddBtn({ leg }) { const on = inSlip(leg.id); return <button clas
 
 // ---------------------------------------------------------------- sheets
 export function Sheet({ title, children, head }) {
-  const box = useRef(null), last = useRef(null);
+  const box = useRef(null), last = useRef(null), [past, setPast] = useState(false);
   useEffect(() => {
     last.current = document.activeElement; document.documentElement.classList.add('has-sheet'); box.current?.focus({ preventScroll: true }); const key = (e) => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Tab' && box.current) { const f = [...box.current.querySelectorAll('button,a[href],input,select,summary')].filter(x => x.offsetParent); if (!f.length) return; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); } } };
     document.addEventListener('keydown', key); return () => { document.removeEventListener('keydown', key); document.documentElement.classList.remove('has-sheet'); last.current?.focus?.({ preventScroll: true }); };
   }, []);
-  return <div class="sheet-wrap"><div class="sheet-back" onClick={closeSheet} /><div class="sheet" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" ref={box}><button class="sheet-close" onClick={closeSheet} aria-label="Close"><Icon n="close" size={18} w={2.2} /></button>{head}<div class="sheet-body">{children}</div></div></div>;
+  return <div class="sheet-wrap"><div class="sheet-back" onClick={closeSheet} /><div class="sheet" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" ref={box} onScroll={(e) => setPast(e.currentTarget.scrollTop > 48)}><div class={`sheet-bar ${past ? 'on' : ''}`}><strong aria-hidden="true">{title}</strong><button class="sheet-close" onClick={closeSheet} aria-label="Close"><Icon n="close" size={18} w={2.2} /></button></div>{head || <div class="sheet-head"><h2>{title}</h2></div>}<div class="sheet-body">{children}</div></div></div>;
 }
 export const openPlayer = (pid) => openSheet('p', pid), openTeam = (t) => openSheet('t', t);
 export const TeamLink = ({ t, children }) => <button class="link" onClick={(e) => { e.stopPropagation(); openTeam(t); }}>{children || teamName(t)}</button>;

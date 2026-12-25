@@ -24,7 +24,7 @@ function App() {
   useEffect(() => { document.querySelectorAll('a[data-rel]').forEach(a => { a.href = /\/(next)\//.test(location.pathname) ? `../${a.dataset.rel}` : `./${a.dataset.rel}`; }); });
   return <><a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a><Nav /><main id="main" tabindex="-1"><Guard k={S.tab}><V /></Guard></main>
     {wide ? <aside class="side" aria-label="Your slip"><h2>Your slip</h2><Guard k="side"><Draft /></Guard></aside> : <SlipBar />}
-    {sh && <Guard k={`${sh.k}${sh.id}`}>{sh.k === 'p' ? <PlayerSheet key={sh.id.split('.')[0]} id={sh.id} /> : sh.k === 't' ? <TeamSheet key={sh.id} id={sh.id} /> : <SlipSheet />}</Guard>}<Toast />
+    {sh && <Guard k={`${sh.k}${sh.id}`}>{sh.k === 'p' ? <PlayerSheet key={sh.id} id={sh.id} /> : sh.k === 't' ? <TeamSheet key={sh.id} id={sh.id} /> : <SlipSheet />}</Guard>}<Toast />
     {S.newVersion && <button class="update" onClick={update}>A new version is ready. Tap to update.</button>}</>;
 }
 bootRoute(); S.user = null; const root = document.getElementById('app'); root.textContent = ''; render(<App />, root);

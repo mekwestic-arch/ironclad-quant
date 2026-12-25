@@ -39,6 +39,15 @@ with sync_playwright() as p:
             for i in range(min(3, pg.locator('.play-hit').count())): pg.locator('.play-hit').nth(i).click(); pg.wait_for_timeout(120); check('player sheet', pg.locator('.sheet .big-rank').count() == 1); pg.keyboard.press('Escape'); pg.wait_for_timeout(120); check('Escape closes', pg.locator('.sheet').count() == 0)
             check('no errors', not pg.errors and not net.unknown, (pg.errors, net.unknown)); pg.context.close()
 
+    print('1b. a player page scrolls under its own bar')
+    for size, touch in [((390, 844), True), ((1280, 800), False)]:
+        pg = new(size=size, touch=touch, path=f"#tonight/p/{PID['Derrick White']}.P%2BA"); pg.wait_for_selector('.sheet .big-rank', timeout=9000); check('bar is clear at the top', pg.locator('.sheet-bar.on').count() == 0)
+        bad = pg.evaluate("""async () => { const s = document.querySelector('.sheet'), out = [], box = s.getBoundingClientRect(); for (let y = 0; y < s.scrollHeight - s.clientHeight; y += 23) { s.scrollTop = y; await new Promise(r => setTimeout(r, 20)); const bar = document.querySelector('.sheet-bar.on')?.getBoundingClientRect().bottom ?? 0; for (const b of s.querySelectorAll('.sheet-body button')) { const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (cy > bar + 1 && cy < innerHeight - 1 && cx > box.left && cx < box.right && !b.contains(document.elementFromPoint(cx, cy))) out.push([y, b.textContent || b.ariaLabel]); } } return out; }""")
+        check('every button you can see takes the tap', not bad, bad[:3]); check('bar names him', pg.locator('.sheet-bar.on').count() == 1 and pg.inner_text('.sheet-bar strong') == 'Derrick White')
+        heads = lambda: pg.evaluate("[...[...document.querySelectorAll('.sheet h2')].find(h => h.textContent === 'Without a teammate').closest('.section').querySelectorAll('thead th')].at(-1).textContent")
+        check('without him follows the stat', heads() == 'Pts + ast', heads()); pg.click('.sheet .chips >> text="Assists"'); pg.wait_for_timeout(120); check('and again', heads() == 'Assists', heads())
+        nums, ok = pg.evaluate("[[...document.querySelectorAll('.sheet .barv')].map(t => +t.textContent), document.querySelector('.sheet .chart svg').getAttribute('aria-label')]"); check('bars carry their numbers', len(nums) == 10 and ', '.join(map(str, nums)) in ok, (nums, ok)); check('no errors', not pg.errors, pg.errors); pg.context.close()
+
     print('2. nothing runs off the side')
     for w in (320, 360, 390, 430, 768, 1024, 1280, 1440, 1920):
         pg = new(size=(w, 850), touch=w < 1000); ready(pg)

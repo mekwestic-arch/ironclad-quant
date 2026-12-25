@@ -6,7 +6,7 @@ import { backupFile, restore, setting } from './user.js';
 import { Btn, Empty, Icon, Section, Seg, openPlayer } from './ui.jsx';
 import { Top } from './tonight.jsx';
 import { ask } from './ask.js';
-import { ago, plural, teamName } from './fmt.js';
+import { ago, plural, shortDate, teamName } from './fmt.js';
 
 const TRY = ['Best matchups for forwards', 'Worst defense against guards', "Who's out tonight?", 'Safest legs', 'How did last night go?'];
 function Ask() {
@@ -15,7 +15,7 @@ function Ask() {
     {v.askLog.length === 0 ? <div class="chips wrap">{TRY.map(t => <button class="chip" key={t} onClick={() => go(t)}>{t}</button>)}</div> : <ul class="answers" aria-live="polite">{v.askLog.map((x, i) => <li key={v.askLog.length - i}><strong>{x.q}</strong><p>{x.a.t}</p>{x.a.links?.length > 0 && <div class="chips wrap">{x.a.links.map(l => <button class="chip" key={l.k + l.id} onClick={() => openSheet(l.k, l.id)}>{l.t}</button>)}</div>}</li>)}</ul>}</Section>;
 }
 function Injuries() {
-  const [all, setAll] = useState(false), l = [...(S.live?.inj || [])].filter(x => all || (S.base?.players[x.pid]?.avg[0] ?? 0) >= 18).sort((a, b) => String(b.at).localeCompare(String(a.at))), n = S.live?.inj.length || 0;
+  const [all, setAll] = useState(false), l = [...(S.live?.inj || [])].filter(x => all || (S.base?.players[x.pid]?.avg[0] ?? 0) >= 18).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, all ? 999 : 6), n = S.live?.inj.length || 0;
   return <Section title="Injury report" note={n ? `Teams playing next, newest first. Updated ${ago(minutesOld(S.live?.injAt))}.` : null}>{l.length ? <ul class="inj long">{l.map(x => <li key={x.pid}><button class="link plain" onClick={() => openPlayer(x.pid)}><strong>{x.name}</strong></button> <span>{teamName(S.base?.players[x.pid]?.t || x.team)}</span> <span class={isOut(x.status) ? 'tough' : ''}>{x.status}{x.what ? `, ${x.what.toLowerCase()}` : ''}</span><p class="note">{x.note}{x.back ? ` Expected back ${new Date(`${x.back}T12:00`).toLocaleDateString([], { month: 'short', day: 'numeric' })}.` : ''}</p></li>)}</ul> : <Empty title="Nobody listed" />}{!all && n > l.length && <Btn onClick={() => setAll(true)}>Show all {n}</Btn>}</Section>;
 }
 const WORDS = [
@@ -32,7 +32,7 @@ const WORDS = [
 ];
 const LOOKS = [['apple', 'Standard'], ['courtside', 'Courtside'], ['terminal', 'Terminal'], ['night', 'Starry night']];
 function Data() {
-  const b = S.base, l = S.live, k = l?.games.map(g => g.kalAt).filter(Boolean).sort().at(-1), rows = [['Games and ratings', b ? `through ${b.through.slice(4, 6)}/${b.through.slice(6)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(l.at)) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(l?.at) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
+  const b = S.base, l = S.live, k = l?.games.map(g => g.kalAt).filter(Boolean).sort().at(-1), rows = [['Season stats', b ? `through ${shortDate(b.through)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(l.at)) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(l?.at) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
   return <Section title="Is everything up to date?"><ul class="status">{rows.map(([t, x, ok]) => <li key={t}><Icon n={ok ? 'check' : 'warn'} size={17} w={2.2} class={ok ? 'soft' : 'amber'} /><span>{t}</span><span class="note">{x}</span></li>)}</ul><Btn onClick={() => refresh(true)} disabled={S.busy}>{S.busy ? 'Updating' : 'Update now'}</Btn></Section>;
 }
 function Backup() {
@@ -43,7 +43,7 @@ function Backup() {
 }
 export function More() {
   const s = S.user?.set || {};
-  return <><Top title="More" /><Ask /><Injuries /><Data /><Section title="Look"><Seg items={[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]} value={s.mode} onPick={(mode) => setting({ mode })} label="Light or dark" small /><Seg items={LOOKS} value={s.look} onPick={(look) => setting({ look })} label="Theme" small /></Section><Backup />
+  return <><Top title="More" /><Ask /><Injuries /><Data /><Section title="Look"><Seg items={[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]} value={s.mode} onPick={(mode) => setting({ mode })} label="Light or dark" small /><Seg items={LOOKS} value={s.look} onPick={(look) => setting({ look })} label="Theme" small fit /></Section><Backup />
     <Section title="What the words mean"><dl class="words">{WORDS.map(([t, x]) => <div key={t}><dt>{t}</dt><dd>{x}</dd></div>)}</dl></Section>
     <Section title="Other versions"><div class="links"><a href="../nfl/" data-rel="nfl/">NFL edition <Icon n="chev" size={16} /></a><a href="../classic/" data-rel="classic/">Classic site (v3.11) <Icon n="chev" size={16} /></a></div><p class="note">Ironclad Quant {VERSION}. For private use. Lines from DraftKings through ESPN, prices from Kalshi, tracking data from shufinskiy/nba_data.</p></Section></>;
 }

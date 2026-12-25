@@ -39,7 +39,7 @@ export function readySlips(S, { lk = likely(S), mt = matchups(S) } = {}) {
   const strong = [...lk].sort((a, b) => b.leg.p - a.leg.p), add = (key, name, note, legs) => { if (legs) out.push({ key, name, note, legs, p: chanceAll(legs, S) }); };
   add('ladder', 'Daily ladder', 'About a coin flip that should pay about double. If it hits, roll it into tomorrow.', doubleUp(strong, S));
   add('four', 'Likely four', 'Four likely legs.', pick(strong, 4));
-  add('match', 'Matchup three', 'The three softest matchups at their main lines.', pick(byScore, 3));
+  add('match', 'Matchup three', 'Three soft matchups at their main lines.', pick(byScore, 3));
   return out;
 }
 // Two or three likely legs that together hit about half the time, so a fair payout is about double. Best matchups win ties.

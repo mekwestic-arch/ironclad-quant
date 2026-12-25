@@ -12,7 +12,7 @@ export function Bars({ rows, line, unit }) {          // rows oldest first: [{ v
   const cur = i == null ? null : rows[i], over = rows.filter(r => r.v > line).length;
   return <div class="chart" ref={ref}><p class="readout">{cur ? <><strong>{cur.v}</strong> {unit} {cur.tip}</> : <><strong>{over} of {n}</strong> over {line} {unit}</>}</p>
     <svg width={w} height={h} role="img" aria-label={`Last ${n} games: ${rows.map(r => r.v).join(', ')}. Over ${line} in ${over} of ${n}.`} {...scrub(n, setI)}>
-      {rows.map((r, k) => { const x = k * slot + (slot - bw) / 2, t = y(r.v), b = h - foot, hh = Math.max(2, b - t), rad = Math.min(4, hh); return <g key={k} class={i != null && i !== k ? 'dim' : ''}><path d={`M${x} ${b}V${b - hh + rad}q0 ${-rad} ${rad} ${-rad}H${x + bw - rad}q${rad} 0 ${rad} ${rad}V${b}z`} class={r.v > line ? 'bar on' : 'bar'} /><text x={x + bw / 2} y={h - 5} class="tick" text-anchor="middle">{r.top}</text></g>; })}
+      {rows.map((r, k) => { const x = k * slot + (slot - bw) / 2, t = y(r.v), b = h - foot, hh = Math.max(2, b - t), rad = Math.min(4, hh); return <g key={k} class={i != null && i !== k ? 'dim' : ''}><path d={`M${x} ${b}V${b - hh + rad}q0 ${-rad} ${rad} ${-rad}H${x + bw - rad}q${rad} 0 ${rad} ${rad}V${b}z`} class={r.v > line ? 'bar on' : 'bar'} /><text x={x + bw / 2} y={hh < 22 ? t - 5 : b - 7} class={hh >= 22 && r.v > line ? 'barv on' : 'barv'} text-anchor="middle">{r.v}</text><text x={x + bw / 2} y={h - 5} class="tick" text-anchor="middle">{r.top}</text></g>; })}
       <line x1="0" x2={w} y1={y(line)} y2={y(line)} class="refline" /><text x={w} y={y(line) - 5} text-anchor="end" class="reflabel">{line}</text>
     </svg></div>;
 }

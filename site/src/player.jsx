@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { KINDS, LADDER_MIN } from '../../engine/core/slate.mjs';
-import { defenders, lift, matchRank, outLift, styleRank, usual, word } from '../../engine/core/matchup.mjs';
+import { PARTS, defenders, lift, matchRank, outLift, styleRank, usual, word } from '../../engine/core/matchup.mjs';
 import { chanceAt, judge, readPrice } from '../../engine/core/price.mjs';
 import { logStat } from '../../engine/core/base.mjs';
 import { isOut, isQuestionable } from '../../engine/core/espn.mjs';
@@ -30,7 +30,7 @@ export function PlayerSheet({ id }) {
     {play && !isOn(w.game) && <Call p={play} />}
     <Recent pid={pid} pl={pl} s={s} line={play?.line ?? null} />
     {opp && pl.z && ['PTS', 'P+A', 'P+R', 'PRA', '3PM'].includes(s) && <Section title="Where he shoots" note={`Green spots are where the ${teamName(opp)} give up the most points. 30th is the softest.`}><Court ranks={S.base.teams[opp].zone.map(z => z[3])} shares={pl.z.map(z => z[0])} /></Section>}
-    <Without pl={pl} /><Season pl={pl} />
+    <Without pl={pl} s={s} /><Season pl={pl} />
   </Sheet>;
 }
 function Matchup({ pid, pl, s, opp, w, play, next }) {
@@ -46,7 +46,7 @@ function Matchup({ pid, pl, s, opp, w, play, next }) {
   </Section>;
 }
 function Lines({ p, w }) {
-  const on = isOn(w.game), min = Math.min(LADDER_MIN[p.s] ?? 1, p.k), rows = p.rungs.filter(r => r.k >= min && r.p >= 0.04), from = (r) => (r.src === 'kal' ? `Kalshi asks ${Math.round(r.ask)}¢` : r.src === 'est' ? 'From Kalshi' : r.src === 'dk' ? `DraftKings ${p.over > 0 ? '+' : '−'}${Math.abs(p.over)}` : 'From DraftKings'), [all, setAll] = useState(false), near = rows.findIndex(r => r.k === p.k), show = all ? rows : rows.filter((r, i) => Math.abs(i - near) <= 3 || r.p >= 0.7);
+  const on = isOn(w.game), min = Math.min(LADDER_MIN[p.s] ?? 1, p.k), rows = p.rungs.filter(r => r.k >= min && r.p >= 0.04), from = (r) => (r.src === 'kal' ? `Kalshi asks ${Math.round(r.ask)}¢` : r.src === 'est' ? 'From Kalshi' : r.src === 'dk' ? `DraftKings ${p.over > 0 ? '+' : '−'}${Math.abs(p.over)}` : 'DraftKings'), [all, setAll] = useState(false), near = rows.findIndex(r => r.k === p.k), show = all ? rows : rows.filter((r, i) => Math.abs(i - near) <= 3 || r.p >= 0.7);
   const moved = p.open?.[0] != null && p.open[0] !== p.line ? `The line opened at ${p.open[0]} and moved to ${p.line}.` : null;
   return <Section title="Lines and chances" note={moved}>
     <div class="ladder" role="table"><div class="ladder-head" role="row"><span>{STAT_TAB[p.s]}</span><span>Chance</span><span>Pay up to</span><span /></div>{show.map(r => <div key={r.k} role="row" class={`rung ${r.k === p.k ? 'main' : ''}`}><span><strong>{r.k === p.k ? `Over ${p.line}` : `${r.k}+`}</strong><em>{from(r)}</em></span><span class="rung-p"><i style={{ width: `${100 * r.p}%` }} /><b>{pc(r.p)}</b></span><span>{r.max > 0 ? <><strong>{r.max}¢</strong><em>{centsToAm(r.max)}</em></> : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={legFrom(p, r)} />}</div>)}</div>
@@ -70,8 +70,13 @@ function Call({ p }) {
 function Recent({ pid, pl, s, line }) {
   const rows = [...(pl.log || [])].reverse(); if (rows.length < 2) return null; const vals = rows.map(r => logStat(r, s)), avg = vals.reduce((x, y) => x + y, 0) / vals.length, at = line ?? Math.floor(avg) + 0.5;
   return <Section title={`Last ${rows.length} games`}><Bars line={at} unit={STAT_NAME[s]} rows={rows.map((r, i) => ({ v: vals[i], top: r[1], tip: `${r[2] ? 'vs' : 'at'} ${teamName(r[1])}, ${shortDate(r[0])}, ${r[3]} minutes` }))} />
-    <Fold title="Every game this season" onOpen={() => lazy('logs')}><div class="scroll"><table class="data"><thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">Min</th><th scope="col">Pts</th><th scope="col">Reb</th><th scope="col">Ast</th><th scope="col">3s</th><th scope="col">Shots</th></tr></thead><tbody>{(S.logs?.logs?.[pid] || pl.log || []).map(r => <tr key={r[15]}><td>{shortDate(r[0])}</td><td>{r[2] ? 'vs' : 'at'} {r[1]}</td><td>{r[3]}</td><td>{r[4]}</td><td>{r[5]}</td><td>{r[6]}</td><td>{r[7]}</td><td>{r[11]}</td></tr>)}</tbody></table></div></Fold></Section>;
+    <Fold title="Every game this season" onOpen={() => lazy('logs')}><div class="scroll"><table class="data"><thead><tr><th scope="col">Date</th><th scope="col">Opp</th><th scope="col">Min</th><th scope="col">Pts</th><th scope="col">Reb</th><th scope="col">Ast</th><th scope="col">3s</th><th scope="col">Shots</th></tr></thead><tbody>{(S.logs?.logs?.[pid] || pl.log || []).map(r => <tr key={r[15]}><td>{shortDate(r[0])}</td><td>{r[2] ? 'vs' : 'at'} {r[1]}</td><td>{r[3]}</td><td>{r[4]}</td><td>{r[5]}</td><td>{r[6]}</td><td>{r[7]}</td><td>{r[11]}</td></tr>)}</tbody></table></div></Fold></Section>;
 }
-function Without({ pl }) { const list = (pl.wo || []).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4); if (!list.length) return null; return <Section title="Without a teammate"><div class="scroll"><table class="data"><thead><tr><th scope="col">When he's missing</th><th scope="col">Games</th><th scope="col">Min</th><th scope="col">Pts</th><th scope="col">Reb</th><th scope="col">Ast</th></tr></thead><tbody>{list.map(x => <tr key={x[0]}><td>{S.base.players[x[0]]?.n || 'Teammate'}</td><td>{x[1]}</td>{[2, 3, 4, 5].map(i => <td key={i}>{x[i]}<em class={x[i] - x[i + 5] >= 0 ? 'soft' : 'tough'}>{signed(x[i] - x[i + 5])}</em></td>)}</tr>)}</tbody></table></div><p class="note">The small number is the change from games they both played.</p></Section>; }
+const WO = { PTS: 3, REB: 4, AST: 5 };
+function Without({ pl, s }) {          // each row: [who, games without him, min, pts, reb, ast, games with him, min, pts, reb, ast]
+  const list = (pl.wo || []).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4); if (!list.length) return null;
+  const has = (PARTS[s] || []).every(k => WO[k]) && PARTS[s], ix = (has || ['PTS']).map(k => WO[k]), sum = (x, d) => ix.reduce((t, i) => t + x[i + d], 0), cell = (a, b) => <td>{a.toFixed(1)}<em class={a - b >= 0 ? 'soft' : 'tough'}>{signed(a - b)}</em></td>;
+  return <Section title="Without a teammate"><table class="data"><thead><tr><th scope="col">Missing</th><th scope="col">Games</th><th scope="col">Minutes</th><th scope="col">{STAT_TAB[has ? s : 'PTS']}</th></tr></thead><tbody>{list.map(x => <tr key={x[0]}><td class="wrap">{S.base.players[x[0]]?.n || 'Teammate'}</td><td>{x[1]}</td>{cell(x[2], x[7])}{cell(sum(x, 0), sum(x, 5))}</tr>)}</tbody></table><p class="note">The small number is the change from games they both played.</p></Section>;
+}
 function Season({ pl }) { const [min, pts, reb, ast, tpm, stl, blk, tov] = pl.avg, t = [['Minutes', min], ['Points', pts], ['Rebounds', reb], ['Assists', ast], ['Threes', tpm], ['Steals', stl], ['Blocks', blk], ['Turnovers', tov]]; return <Section title="This season" note={`${plural(pl.g, 'game')}, ${pl.gs} started.${pl.usg?.[0] ? ` Uses ${pl.usg[0].toFixed(0)}% of his team's plays while on the floor${pl.usg[1] && pl.usg[2] >= 2 && Math.abs(pl.usg[1] - pl.usg[0]) >= 2 ? ` (${pl.usg[1].toFixed(0)}% this week)` : ''}.` : ''}`}><dl class="tiles">{t.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>{pl.hus && <p class="note">Hustle score {pl.hus[0]} of 100 this week: {pl.hus[2]} steals and blocks, {pl.hus[3]} rebounds, {pl.hus[4]} free throws and {pl.hus[5]} points per 36 minutes.</p>}</Section>; }
 export { isQuestionable, word, Seg };

@@ -7,7 +7,7 @@ import { POS, dayTitle, plural, signed, teamName } from './fmt.js';
 
 const MODES = [['tonight', 'Playing next'], ['all', 'Everyone'], ['up', 'Role going up'], ['hustle', 'Hustle'], ['out', 'Out, and who gains']];
 export const bestPlay = (pid) => { const w = S.slate?.players.get(pid); return w ? w.plays.filter(p => p.kind).sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))[0] || w.plays[0] : null; };
-function PRow({ pid, pl, side, text }) { const p = bestPlay(pid); return <div class="row"><button class="row-main" onClick={() => openPlayer(p ? `${pid}.${p.s}` : pid)}><Jersey t={pl.t} num={pl.num} size={34} /><span class="row-text"><strong>{pl.n}</strong><span>{text || `${POS[pl.p]}, ${teamName(pl.t)}`}{pl.hus?.[1] ? <span class="gold">Hustle</span> : null}</span></span><span class="row-side">{side}</span></button></div>; }
+function PRow({ pid, pl, side, text }) { const p = bestPlay(pid); return <div class="row"><button class="row-main" onClick={() => openPlayer(p ? `${pid}.${p.s}` : pid)}><Jersey t={pl.t} num={pl.num} size={34} /><span class="row-text"><strong>{pl.n}</strong><span class="sub">{text || `${POS[pl.p]}, ${teamName(pl.t)}`}{pl.hus?.[1] ? <span class="gold">Hustle</span> : null}</span></span><span class="row-side">{side}</span></button></div>; }
 const Trio = ({ pl }) => <span class="trio"><b>{pl.avg[1].toFixed(1)}</b><b>{pl.avg[2].toFixed(1)}</b><b>{pl.avg[3].toFixed(1)}</b></span>;
 
 export function Players() {
