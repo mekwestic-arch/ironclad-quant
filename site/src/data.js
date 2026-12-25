@@ -70,11 +70,14 @@ export async function lazy(name) { if (S[name] || lazyBusy[name]) return S[name]
 
 // ---------------------------------------------------------------- the clock: what needs refreshing right now
 let lastLive = Date.now(), lastScores = 0, lastGrade = 0, lastVersion = Date.now();
+const begun = () => (S.live?.games || []).filter(g => Date.parse(g.start) <= Date.now() + MIN), running = () => begun().filter(g => S.scores.get(g.id)?.state !== 'post');
+// Opening a tab, a game or a player that shows live numbers asks for them at once instead of waiting for the next round.
+export function lookNow() { if (Date.now() - lastScores > 4e3 && begun().some(g => !S.boxes.has(g.id))) { lastScores = Date.now(); pollScores(); } }
 function tick() {
   if (document.hidden) return; const now = Date.now(); set({ now });
   if (now - (S.baseLoaded || 0) > 60 * MIN) { S.baseLoaded = now; loadBase().catch(() => {}); if (S.record) { S.record = null; lazy('record'); } }
   if (now - lastLive > 150e3) { lastLive = now; refresh(); direct(); }
-  const on = (S.live?.games || []).filter(g => Date.parse(g.start) <= now + MIN && S.scores.get(g.id)?.state !== 'post'); if (on.length && now - lastScores > 38e3) { lastScores = now; pollScores(); }
+  if (running().length && now - lastScores > 38e3) { lastScores = now; pollScores(); }
   if (now - lastGrade > 5 * MIN) { lastGrade = now; settle(); }
   if (now - lastVersion > 30 * MIN) checkVersion();
 }
@@ -86,7 +89,7 @@ async function checkVersion() { if (!web || Date.now() - lastVersion < 10 * MIN)
 export async function pollScores(all = false) {
   const day = S.live?.day; if (!day) return; try { parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${day}`)).forEach(g => S.scores.set(g.id, { state: g.done ? 'post' : g.state, period: g.period, clock: g.clock, score: g.score, detail: g.detail })); ping(); } catch { return; }
   const need = new Set(); const u = S.user || {}; (u.slips || []).filter(s => !s.done).forEach(s => s.legs.forEach(l => need.add(l.gid))); (u.draft || []).forEach(l => need.add(l.gid));
-  if (all || S.tab === 'slips' || S.sheet) S.live.games.forEach(g => need.add(g.id)); else if (S.tab === 'tonight') (S.slate?._lists ? [...S.slate._lists.mt, ...S.slate._lists.lk] : []).forEach(p => need.add(p.gid));
+  if (all || S.tab === 'slips' || S.sheet) S.live.games.forEach(g => need.add(g.id)); else if (S.tab === 'tonight') { (S.slate?._lists ? [...S.slate._lists.mt, ...S.slate._lists.lk] : []).forEach(p => need.add(p.gid)); if (S.view.game) need.add(S.view.game); }
   const run = S.live.games.filter(g => { const s = S.scores.get(g.id); return need.has(g.id) && s && (s.state === 'in' ? Date.now() - (S.boxes.get(g.id)?.at || 0) > 55e3 || S.tab === 'slips' : s.state === 'post' && !S.boxes.get(g.id)?.done); });
   await Promise.all(run.slice(0, 8).map(g => loadBox(g.id))); settle();
 }

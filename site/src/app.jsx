@@ -2,12 +2,12 @@ import { Component, render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { S, TABS, bootRoute, go, useStore, set } from './store.js';
 import { applyLook, flush, loadUser } from './user.js';
-import { boot, pollScores, rebuild, refresh, settle, update } from './data.js';
+import { boot, lookNow, pollScores, rebuild, refresh, settle, update } from './data.js';
 import { Icon, Toast } from './ui.jsx';
 import { Tonight, pickLists } from './tonight.jsx';
 import { Players } from './players.jsx';
 import { Defense, TeamSheet } from './defense.jsx';
-import { Draft, SlipBar, SlipSheet, Slips } from './slips.jsx';
+import { Draft, SlipBar, SlipSheet, Slips, longNow, readyNow } from './slips.jsx';
 import { Record } from './record.jsx';
 import { More } from './more.jsx';
 import { Ideas } from './ideas.jsx';
@@ -21,7 +21,7 @@ function Nav() { const n = S.user?.draft?.length || 0; const here = S.tab === 'i
 const WIDE = matchMedia('(min-width: 1360px)');
 function useWide() { const [w, setW] = useState(WIDE.matches); useEffect(() => { const f = () => setW(WIDE.matches); WIDE.addEventListener('change', f); return () => WIDE.removeEventListener('change', f); }, []); return w; }
 function App() {
-  useStore(); const wide = useWide(), V = VIEWS[S.tab], sh = S.sheet; useEffect(() => { document.title = `${NAMES[S.tab]} | Ironclad Quant`; }, [S.tab]);
+  useStore(); const wide = useWide(), V = VIEWS[S.tab], sh = S.sheet; useEffect(() => { document.title = `${NAMES[S.tab]} | Ironclad Quant`; }, [S.tab]); useEffect(lookNow, [S.tab, S.view.game, sh?.id]);
   useEffect(() => { document.querySelectorAll('a[data-rel]').forEach(a => { a.href = /\/(next)\//.test(location.pathname) ? `../${a.dataset.rel}` : `./${a.dataset.rel}`; }); });
   return <><a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a><Nav /><main id="main" tabindex="-1"><Guard k={S.tab}><V /></Guard></main>
     {wide ? <aside class="side" aria-label="Your slip"><h2>Your slip</h2><Guard k="side"><Draft /></Guard></aside> : <SlipBar />}
@@ -30,4 +30,4 @@ function App() {
 }
 bootRoute(); S.user = null; const root = document.getElementById('app'); root.textContent = ''; render(<App />, root);
 loadUser().then(() => { applyLook(); settle(); }); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook); window.addEventListener('pagehide', flush); boot();
-window.__ic = { S, set, refresh, rebuild, settle, pollScores, pickLists, ask };
+window.__ic = { S, set, refresh, rebuild, settle, pollScores, pickLists, readyNow, longNow, ask };
