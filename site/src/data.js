@@ -11,10 +11,19 @@ import { save } from './user.js';
 const REPO = 'mekwestic-arch/ironclad-quant', RAW = `https://raw.githubusercontent.com/${REPO}/kalshi-live/`, PAGES = 'https://mekwestic-arch.github.io/ironclad-quant/', MIN = 60e3;
 const web = /^https?:$/.test(location.protocol), HERE = web ? new URL(/\/(next|classic)\//.test(location.pathname) ? '../' : './', location.href).href : PAGES;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-export async function getJson(url, { tries = 2, timeout = 15000 } = {}) {
-  let last; for (let i = 0; i < tries; i++) { const c = new AbortController(), t = setTimeout(() => c.abort(), timeout); try { const r = await fetch(url, { signal: c.signal, cache: 'no-cache' }); if (r.ok) return await r.json(); last = r.status; if (r.status === 404) break; } catch (e) { last = e.message; } finally { clearTimeout(t); } await sleep(500 * (i + 1)); }
+export async function getJson(url, { tries = 2, timeout = 15000, headers } = {}) {
+  let last; for (let i = 0; i < tries; i++) { if (i) await sleep(500 * i); const c = new AbortController(), t = setTimeout(() => c.abort(), timeout); try { const r = await fetch(url, { signal: c.signal, cache: 'no-cache', headers }); if (r.ok) return await r.json(); last = r.status; if (r.status === 404) break; } catch (e) { last = e.message; } finally { clearTimeout(t); } }
   throw new Error(`${last} ${url}`);
 }
+// GitHub serves the same files from two addresses. The second is asked only if the first fails or stalls.
+const RAW_MAIN = `https://raw.githubusercontent.com/${REPO}/main/data/site/`, LIVE_2 = `https://api.github.com/repos/${REPO}/contents/live.json?ref=kalshi-live`;
+async function either(first, second, ok, wait) {
+  const good = (p) => p.then(v => { if (!ok(v)) throw new Error('unreadable file'); return v; }), a = good(first()); let asked = false;
+  const b = new Promise((yes, no) => { const go = () => { if (asked) return; asked = true; clearTimeout(t); good(second()).then(yes, no); }, t = setTimeout(go, wait); a.then(() => clearTimeout(t), go); });
+  try { return await Promise.any([a, b]); } catch (e) { throw e.errors?.[0] || e; }
+}
+const getFile = (f, ok = Boolean) => either(() => getJson(file(f)), () => getJson(`${RAW_MAIN}${f}.json`), ok, 9000);
+const getLive = () => either(() => getJson(`${RAW}live.json?t=${Math.floor(Date.now() / MIN)}`), () => getJson(LIVE_2, { tries: 1, headers: { Accept: 'application/vnd.github.raw+json' } }), okLive, 2500);
 // The last good copy of each file, so the site opens instantly and still opens with a bad connection.
 const CACHE = 'ironclad-v4';
 async function keep(name, value) { try { const c = await caches.open(CACHE); await c.put(new Request(`https://ironclad.local/${name}`), new Response(JSON.stringify(value))); } catch { /* optional */ } }
@@ -39,14 +48,14 @@ async function selfRefresh() {
 let loading = null;
 export function refresh(force = false) { if (loading) return loading; set({ busy: true }); loading = doRefresh(force).finally(() => { loading = null; set({ busy: false, now: Date.now() }); }); return loading; }
 async function doRefresh(force) {
-  let got = null, err = null; try { const l = await getJson(`${RAW}live.json?t=${Math.floor(Date.now() / MIN)}`); if (okLive(l)) got = l; } catch (e) { err = e; }
+  let got = null, err = null; try { got = await getLive(); } catch (e) { err = e; }
   const cur = S.live, better = got && (!cur || got.day > cur.day || (got.day === cur.day && got.at >= cur.at)); if (better) S.live = got;
   const l = S.live, today = etDay(Date.now()), soon = l && l.games.some(g => { const t = Date.parse(g.start) - Date.now(); return t > 0 && t < 4 * 60 * MIN; }), over = l && l.games.every(g => Date.parse(g.start) < Date.now() - 3.2 * 60 * MIN), age = minutesOld(l?.at);
   if (!l || l.day < today || over || age > (force ? 6 : soon ? 40 : 100)) { try { const mine = await selfRefresh(); if (mine && okLive(mine) && (!S.live || mine.day >= S.live.day)) S.live = mine; } catch (e) { err = e; } }
   if (S.live) { rebuild(); keep('live', S.live); } set({ phase: S.slate ? 'ok' : okBase(S.base) ? (S.live ? 'ok' : 'nolive') : 'error', note: S.slate ? '' : String(err?.message || '') });
 }
 async function loadBase() {
-  try { const b = await getJson(file('base')); if (okBase(b) && (!S.base || b.at >= S.base.at)) { S.base = b; S.baseLoaded = Date.now(); keep('base', b); rebuild(); } } catch (e) { if (!S.base) throw e; }
+  try { const b = await getFile('base', okBase); if (okBase(b) && (!S.base || b.at >= S.base.at)) { S.base = b; S.baseLoaded = Date.now(); keep('base', b); rebuild(); } } catch (e) { if (!S.base) throw e; }
 }
 export async function boot() {
   const [b, l] = await Promise.all([kept('base'), kept('live')]); if (okBase(b) && minutesOld(b.at) < 6 * 1440) { S.base = b; if (okLive(l) && l.day >= addDays(etDay(Date.now()), -1)) { S.live = l; rebuild(); set({ phase: 'ok' }); } }
@@ -54,7 +63,7 @@ export async function boot() {
   await refresh(); lazy('record'); tick(); setInterval(tick, 20e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkVersion(); } });
 }
 const lazyBusy = {};
-export async function lazy(name) { if (S[name] || lazyBusy[name]) return S[name]; lazyBusy[name] = true; const old = await kept(name); if (old && !S[name]) set({ [name]: old }); try { const j = await getJson(file(name)); set({ [name]: j }); keep(name, j); } catch { /* the page says so */ } lazyBusy[name] = false; return S[name]; }
+export async function lazy(name) { if (S[name] || lazyBusy[name]) return S[name]; lazyBusy[name] = true; const old = await kept(name); if (old && !S[name]) set({ [name]: old }); try { const j = await getFile(name); set({ [name]: j }); keep(name, j); } catch { /* the page says so */ } lazyBusy[name] = false; return S[name]; }
 
 // ---------------------------------------------------------------- the clock: what needs refreshing right now
 let lastLive = Date.now(), lastScores = 0, lastGrade = 0, lastVersion = Date.now();

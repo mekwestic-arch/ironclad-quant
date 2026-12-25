@@ -14,9 +14,14 @@ class Net:
     def __init__(self): self.live = json.load(open(ROOT / 'fixtures/live_xmas.json')); self.nights = {}; self.boards = {}; self.summaries = {}; self.props = {}; self.inj = {'injuries': []}; self.down = set(); self.calls = []; self.unknown = []
     def handle(self, route):
         u = route.request.url; self.calls.append(u); ok = lambda v: route.fulfill(status=200, headers=CORS, body=json.dumps(v)); no = lambda c=404: route.fulfill(status=c, headers=CORS, body='{}')
+        if 'api.github.com' in u and '/contents/live.json' in u: return route.abort() if 'raw' in self.down else ok(self.live)
         if 'raw.githubusercontent.com' in u:
             if 'raw' in self.down: return route.abort()
+            if 'raw 503' in self.down: return no(503)
+            if 'raw stalls' in self.down: return
             if '/live.json' in u: return ok(self.live) if self.live else no()
+            m = re.search(r'/main/data/site/(\w+)\.json', u)
+            if m: return ok(json.load(open(ROOT / f'data/site/{m[1]}.json')))
             m = re.search(r'nights/(\d{8})\.json', u); return ok(self.nights[m[1]]) if m and m[1] in self.nights else no()
         if 'espn.com' in u:
             if 'espn' in self.down: return route.abort()
@@ -28,6 +33,7 @@ class Net:
 def open_page(p, base, net, size=(390, 844), dark=False, touch=True, when='2026-12-24T23:20:00Z', path='', prep=None, browser=None, zone='America/Los_Angeles'):
     b = browser or p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']); c = b.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=2 if touch else 1, is_mobile=touch, has_touch=touch, color_scheme='dark' if dark else 'light', locale='en-US', timezone_id=zone)
     c.route(re.compile(r'^https://'), net.handle)
+    if 'pages data' in net.down: c.route(re.compile(r'^http://127.*data/site/'), lambda r: r.fulfill(status=503, body='{}'))
     if prep: c.add_init_script(prep)
     pg = c.new_page(); pg.errors = []; pg.on('pageerror', lambda e: pg.errors.append(str(e))); pg.on('console', lambda m: pg.errors.append(m.text) if m.type == 'error' and 'net::ERR' not in m.text and 'Failed to load resource' not in m.text else None)
     if when: pg.clock.install(time=when)
