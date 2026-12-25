@@ -1,0 +1,25 @@
+name: NFL price history
+on:
+  push:
+    branches: [nfl4-hist]
+    paths: ['hist.mjs', '.github/workflows/pull.yml']
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [m, e2024, e2025, e2026, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: mkdir -p out && node hist.mjs ${{ matrix.part }} 2>&1 | tee out/log_${{ matrix.part }}.txt
+      - if: always()
+        run: |
+          git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
+          git add -A out && git commit -q -m "Part ${{ matrix.part }}"
+          for i in $(seq 1 20); do git pull -q --rebase origin nfl4-hist && git push -q origin HEAD:nfl4-hist && break; sleep $((RANDOM % 8 + 2)); done
