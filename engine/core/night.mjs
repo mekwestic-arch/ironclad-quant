@@ -5,6 +5,9 @@ import { mean } from './util.mjs';
 
 const slim = (l) => [l.pid, l.s, l.k, +l.p.toFixed(3), l.src, l.gid];
 export const unslim = (a) => ({ pid: a[0], s: a[1], k: a[2], p: a[3], src: a[4], gid: a[5], id: `${a[5]}|${a[0]}|${a[1]}|${a[2]}` });
+// Slips are built from the night's two lists, leaving out games that have begun. The job saves these and the page shows these, so what is
+// offered is what gets graded. Before the first tip nothing is left out.
+export function slipsNow(slate, open, { lk = likely(slate), mt = matchups(slate) } = {}) { const on = (p) => open.has(p.gid); return readySlips(slate, { lk: lk.filter(on), mt: mt.filter(on) }); }
 export function updateNight(doc, slate, now) {
   const n = doc?.d === slate.day ? structuredClone(doc) : { v: 1, d: slate.day, games: {}, first: {}, slips: {} }, iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z');
   const open = new Set(slate.games.filter(g => Date.parse(g.start) > now && !g.lock).map(g => g.id)), mt = matchups(slate), lk = likely(slate), lg = longShots(slate), rung = new Map(slate.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p]));
@@ -14,7 +17,7 @@ export function updateNight(doc, slate, now) {
   });
   [['m', mt], ['l', lk]].forEach(([tag, list]) => list.forEach(p => { if (!open.has(p.gid)) return; const key = `${tag}|${p.gid}|${p.pid}|${p.s}`, l = legOf(p); if (!n.first[key]) n.first[key] = [l.k, +l.p.toFixed(3), iso, null]; }));
   Object.entries(n.first).forEach(([key, f]) => { const id = key.slice(2), p = rung.get(id); if (p && open.has(p.gid)) { const r = p.rungs.find(x => x.k === f[0]); f[3] = r ? +r.p.toFixed(3) : f[3]; } });
-  readySlips(slate, { lk, mt }).forEach(s => { const was = n.slips[s.key], locked = was && was.legs.some(l => !open.has(l[5])); if (!locked && s.legs.every(l => open.has(l.gid))) n.slips[s.key] = { name: s.name, p: +s.p.toFixed(3), at: iso, legs: s.legs.map(slim) }; });
+  slipsNow(slate, open, { lk, mt }).forEach(s => { const was = n.slips[s.key], locked = was && was.legs.some(l => !open.has(l[5])); if (!locked) n.slips[s.key] = { name: s.name, p: +s.p.toFixed(3), at: iso, legs: s.legs.map(slim) }; });
   return n;
 }
 // -> what the record builder expects for a night that really ran
