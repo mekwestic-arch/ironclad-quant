@@ -1,34 +1,48 @@
 // How much this week's opponent, and everything else known before kickoff, moves a player off his usual numbers.
 // Weights fitted on 100,000 player stat lines from 2020 to 2025, then checked on 2026 games they had never seen (they held up).
 // They describe how he will play. They are not a promise that the betting line is wrong.
+// Receivers, December 2026: which routes he gets, how much he is thrown to and how often he lines up inside were tested on seven seasons.
+// Each season was predicted from the other six. Together they order a receiver's catches against this week's defense clearly better than the
+// parts of the field did, in every one of the three periods tried. For yards the routes help only a little, so they count for less there.
 import { ordinal } from './util.mjs';
 import { teamName } from './teams.mjs';
 import { ZONE_SHARE, ZONE_YPT } from './ratings.mjs';
+import { INSIDE, KINDS_R, RT_CATCH, RT_SHARE, inside, part, zVol } from './roles.mjs';
 
-// pos: this defense against his position; the rest: per throw or per run, adjusted for schedule; zone: the parts of the field he works.
+// pos: this defense against his position; the rest: per throw or per run, adjusted for schedule; zone: the parts of the field he works;
+// rt: the routes he gets; vol: whether they struggle more with receivers who are thrown to a lot; side: with slot or outside receivers.
 export const W = {
-  RECY: { W: { pos: .3, ypd: .09, zone: .52 }, T: { pos: .27, ypd: .74 }, R: { pos: .25, ypd: .32 } }, REC: { W: { pos: .34, psuc: .16, zone: .48 }, T: { pos: .26, psuc: 1.26 }, R: { pos: .32, psuc: .96 } },
+  RECY: { W: { pos: .28, ypd: .1, zone: .35, rt: .6 }, T: { pos: .27, ypd: .74 }, R: { pos: .25, ypd: .32 } }, REC: { W: { pos: .33, psuc: .26, rt: 1.5, vol: .3, side: .15 }, T: { pos: .26, psuc: 1.26 }, R: { pos: .32, psuc: .96 } },
   RUSH: { R: { all: .22, ypc: .77, rsuc: .92 }, Q: { pos: .1, rsuc: .8 }, W: { all: .22, ypc: .77 } }, CAR: { R: { pos: .4, rsuc: .79 }, Q: { rsuc: .5 } },
   PASS: { Q: { pos: .28, ypd: .19, sack: -1.45 } }, PTD: { Q: { pepa: .65, pos: .1 } }, CMP: { Q: { pos: .33, psuc: .51 } }, ATT: { Q: { pos: .22 } }, INT: { Q: { pos: .35 } },
   TD: { R: { pos: .2, repa: .57 }, W: { pos: .16, ypd: .26 }, T: { pos: .11, ypd: .97 }, Q: { rsuc: .8 } }, LREC: { W: { pos: .16, ypd: .13, zone: .52 }, T: { pos: .16, ypd: .3 }, R: { pos: .16, ypd: .3 } }, LRSH: { R: { all: .12, ypc: 1.0 }, Q: { rsuc: .5 } }, KP: { K: { pepa: .3, repa: .3 } }
 };
 export const PARTS = { PASS: ['PASS'], PTD: ['PTD'], CMP: ['CMP'], ATT: ['ATT'], INT: ['INT'], RUSH: ['RUSH'], CAR: ['CAR'], RECY: ['RECY'], REC: ['REC'], TD: ['TD'], LREC: ['LREC'], LRSH: ['LRSH'], KP: ['KP'], 'R+R': ['RUSH', 'RECY'], 'P+R': ['PASS', 'RUSH'] };
 export const SOFT = 26, GOOD = 21, TOUGH = 7, TEAMS_N = 32;
-const POSKEY = { LREC: 'RECY' }, LG = { ypd: 6.3026, ypc: 4.1078 };
+const POSKEY = { LREC: 'RECY' }, LG = { ypd: 6.3026, ypc: 4.1078 }, CAP = .1;   // CAP: past 10% the top-receiver effect stopped growing in the tests
 
 export const usual = (pl, s) => (pl?.u && PARTS[s] ? PARTS[s].reduce((t, k) => t + (pl.u[k] || 0), 0) : null);
 const zoneLift = (z, share, pos) => { const w = share.map((s, i) => s * ZONE_YPT[i]), b = ZONE_SHARE[pos].map((s, i) => s * ZONE_YPT[i]), tw = w.reduce((a, v) => a + v, 0) || 1, tb = b.reduce((a, v) => a + v, 0); return z.reduce((t, v, i) => t + v[0] * (w[i] / tw - b[i] / tb), 0); };
-function liftOne(base, pl, s, opp) {
-  const T = base.teams[opp], w = W[s]?.[pl.p]; if (!T || !w) return null; let v = 0;
-  if (w.pos) v += w.pos * (T.pos[`${pl.p}.${POSKEY[s] || s}`]?.[0] ?? 0); if (w.all) v += w.all * (T.pos['A.RUSH']?.[0] ?? 0);
-  if (w.ypd) v += w.ypd * Math.log1p(T.eff.ypd / LG.ypd); if (w.ypc) v += w.ypc * Math.log1p(T.eff.ypc / LG.ypc); for (const k of ['psuc', 'pepa', 'rsuc', 'repa', 'sack']) if (w[k]) v += w[k] * T.eff[k];
-  if (w.zone && pl.zs) v += w.zone * zoneLift(T.zone, pl.zs, pl.p); return v;
+// The same for the routes he gets: catches this defense gives up on each, against an average receiver's mix.
+const routeLift = (f, share, pos) => { const w = share.map((s, i) => s * RT_CATCH[i]), b = RT_SHARE[pos].map((s, i) => s * RT_CATCH[i]), tw = w.reduce((a, v) => a + v, 0) || 1, tb = b.reduce((a, v) => a + v, 0); return f.reduce((t, v, i) => t + v * (w[i] / tw - b[i] / tb), 0); };
+// What this defense adds or takes away, piece by piece: [[piece, share of his usual], ...]. The rank is their sum against all 32.
+function pieces(base, pl, s, opp) {
+  const T = base.teams[opp], w = W[s]?.[pl.p], out = []; if (!T || !w) return null;
+  if (w.pos) out.push(['pos', w.pos * (T.pos[`${pl.p}.${POSKEY[s] || s}`]?.[0] ?? 0)]); if (w.all) out.push(['all', w.all * (T.pos['A.RUSH']?.[0] ?? 0)]);
+  if (w.ypd) out.push(['ypd', w.ypd * Math.log1p(T.eff.ypd / LG.ypd)]); if (w.ypc) out.push(['ypc', w.ypc * Math.log1p(T.eff.ypc / LG.ypc)]); for (const k of ['psuc', 'pepa', 'rsuc', 'repa', 'sack']) if (w[k]) out.push([k, w[k] * T.eff[k]]);
+  if (w.zone && pl.zs) out.push(['zone', w.zone * zoneLift(T.zone, pl.zs, pl.p)]); if (w.rt && pl.rt && T.rt) out.push(['rt', w.rt * routeLift(T.rt, pl.rt, pl.p)]);
+  if (w.vol && T.vol != null) out.push(['vol', w.vol * CAP * Math.tanh(T.vol * zVol(pl.u.TGT ?? 0) / CAP)]); if (w.side && T.vs && pl.sl) { const q = inside(pl.sl[0]); out.push(['side', w.side * (q * T.vs.slot[0][2] + (1 - q) * T.vs.wide[0][2] - (T.pos['W.REC']?.[0] ?? 0))]); } return out;
 }
+const liftOne = (base, pl, s, opp) => { const l = pieces(base, pl, s, opp); return l && l.reduce((t, x) => t + x[1], 0); };
 const blend = (pl, s, f) => { const p = PARTS[s]; if (!p) return null; if (p.length === 1) return f(p[0]); const vs = p.map(f), tot = p.reduce((t, k) => t + (pl.u[k] || 0), 0); return tot > 0 ? p.reduce((t, k, i) => t + (pl.u[k] || 0) * (vs[i] ?? 0), 0) / tot : null; };
 // Share added to (or taken off) his usual by this defense: 0.06 = 6% more than usual.
 export const lift = (base, pl, s, opp) => (pl?.u ? blend(pl, s, k => liftOne(base, pl, k, opp)) : null);
 // This opponent among all 32 defenses, seen from this player and stat: 1 = toughest, 32 = softest.
 export function matchRank(base, pl, s, opp) { const mine = lift(base, pl, s, opp); if (mine == null) return null; let r = 1; for (const t of base.order) if (t !== opp && lift(base, pl, s, t) < mine) r++; return r; }
+// The same, for showing: every piece with its rank among the 32 (seen from him) and what it is worth to him in yards, catches and so on.
+export function built(base, pl, s, opp) {
+  if (!pl?.u || !PARTS[s]) return []; return PARTS[s].flatMap(k => { const mine = pieces(base, pl, k, opp); if (!mine) return []; const u = pl.u[k] || 0, all = base.order.map(t => pieces(base, pl, k, t)); return mine.map(([p, v], i) => ({ s: k, k: p, v: v * u, rk: 1 + all.filter(l => l[i][1] < v - 1e-12).length })); });
+}
 export const word = (rk) => (rk == null ? '' : rk >= 30 ? 'Very soft' : rk >= SOFT ? 'Soft' : rk >= GOOD ? 'Good' : rk <= 3 ? 'Very tough' : rk <= TOUGH ? 'Tough' : 'Average');
 
 // ---------------------------------------------------------------- teammates out or back, the quarterback, the weather, the game itself
@@ -61,6 +75,18 @@ export function corners(base, opp, oppOuts = []) {
   return { top: list.slice(0, 3).map(c => ({ pid: c[0], n: c[1], snap: c[2], tgt: c[3], ypt: c[4], td: c[5] })), out: out.map(c => ({ pid: c[0], n: c[1], snap: c[2] })) };
 }
 
+// Which of them, and about how often: the slot corner whenever he lines up inside; outside, the two others by the side each one keeps to.
+// Corners do keep to a side (their first and second half of a season agree); receivers mostly work both. -> [{ ...corner, in, left, share }], most often first
+export function sees(base, pl, opp, oppOuts = []) {
+  const T = base.teams[opp]; if (!T?.cb?.length || !pl?.sl) return null; const gone = new Set(oppOuts), on = T.cb.filter(c => !gone.has(c[0])), nk = on.find(c => c[7] === 'N') || null, two = on.filter(c => c !== nk && c[7] !== 'N').slice(0, 2), [s, left] = pl.sl, row = (c, share, more) => ({ pid: c[0], n: c[1], snap: c[2], tgt: c[3], ypt: c[4], td: c[5], cmp: c[9] ?? null, share, ...more }), out = [];
+  if (nk) out.push(row(nk, s, { in: true, left: null })); if (two.length === 2) { const [a, b] = two.map(c => c[8] ?? .5), l = a * (1 - b) / (a * (1 - b) + b * (1 - a)); [l, 1 - l].forEach((pl2, i) => out.push(row(two[i], (1 - s) * (left * pl2 + (1 - left) * (1 - pl2)), { in: false, left: pl2 }))); } else if (two.length) out.push(row(two[0], (1 - s) / 2, { in: false, left: two[0][8] ?? .5 }));
+  return out.length ? out.sort((x, y) => y.share - x.share) : null;
+}
+// The receiver this team throws to most, among those who are playing.
+export function topTarget(base, team, outs = []) { const l = (base.byTeam?.[team] || []).filter(([id, p]) => p.p === 'W' && !p.old && !outs.includes(id) && (p.u.TGT || 0) >= 4).sort((a, b) => b[1].u.TGT - a[1].u.TGT)[0]; return l ? l[0] : null; }
+// How soft this defense is on one kind of use, in catches: -> [rank, how much more or less than usual (or null)]. 32nd is the softest.
+export function useRank(T, k) { if (!T?.kd || !T.vs) return null; const c = k === 'first' ? 'no1' : k; if (T.vs[c]) return [T.vs[c][0][1], Math.exp(T.vs[c][0][2]) - 1]; if (k === 'short') return [T.depth[1], null]; if (k === 'deep') return [T.depth[3], null]; const i = KINDS_R.findIndex(x => x[0] === k); return i < 0 ? null : [T.kd[i][1], Math.exp(T.kd[i][0]) - 1]; }
+
 // ---------------------------------------------------------------- the reasons, in plain words
 const SPOT = { Q: 'quarterbacks', R: 'running backs', W: 'receivers', T: 'tight ends' }, NOUN = { PASS: 'passing yards', PTD: 'passing touchdowns', CMP: 'completions', ATT: 'attempts', INT: 'interceptions', RUSH: 'rushing yards', CAR: 'carries', RECY: 'receiving yards', REC: 'catches', TD: 'touchdowns' };
 const DEEP = ['behind the line', 'on short throws', '10 to 19 yards downfield', 'on throws of 20+ yards'], pct = (v) => `${Math.abs(Math.round(100 * v))}%`, nthMost = (n) => (n === 1 ? 'most' : `${ordinal(n)} most`), nthFew = (n) => (n === 1 ? 'fewest' : `${ordinal(n)} fewest`), and = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0]);
@@ -71,7 +97,12 @@ export function reasons(base, { pid, pl, stat, opp, team, outs = [], oppOuts = [
   if (runs && pl.p !== 'Q') { const rk = T.rk.ypc, v = T.per.ypc[0]; if (rk >= 25) add('run', 1, 5.4, `${The} give up ${v.toFixed(1)} yards a carry (${ordinal(rk)} of ${N} once you adjust for who they've played).`); else if (rk <= 7) add('run', -1, 5.4, `${The} give up just ${v.toFixed(1)} yards a carry (${ordinal(rk)} of ${N}).`); }
   if (throws) {
     const rk = T.rk.ypd; if (rk >= 26) add('pass', 1, 4.4, `${The} have the ${rk === N ? 'worst' : `${ordinal(N + 1 - rk)} worst`} pass defense per throw.`); else if (rk <= 6) add('pass', -1, 4.4, `${The} have the ${rk === 1 ? 'best' : `${ordinal(rk)} best`} pass defense per throw.`);
-    if (pl.zs && pl.p !== 'Q') { const d = [0, 1, 2, 3].map(k => ({ k, share: Math.round(100 * (pl.zs[k * 3] + pl.zs[k * 3 + 1] + pl.zs[k * 3 + 2])), rk: T.depth[k] })).filter(z => z.share >= (z.k === 3 ? 18 : z.k === 0 ? 25 : 30) && (z.rk >= 25 || z.rk <= 7)).sort((a, b) => b.share * Math.abs(b.rk - 16.5) - a.share * Math.abs(a.rk - 16.5))[0]; if (d) add('zone', d.rk >= 25 ? 1 : -1, 4.6, `${d.share}% of his targets come ${DEEP[d.k]}, where ${the} give up the ${d.rk >= 25 ? nthMost(N + 1 - d.rk) : nthFew(d.rk)} yards.`); }
+    if (pl.zs && pl.p !== 'Q' && !(pl.p === 'W' && stat === 'REC')) { const d = [0, 1, 2, 3].map(k => ({ k, share: Math.round(100 * (pl.zs[k * 3] + pl.zs[k * 3 + 1] + pl.zs[k * 3 + 2])), rk: T.depth[k] })).filter(z => z.share >= (z.k === 3 ? 18 : z.k === 0 ? 25 : 30) && (z.rk >= 25 || z.rk <= 7)).sort((a, b) => b.share * Math.abs(b.rk - 16.5) - a.share * Math.abs(a.rk - 16.5))[0]; if (d) add('zone', d.rk >= 25 ? 1 : -1, 4.6, `${d.share}% of his targets come ${DEEP[d.k]}, where ${the} give up the ${d.rk >= 25 ? nthMost(N + 1 - d.rk) : nthFew(d.rk)} yards.`); }
+    if (parts.some(k => k === 'REC' || k === 'RECY' || k === 'LREC') && pl.rt && T.kd && pl.p === 'W') {   // how he is used, against what they give up to it
+      const r = KINDS_R.slice(0, 9).map(([, name], i) => ({ name, share: part(pl.rt, i), more: part(pl.rt, i) - part(RT_SHARE[pl.p], i), v: T.kd[i][0], rk: T.kd[i][1] })).filter(z => z.share >= .09 && z.more >= .012 && (z.rk >= 25 || z.rk <= 7)).sort((a, b) => Math.abs(b.v * b.more) - Math.abs(a.v * a.more))[0]; if (r) add('route', r.rk >= 25 ? 1 : -1, 4.9, `${r.name} are ${pct(r.share)} of his throws, more than most, and ${the} give up the ${r.rk >= 25 ? nthMost(N + 1 - r.rk) : nthFew(r.rk)} catches on them.`);
+      const q = stat === 'RECY' ? 1 : 0, noun = q ? 'yards' : 'catches', say = (k, w, text) => { const [raw, rk] = T.vs[k][q], up = raw >= 1; if ((rk >= 25 || rk <= 8) && (rk >= 25) === up && Math.abs(raw - 1) >= .05) add(k, up ? 1 : -1, w, text(`get ${pct(raw - 1)} ${up ? 'more' : 'fewer'} ${noun} than usual against ${the} (${ordinal(rk)} of ${N}).`)); };
+      if (pl.sl) { if (pl.sl[0] >= .42) say('slot', 5, t => `He works mostly from the slot, and slot receivers ${t}`); else if (pl.sl[0] >= INSIDE) say('slot', 4.5, t => `He lines up in the slot a lot, and slot receivers ${t}`); else if (pl.sl[0] <= .28) say('wide', 4.5, t => `He plays outside, and outside receivers ${t}`); const star = topTarget(base, team || pl.t, outs) === pid, x = (T.vol ?? 0) * zVol(pl.u.TGT ?? 0), n = out.length; if (star && T.vs.no1[q][0] >= 1 === x >= 0) say('no1', 4.8, t => `Top receivers ${t}`); if (!q && out.length === n && Math.abs(x) >= .05 && zVol(pl.u.TGT ?? 0) >= .5) add('no1', x > 0 ? 1 : -1, 4.6, x > 0 ? `${The} have more trouble with the receivers who are thrown to most than with the rest.` : `The receivers who are thrown to most do worse against ${the} than the rest do.`); }
+    }
     if (pl.p === 'Q' && T.rk.sack <= 5) add('rush', -1, 4, `${The} sack the quarterback more than almost anyone (${T.rk.sack === 1 ? 'most' : `${ordinal(T.rk.sack)} most`} per dropback).`); else if (pl.p === 'Q' && T.rk.sack >= 28) add('rush', 1, 3.4, `${The} rarely get to the quarterback (${ordinal(N + 1 - T.rk.sack)} fewest sacks per dropback).`);
   }
   if (stat === 'TD') { const run = pl.p === 'R' || pl.p === 'Q', rk = run ? T.rk['per.rtd'] : T.rk['per.ptd'], v = run ? T.per.rtd[0] : T.per.ptd[0]; if (rk >= 25) add('td', 1, 5.6, `${The} allow ${v.toFixed(1)} ${run ? 'rushing' : 'passing'} touchdowns a game (${rk === N ? 'most' : `${ordinal(N + 1 - rk)} most`}).`); else if (rk <= 6) add('td', -1, 5.2, `${The} allow only ${v.toFixed(1)} ${run ? 'rushing' : 'passing'} touchdowns a game.`); if (pl.rz && pl.rz[0] + pl.rz[1] >= 2) add('rz', 1, 3.6, `He gets ${pl.rz[0] >= pl.rz[1] ? `${pl.rz[0].toFixed(1)} targets inside the 20` : `${pl.rz[1].toFixed(1)} carries inside the 10`} a game.`); }

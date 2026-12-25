@@ -1,7 +1,7 @@
 // Season record: every week replayed with the site's own lists, plus the file behind "Test an idea".
 import { boxOf, gradeLeg, gradeSlip, tally, weekLists, weekSlate } from './replay.mjs';
 import { statOf } from './box.mjs';
-import { wind } from './matchup.mjs';
+import { built, wind } from './matchup.mjs';
 import { STAT_NAME } from './slate.mjs';
 import { etHour, sum } from './util.mjs';
 
@@ -22,14 +22,15 @@ export function gradeWeek(L, box, boardLegs) {
 }
 
 export const LAB_STATS = ['PASS', 'PTD', 'CMP', 'ATT', 'RUSH', 'CAR', 'R+R', 'RECY', 'REC', 'TD'];
-export const LAB_COLS = [['wk', 1], ['pid', 2], ['stat', 1], ['pos', 1], ['line', 2], ['p', 2], ['val', 2], ['rank', 1], ['posRk', 1], ['effRk', 1], ['tdRk', 1], ['flags', 2], ['hits', 1], ['ratio', 1], ['snap', 1], ['spread', 1], ['total', 1], ['opp', 1]];
-export const FLAG = { home: 1, night: 2, out: 4, cbout: 8, dome: 16, windy: 32, kal: 64, his: 128, gold: 256, back: 512, big: 1024 };
+export const LAB_COLS = [['wk', 1], ['pid', 2], ['stat', 1], ['pos', 1], ['line', 2], ['p', 2], ['val', 2], ['rank', 1], ['posRk', 1], ['effRk', 1], ['tdRk', 1], ['flags', 2], ['hits', 1], ['ratio', 1], ['snap', 1], ['spread', 1], ['total', 1], ['opp', 1], ['role', 1], ['rtRk', 1]];
+export const FLAG = { home: 1, night: 2, out: 4, cbout: 8, dome: 16, windy: 32, kal: 64, his: 128, gold: 256, back: 512, big: 1024 }, ROLE_BIT = { slot: 1, wide: 2, short: 4, deep: 8, hands: 16, first: 32 };
 const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return typeof btoa === 'function' ? btoa(s) : Buffer.from(u8).toString('base64'); }, byte = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const POSKEY = { 'R+R': 'RUSH', LREC: 'RECY', LRSH: 'RUSH' };
 
 export function buildRecord(S, { from, labFrom = from, live = {}, left = {}, liveFrom = LIVE_FROM, log = () => {} } = {}) {
   const weeks = [...new Set(S.games.map(g => g.wk))].filter(w => w >= Math.min(from, labFrom)), out = [], rows = [], pids = [], pidIx = new Map(), cal = Array.from({ length: 20 }, () => [0, 0, 0]), names = {}, used = [];
   const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
+  const memo = new Map(), rtOf = (base, pid, pl, opp) => { if (pl.p !== 'W') return 0; const k = `${base.wk}|${pid}`; if (!memo.has(k)) memo.set(k, built(base, pl, 'REC', opp).find(x => x.k === 'rt')?.rk || 0); return memo.get(k); };   // how soft they are on the routes he gets
   weeks.forEach(wk => {
     const n = weekSlate(S, wk); if (!n) return; const box = boxOf(S, wk), wi = used.push(wk) - 1;
     const L = live[wk]?.lists ? live[wk] : null; if (wk >= from && (L || !left[wk])) {      // a week that has begun shows up once one of its games with saved picks is graded
@@ -41,7 +42,7 @@ export function buildRecord(S, { from, labFrom = from, live = {}, left = {}, liv
       const r = box.get(`${p.gid}|${p.pid}`); if (!r) return; const v = statOf(r, p.s); if (wk >= from) p.rungs.forEach(q => { if (q.src !== 'kal') return; const b = Math.min(19, Math.floor(q.p * 20)); cal[b][0]++; cal[b][1] += q.p; cal[b][2] += v >= q.k ? 1 : 0; });
       if (!LAB_STATS.includes(p.s) || p.u == null) return; const w = n.slate.players.get(p.pid), T = n.base.teams[w.opp], pl = w.pl, g = w.game, run = p.s === 'RUSH' || p.s === 'CAR' || (p.s === 'R+R' && pl.p === 'R') || (p.s === 'TD' && (pl.p === 'R' || pl.p === 'Q')), sp = g.spread == null ? 0 : w.home ? g.spread : -g.spread, cb = (T.cb || []).some(c => c[2] >= 60 && w.oppOuts.includes(c[0]));
       rows.push([wi, pix(p.pid), LAB_STATS.indexOf(p.s), 'QRWT'.indexOf(pl.p), Math.round(p.line * 2), Math.round(p.p * 1000), Math.max(0, v), p.rank, T.pos[`${pl.p}.${POSKEY[p.s] || p.s}`]?.[1] || 0, run ? T.rk.ypc : T.rk.ypd, run ? T.rk['per.rtd'] : T.rk['per.ptd'],
-        (w.home ? FLAG.home : 0) | (etHour(g.start) >= 19 ? FLAG.night : 0) | (p.out.v >= 0.03 ? FLAG.out : 0) | (cb ? FLAG.cbout : 0) | (g.roof === 'dome' || g.roof === 'closed' ? FLAG.dome : 0) | (wind(g) >= 0.4 ? FLAG.windy : 0) | (p.src !== 'line' ? FLAG.kal : 0) | (p.kind && p.big ? FLAG.his : 0) | (pl.mot?.[1] ? FLAG.gold : 0) | (p.out.v <= -0.03 ? FLAG.back : 0) | (p.big ? FLAG.big : 0), p.hits, byte(100 * p.u / p.line), byte(pl.snap?.[0] || 0), byte(sp * 2 + 100), byte((g.total || 44) * 2), n.base.order.indexOf(w.opp)]);
+        (w.home ? FLAG.home : 0) | (etHour(g.start) >= 19 ? FLAG.night : 0) | (p.out.v >= 0.03 ? FLAG.out : 0) | (cb ? FLAG.cbout : 0) | (g.roof === 'dome' || g.roof === 'closed' ? FLAG.dome : 0) | (wind(g) >= 0.4 ? FLAG.windy : 0) | (p.src !== 'line' ? FLAG.kal : 0) | (p.kind && p.big ? FLAG.his : 0) | (pl.mot?.[1] ? FLAG.gold : 0) | (p.out.v <= -0.03 ? FLAG.back : 0) | (p.big ? FLAG.big : 0), p.hits, byte(100 * p.u / p.line), byte(pl.snap?.[0] || 0), byte(sp * 2 + 100), byte((g.total || 44) * 2), n.base.order.indexOf(w.opp), (pl.tg || []).reduce((t, k) => t | (ROLE_BIT[k] || 0), 0), rtOf(n.base, p.pid, pl, w.opp)]);
     });
   });
   const N = rows.length, cols = {}; LAB_COLS.forEach(([name, size], c) => { const a = new Uint8Array(N * size); rows.forEach((r, i) => { a[i * size] = r[c] & 255; if (size === 2) a[i * size + 1] = (r[c] >> 8) & 255; }); cols[name] = b64(a); });
