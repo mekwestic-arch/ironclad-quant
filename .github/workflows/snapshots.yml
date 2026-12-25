@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write        # only to start one of the jobs below when GitHub forgot to
 
 concurrency:
   group: line-snapshots
@@ -47,3 +48,20 @@ jobs:
             sleep 5
           done
           exit 1
+      # GitHub starts scheduled jobs late, and sometimes not at all. If one that keeps the sites fresh isn't running and hasn't
+      # started for too long (minutes after the colon), start it from here.
+      - name: Make sure the other jobs are running
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for job in kalshi-live.yml:50 nfl-live.yml:50 nightly.yml:1020 nfl-nightly.yml:900; do
+            w=${job%:*}; most=${job#*:}
+            runs=$(gh run list -R "$GITHUB_REPOSITORY" -w "$w" -L 6 --json status,createdAt) || { echo "$w: could not check"; continue; }
+            busy=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+            age=$(jq '((now - ([.[].createdAt | fromdateiso8601] | max // 0)) / 60) | floor' <<<"$runs")
+            echo "$w: $busy running or waiting, last started $age minutes ago"
+            if [ "$busy" = 0 ] && [ "$age" -gt "$most" ]; then gh workflow run "$w" -R "$GITHUB_REPOSITORY" --ref main && echo "  started it"; fi
+          done
