@@ -11,7 +11,7 @@ import { addDays, etDay } from '../core/util.mjs';
 import { TEAMS } from '../core/teams.mjs';
 import { buildLive, kalshiCode, pickDay, started } from '../core/feed.mjs';
 import { buildSlate } from '../core/slate.mjs';
-import { updateNight } from '../core/night.mjs';
+import { savedPicks, updateNight } from '../core/night.mjs';
 import { fetchProps } from './fetch_season.mjs';
 import { getJson, pool, readJson, sleep, writeJson } from './net.mjs';
 import { NOVIG_STAT, NOVIG_URL } from '../core/novig.mjs';
@@ -31,6 +31,7 @@ export async function reading({ base, prev, prevNight, now = Date.now(), log = c
   const novig = await novigMarkets(now).catch(e => { warn.push(`novig ${e.message}`); return null; });   // if Novig is down, everything else still saves
   const soon = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => !started(g, now) && Date.parse(g.start) - now < 30 * H && TEAMS[g.home] && TEAMS[g.away]).map(g => ({ code: kalshiCode(d, g.away, g.home), start: g.start }))), kal = markets ? buildDoc(markets, soon, now) : null;
   const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, nov: novig, prev, now }), slate = buildSlate(base, live), night = updateNight(prevNight, slate, now), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
+  live.picks = savedPicks(night, live.games.filter(g => g.lock));   // from tip-off on, the site shows the picks as they were saved
   live.sched = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => d > live.day && TEAMS[g.home] && TEAMS[g.away]).map(g => [d, g.start, g.away, g.home]));
   warn.forEach(w => log('  note:', w)); return { live, night, kal, next, plays: slate.plays.length, pre: pre.length };
 }

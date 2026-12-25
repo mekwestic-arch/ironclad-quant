@@ -20,6 +20,8 @@ export function updateNight(doc, slate, now) {
   slipsNow(slate, open, { lk, mt }).forEach(s => { const was = n.slips[s.key], locked = was && was.legs.some(l => !open.has(l[5])); if (!locked) n.slips[s.key] = { name: s.name, p: +s.p.toFixed(3), at: iso, legs: s.legs.map(slim) }; });
   return n;
 }
+// What the site shows for games that have begun: the picks as they were saved at the tip.
+export const savedPicks = (n, games) => Object.fromEntries(games.filter(g => n?.games?.[g.id]).map(g => { const { match, likely } = n.games[g.id]; return [g.id, { match, likely }]; }));
 // -> what the record builder expects for a night that really ran
 export function closeNight(n) {
   const g = Object.values(n.games || {}); if (!g.length) return null;
