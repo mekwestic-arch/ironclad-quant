@@ -1,23 +1,21 @@
 webkit 27.2
-tennis now first screen after 1263 ms
-  Today | 2 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.0
+tennis now first screen after 1131 ms
+  Today | 5 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.0
   lab Won 52.7% 574 of 1,090 Prices said 47.3% After costs +8.3% of every bet First and second half +7.1 / +3.8 points against the price
   live file [ '2026-12-25T09:06:59Z', false, 0 ] errors [] failed []
-tennis now_se first screen after 463 ms
-  Today | 2 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.0
+tennis now_se first screen after 728 ms
+  Today | 5 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.0
   lab Won 52.7% 574 of 1,090 Prices said 47.3% After costs +8.3% of every bet First and second half +7.1 / +3.8 points against the price
   live file [ '2026-12-25T09:06:59Z', false, 0 ] errors [] failed []
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-page.waitForSelector: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('.play') to be visible
-
-    at /home/runner/work/ironclad-quant/ironclad-quant/check.mjs:18:300 {
-  log: [ "  - waiting for locator('.play') to be visible" ],
-  name: 'TimeoutError'
-}
-
-Node.js v22.24.0
+tennis oct Today | 4 on now, 102 matches in the next 24 hours | just now
+  quick taps {"closeThenTab":true,"backFromTab":true,"closeThenOther":true,"closedAgain":true,"playerOverMatch":true,"bothQuickly":true,"phoneBack":true}
+  slip saved 1
+  still there after reload 1 errors [] failed []
+tennis oct_se Today | 4 on now, 102 matches in the next 24 hours | just now
+  quick taps {"closeThenTab":true,"backFromTab":true,"closeThenOther":true,"closedAgain":true,"playerOverMatch":true,"bothQuickly":true,"phoneBack":true}
+  slip saved 1
+  still there after reload 1 errors [] failed []
+nba Christmas Day | Fri, Dec 25. 5 games from 9:00 AM | just now 8 cards 4.0.6
+  tennis link leads to https://mekwestic-arch.github.io/ironclad-quant/tennis/ Today errors [] failed []
+nfl Week 16 | 15 of 16 games to come, next today, 10:00 AM | 11 min ago 20 cards 4.0.5
+  tennis link leads to https://mekwestic-arch.github.io/ironclad-quant/tennis/ Today errors [] failed []
