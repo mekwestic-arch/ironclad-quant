@@ -1,12 +1,12 @@
 webkit 27.2
-tennis now first screen after 1132 ms
-  Today | 5 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.1
-  lab Won 52.7% 572 of 1,085 Prices said 47.3% After costs +8.5% of every bet First and second half +7.3 / +3.7 points against the price
-  live file [ '2026-12-25T09:13:50Z', false, 0 ] errors [] failed []
-tennis now_se first screen after 873 ms
-  Today | 6 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.1
-  lab Won 52.7% 572 of 1,085 Prices said 47.3% After costs +8.5% of every bet First and second half +7.3 / +3.7 points against the price
-  live file [ '2026-12-25T09:13:50Z', false, 0 ] errors [] failed []
+tennis now first screen after 1174 ms
+  Today | 2 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.2
+  lab Won 52.7% 572 of 1,085 Prices said 47.3% After costs +8.2% of every bet First and second half +7.3 / +3.7 points against the price
+  live file [ '2026-12-25T09:23:14Z', false, 0 ] errors [] failed []
+tennis now_se first screen after 1101 ms
+  Today | 2 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.2
+  lab Won 52.7% 572 of 1,085 Prices said 47.3% After costs +8.2% of every bet First and second half +7.3 / +3.7 points against the price
+  live file [ '2026-12-25T09:23:14Z', false, 0 ] errors [] failed []
 tennis oct Today | 4 on now, 102 matches in the next 24 hours | just now
   quick taps {"closeThenTab":true,"backFromTab":true,"closeThenOther":true,"closedAgain":true,"playerOverMatch":true,"bothQuickly":true,"phoneBack":true}
   slip saved 1
@@ -15,7 +15,7 @@ tennis oct_se Today | 4 on now, 102 matches in the next 24 hours | just now
   quick taps {"closeThenTab":true,"backFromTab":true,"closeThenOther":true,"closedAgain":true,"playerOverMatch":true,"bothQuickly":true,"phoneBack":true}
   slip saved 1
   still there after reload 1 errors [] failed []
-nba Christmas Day | Fri, Dec 25. 5 games from 9:00 AM | 8 min ago 8 cards 4.0.6
+nba Christmas Day | Fri, Dec 25. 5 games from 9:00 AM | 14 min ago 8 cards 4.0.6
   tennis link leads to https://mekwestic-arch.github.io/ironclad-quant/tennis/ Today errors [] failed []
-nfl Week 16 | 15 of 16 games to come, next today, 10:00 AM | 3 min ago 20 cards 4.0.5
+nfl Week 16 | 15 of 16 games to come, next today, 10:00 AM | 9 min ago 20 cards 4.0.5
   tennis link leads to https://mekwestic-arch.github.io/ironclad-quant/tennis/ Today errors [] failed []
