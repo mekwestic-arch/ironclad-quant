@@ -1,21 +1,21 @@
 webkit 27.2
-tennis now first screen after 1174 ms
-  Today | 2 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.2
-  lab Won 52.7% 572 of 1,085 Prices said 47.3% After costs +8.2% of every bet First and second half +7.3 / +3.7 points against the price
-  live file [ '2026-12-25T09:23:14Z', false, 0 ] errors [] failed []
-tennis now_se first screen after 1101 ms
-  Today | 2 min ago | No matches in the next few days | Next up: United Cup, from Friday, January 1. Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season. | Look at past days | Coming up | United  1.0.2
-  lab Won 52.7% 572 of 1,085 Prices said 47.3% After costs +8.2% of every bet First and second half +7.3 / +3.7 points against the price
-  live file [ '2026-12-25T09:23:14Z', false, 0 ] errors [] failed []
-tennis oct Today | 4 on now, 102 matches in the next 24 hours | just now
-  quick taps {"closeThenTab":true,"backFromTab":true,"closeThenOther":true,"closedAgain":true,"playerOverMatch":true,"bothQuickly":true,"phoneBack":true}
-  slip saved 1
-  still there after reload 1 errors [] failed []
-tennis oct_se Today | 4 on now, 102 matches in the next 24 hours | just now
-  quick taps {"closeThenTab":true,"backFromTab":true,"closeThenOther":true,"closedAgain":true,"playerOverMatch":true,"bothQuickly":true,"phoneBack":true}
-  slip saved 1
-  still there after reload 1 errors [] failed []
-nba Christmas Day | Fri, Dec 25. 5 games from 9:00 AM | 14 min ago 8 cards 4.0.6
-  tennis link leads to https://mekwestic-arch.github.io/ironclad-quant/tennis/ Today errors [] failed []
-nfl Week 16 | 15 of 16 games to come, next today, 10:00 AM | 9 min ago 20 cards 4.0.5
-  tennis link leads to https://mekwestic-arch.github.io/ironclad-quant/tennis/ Today errors [] failed []
+nba 4.2.4 first cards after 1418 ms Christmas Day | Fri, Dec 25. 4 of 5 games to come | 3 min ago
+   SAS at NYK numbers after 2000 ms: 5 of 13, 23% to get there | 5 of 13, 22% to get there | 6, hit
+  slips ladder 2 legs 53%, four 4 legs 44%, match 3 legs 11%; long shots 7
+  errors [] failed []
+nfl 4.0.7 first cards after 1422 ms Week 16 | 1 on now, 14 of 16 games to come | 4 min ago
+   GB at CHI numbers after 333 ms: 0 of 75, 34% to get there | 20 of 48, 76% to get there | 0 of 77, 32% to get there
+  slips ladder 3 legs 47%, stack 2 legs 47%, four 4 legs 50%, td 2 legs 48%, match 3 legs 13%; long shots 8
+  errors [] failed []
+nba_se 4.2.4 first cards after 412 ms Christmas Day | Fri, Dec 25. 4 of 5 games to come | 4 min ago
+   SAS at NYK numbers after 969 ms: 5 of 13, 23% to get there | 5 of 13, 22% to get there | 6, hit
+  slips ladder 2 legs 53%, four 4 legs 44%, match 3 legs 11%; long shots 7
+  errors [] failed []
+nfl_se 4.0.7 first cards after 417 ms Week 16 | 1 on now, 14 of 16 games to come | 4 min ago
+   GB at CHI numbers after 389 ms: 0 of 75, 34% to get there | 20 of 48, 76% to get there | 0 of 77, 32% to get there
+  slips ladder 3 legs 47%, stack 2 legs 47%, four 4 legs 50%, td 2 legs 48%, match 3 legs 13%; long shots 8
+  errors [] failed []
+tennis oct 1.0.3 20261013: Likely four | headings Tuesday, October 13
+  errors [] failed []
+tennis oct_se 1.0.3 20261013: Likely four | headings Tuesday, October 13
+  errors [] failed []
