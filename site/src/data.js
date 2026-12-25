@@ -96,7 +96,8 @@ function howOften() {
   return (id) => (mine.has(id) ? 36e3 : seen.has(id) ? 70e3 : S.tab === 'slips' ? 120e3 : Infinity);
 }
 // Opening a tab, a game or a player that shows live numbers asks for them at once instead of waiting for the next round.
-export function lookNow() { if (Date.now() - lastScores < 4e3) return; const wait = howOften(); if (begun().some(g => !S.boxes.has(g.id) && Number.isFinite(wait(g.id)))) { lastScores = Date.now(); pollScores(); } }
+const asked = new Map();
+export function lookNow() { const l = begun(); if (!l.length) return; const wait = howOften(), now = Date.now(); l.filter(g => Number.isFinite(wait(g.id)) && !S.boxes.has(g.id) && now - (asked.get(g.id) || 0) > 15e3).slice(0, 12).forEach(g => { asked.set(g.id, now); loadBox(g.id); }); }
 export async function loadBox(gid) {
   try { const s = parseSummary(await getJson(`${SITE}/summary?event=${gid}`, { timeout: 20000 })); if (!s) return null; const box = { at: Date.now(), done: s.done, state: s.state, home: s.home, away: s.away, score: s.score, wp: s.wp, by: new Map(s.box.map(r => [r[B.pid], r])) }; S.boxes.set(gid, box); ping(); return box; } catch { return null; }
 }
