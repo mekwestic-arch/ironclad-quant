@@ -18,8 +18,9 @@ function writeWeek(root, year, w) {
   if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') === s) return false; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); return true;
 }
 const sane = (g) => g.box.length >= 20 && g.score?.every(v => Number.isFinite(v)) && g.box.filter(r => r[B.pos] === 'Q').length >= 2;
-// Snap counts arrive a little later than the rest. Until then, his last known share.
-function fillSnaps(g, lastSnap) { if (g.box.reduce((s, r) => s + (r[B.snap] || 0), 0) > 0) return g; g.box.forEach(r => { r[B.snap] = lastSnap.get(r[B.pid]) ?? (r[B.att] >= 10 ? 95 : r[B.tgt] + r[B.car] >= 5 ? 60 : 25); }); g.guess = 1; return g; }
+// Snap counts arrive a little later than the rest. Until then, his last known share, or more if he was clearly on the field a lot. Marked as a guess, and never shown.
+const atLeast = (r) => (r[B.att] >= 10 ? 95 : r[B.tgt] + r[B.car] >= 12 ? 55 : r[B.tgt] + r[B.car] >= 5 ? 45 : 0);
+export function fillSnaps(g, lastSnap) { if (g.box.reduce((s, r) => s + (r[B.snap] || 0), 0) > 0) return g; g.box.forEach(r => { r[B.snap] = Math.max(lastSnap.get(r[B.pid]) ?? 25, atLeast(r)); }); g.guess = 1; return g; }
 
 export async function updateSeason(root, year, { log = console.log, now = Date.now(), skip = false } = {}) {
   const have = new Map(readSeason(root, year).map(w => [w.wk, w])), sum = { new: 0, better: 0, espn: 0, files: 0, failed: 0 }, lastSnap = new Map(), who = new Map(); [...have.values()].forEach(w => { Object.entries(w.names).forEach(([id, n]) => who.set(+id, n)); w.games.forEach(g => g.box.forEach(r => { if (r[B.snap] > 0) lastSnap.set(r[B.pid], r[B.snap]); })); });
