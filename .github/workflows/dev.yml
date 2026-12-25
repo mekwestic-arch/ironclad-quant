@@ -1,0 +1,40 @@
+name: NFL dev check
+on:
+  push:
+    branches: [nfl4-dev]
+permissions:
+  contents: write
+concurrency:
+  group: nfl4-dev
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Nightly
+        run: |
+          git config --global user.name "ironclad-snapshots"
+          git config --global user.email "ironclad-snapshots@users.noreply.github.com"
+          mkdir -p /tmp/live /tmp/out
+          (time node nfl/engine/jobs/nightly.mjs) 2>&1 | tee /tmp/out/nightly.txt
+        env:
+          LIVE_DIR: /tmp/live
+      - name: One live reading
+        run: |
+          git worktree add -q --detach /tmp/lv && cd /tmp/lv && git checkout -q --orphan nfl-live-test && git rm -rfq . && echo test > README.md && git add README.md && git commit -q -m Start && git push -q -f origin HEAD:nfl-live-test && cd -
+          (time node nfl/engine/jobs/live.mjs) 2>&1 | tee /tmp/out/live.txt
+        env:
+          LIVE_DIR: /tmp/lv
+          LIVE_BRANCH: nfl-live-test
+          OWN_BASE: '1'
+          ONCE: '1'
+      - name: Save what came out
+        if: always()
+        run: |
+          cp -r nfl/data/site /tmp/out/ || true; cp -r nfl/data/season/2026 /tmp/out/season || true
+          git worktree add -q --detach /tmp/ob && cd /tmp/ob && git checkout -q --orphan nfl4-out && git rm -rfq . && cp -r /tmp/out/. . && git add -A && git commit -q -m "Output" && git push -q -f origin HEAD:nfl4-out

@@ -1,0 +1,10 @@
+// Wind, temperature and rain at kickoff, from Open-Meteo (free, no key). ESPN gives the temperature but never the wind, and wind is the
+// one kind of weather that clearly changes passing.
+export const PLACE = { BAL: [39.278, -76.623], BUF: [42.774, -78.787], CAR: [35.226, -80.853], CHI: [41.862, -87.617], CIN: [39.096, -84.516], CLE: [41.506, -81.7], DEN: [39.744, -105.02], GB: [44.501, -88.062], JAX: [30.324, -81.637], KC: [39.049, -94.484], MIA: [25.958, -80.239], NE: [42.091, -71.264], NYG: [40.814, -74.075], NYJ: [40.814, -74.075], PHI: [39.901, -75.168], PIT: [40.447, -80.016], SEA: [47.595, -122.332], SF: [37.403, -121.97], TB: [27.976, -82.503], TEN: [36.167, -86.771], WAS: [38.908, -76.865] };
+export const weatherUrl = (homes) => { const h = homes.filter(t => PLACE[t]); return `https://api.open-meteo.com/v1/forecast?latitude=${h.map(t => PLACE[t][0]).join()}&longitude=${h.map(t => PLACE[t][1]).join()}&hourly=temperature_2m,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&forecast_days=9`; };
+// The three hours of the game, averaged. -> { gameId: { wind, gust, temp, rain } }
+export function readWeather(j, games) {
+  const list = Array.isArray(j) ? j : [j], out = {}; games.filter(g => PLACE[g.home]).forEach((g, i) => { const h = list[i]?.hourly; if (!h?.time?.length) return; const t0 = Date.parse(g.start) / 1000, at = h.time.map((t, k) => [t, k]).filter(([t]) => t >= t0 - 1800 && t <= t0 + 3 * 3600).map(x => x[1]); if (!at.length) return; const avg = (k) => { const v = at.map(q => h[k]?.[q]).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }, top = (k) => Math.max(0, ...at.map(q => h[k]?.[q] || 0));
+    const wind = avg('wind_speed_10m'), temp = avg('temperature_2m'), prob = top('precipitation_probability'), snow = top('snowfall') > 0; out[g.id] = { wind: wind == null ? null : Math.round(wind), gust: Math.round(top('wind_gusts_10m')), temp: temp == null ? null : Math.round(temp), rain: prob >= 45 ? (snow || temp <= 32 ? 'Snow' : 'Rain') : null }; });
+  return out;
+}

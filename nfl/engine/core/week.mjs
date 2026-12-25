@@ -1,0 +1,21 @@
+// The week's official picks. Each game's picks are whatever the lists showed at the last reading before its kickoff; after that they
+// can't change. Also remembers the first price shown for each pick, so we can see whether prices moved our way.
+import { legOf, likely, longShots, matchups, readySlips, scorers } from './lists.mjs';
+import { mean } from './util.mjs';
+
+const slim = (l) => [l.pid, l.s, l.k, +l.p.toFixed(3), l.src, l.gid];
+export const unslim = (a) => ({ pid: a[0], s: a[1], k: a[2], p: a[3], src: a[4], gid: a[5], id: `${a[5]}|${a[0]}|${a[1]}|${a[2]}` });
+export function updateWeek(doc, slate, now) {
+  const n = doc?.wk === slate.wk ? structuredClone(doc) : { v: 1, wk: slate.wk, games: {}, first: {}, slips: {} }, iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const open = new Set(slate.games.filter(g => Date.parse(g.start) > now && !g.lock).map(g => g.id)), mt = matchups(slate), lk = likely(slate), td = scorers(slate), lg = longShots(slate), plays = new Map(slate.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p]));
+  slate.games.forEach(g => { if (!open.has(g.id) || (!(g.main || []).length && !Object.keys(g.kal || {}).length)) return; const take = (list) => list.filter(p => p.gid === g.id).map(p => slim(legOf(p))); n.games[g.id] = { start: g.start, at: iso, match: take(mt), likely: take(lk), td: take(td), long: take(lg), main: g.main || [], kal: g.kal || {}, outs: g.outs || [] }; });
+  [['m', mt], ['l', lk], ['t', td]].forEach(([tag, list]) => list.forEach(p => { if (!open.has(p.gid)) return; const key = `${tag}|${p.gid}|${p.pid}|${p.s}`, l = legOf(p); if (!n.first[key]) n.first[key] = [l.k, +l.p.toFixed(3), iso, null]; }));
+  Object.entries(n.first).forEach(([key, f]) => { const p = plays.get(key.slice(2)); if (p && open.has(p.gid)) { const r = p.rungs.find(x => x.k === f[0]); f[3] = r ? +r.p.toFixed(3) : f[3]; } });
+  readySlips(slate, { lk, mt, td }).forEach(s => { const was = n.slips[s.key], locked = was && was.legs.some(l => !open.has(l[5])); if (!locked && s.legs.every(l => open.has(l.gid))) n.slips[s.key] = { name: s.name, p: +s.p.toFixed(3), at: iso, legs: s.legs.map(slim) }; });
+  return n;
+}
+// -> what the record builder expects for a week that really ran
+export function closeWeek(n) {
+  const g = Object.values(n.games || {}); if (!g.length) return null; const all = (k) => g.flatMap(x => (x[k] || []).map(unslim)), key = (t, l) => `${t}|${l.gid}|${l.pid}|${l.s}`, final = new Set([...all('match').map(l => key('m', l)), ...all('likely').map(l => key('l', l)), ...all('td').map(l => key('t', l))]), moves = Object.entries(n.first || {}).filter(([k, f]) => final.has(k) && f[3] != null).map(([, f]) => 100 * (f[3] - f[1]));
+  return { lists: { match: all('match'), likely: all('likely'), td: all('td'), long: all('long'), slips: Object.entries(n.slips || {}).map(([k, s]) => ({ key: k, name: s.name, p: s.p, legs: s.legs.map(unslim) })) }, ids: Object.keys(n.games), saved: g.length, clv: moves.length ? +mean(moves).toFixed(2) : null };
+}
