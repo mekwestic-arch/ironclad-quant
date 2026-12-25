@@ -7,7 +7,7 @@ import { Icon, Toast } from './ui.jsx';
 import { Today, pickLists } from './today.jsx';
 import { Players } from './players.jsx';
 import { Ranks } from './ranks.jsx';
-import { Draft, SlipBar, SlipSheet, Slips } from './slips.jsx';
+import { Draft, SlipBar, SlipSheet, Slips, readyDays } from './slips.jsx';
 import { Record } from './record.jsx';
 import { More } from './more.jsx';
 import { PlayerSheet } from './player.jsx';
@@ -29,4 +29,4 @@ function App() {
 }
 bootRoute(); S.user = null; const root = document.getElementById('app'); root.textContent = ''; render(<App />, root);
 loadUser().then(() => { applyLook(); settle(); }); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook); window.addEventListener('pagehide', flush); boot();
-window.__ic = { S, set, refresh, rebuild, settle, pollScores, pickLists, ask };
+window.__ic = { S, set, refresh, rebuild, settle, pollScores, pickLists, readyDays, ask };

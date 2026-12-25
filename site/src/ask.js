@@ -6,12 +6,11 @@ import { word } from '../../engine/core/matchup.mjs';
 import { against, entryOf, isOn, isOver, isPre, nextMatch, standing } from './data.js';
 import { S } from './store.js';
 import { pickLists } from './today.jsx';
-import { openSides } from './slips.jsx';
+import { openSides, readyDays } from './slips.jsx';
 import { luckNow } from './player.jsx';
 import { cell, mainSurface } from './ranks.jsx';
-import { readySlips } from '../../engine/core/lists.mjs';
 import { WORDS } from './words.js';
-import { SURFACE, keyDate, localDay, multi, lastName, ordinal, pc, plural, seed, when } from './fmt.js';
+import { SURFACE, fullDate, keyDate, lastName, localDay, multi, ordinal, pc, plural, seed, when } from './fmt.js';
 
 const SURF_RX = [['I', /\bindoors?\b/], ['H', /\bhard\b|\bhardcourts?\b/], ['C', /\bclay\b/], ['G', /\bgrass\b/]];
 // Words that are also last names only count when they're written like a name.
@@ -43,7 +42,7 @@ export async function ask(text) {
   if (sl) {
     const fit = (l) => l.filter(s => isPre(s.m) && (!sex || s.m.sex === sex) && (!sf || s.m.sf === sf) && inDay(s.m.start)), L = pickLists(), duo = (m) => ({ ...X(m.sides[(m.p ?? .5) >= .5 ? 0 : 1]), t: `${lastName(m.na)} v ${lastName(m.nb)}` });
     const ev = [...new Set(sl.matches.map(m => m.ev))].find(e => q.includes(e.toLowerCase())); if (ev || /\b(who (plays|is playing)|schedule|what('?s| is) on|which matches|matches)\b/.test(q)) { const l = sl.matches.filter(m => (!ev || m.ev === ev) && !isOver(m) && (!sex || m.sex === sex) && inDay(m.start)).sort((a, b) => (ev ? 0 : b.lv - a.lv) || a.start.localeCompare(b.start)), at = ev || (day === 'tomorrow' ? 'Tomorrow' : day ? 'In the next 20 hours' : 'Coming up'); return l.length ? { t: `${at}: ${plural(l.length, 'match', 'matches')}${ev ? ` to come, on ${SURFACE[l[0].sf].toLowerCase()}` : ''}. ${l.slice(0, 5).map(m => `${lastName(m.na)} v ${lastName(m.nb)}, ${isOn(m) ? 'on now' : when(m)}`).join('; ')}.`, links: l.slice(0, 5).map(duo) } : { t: `Nothing left ${ev ? `at ${ev}` : 'then'} for now.` }; }
-    if (/\b(slips?|parlays?|doubles?|combos?)\b/.test(q)) { const l = readySlips(openSides().filter(s => Date.parse(s.m.start) < Date.now() + 30 * 36e5)), name = (x) => S.slate.sides.find(s => s.id === x.id)?.pl.n; return l.length ? { t: `${l.map(s => `${s.name}, ${pc(s.p)} (fair payout ${multi(s.p)}): ${s.legs.map(name).join(', ')}`).join('. ')}. They're on the Slips tab, ready to load.`, links: l[0].legs.map(x => ({ k: 'x', id: x.id, t: name(x) })) } : { t: "No ready-made slip right now. They need tomorrow's prices, and quiet days don't always have enough good legs." }; }
+    if (/\b(slips?|parlays?|doubles?|combos?)\b/.test(q)) { const [d, l = []] = readyDays()[0] || [], name = (x) => S.slate.sides.find(s => s.id === x.id)?.pl.n; return l.length ? { t: `For ${fullDate(d)}: ${l.map(s => `${s.name}, ${pc(s.p)} (fair payout ${multi(s.p)}): ${s.legs.map(name).join(', ')}`).join('. ')}. They're on the Slips tab, ready to load.`, links: l[0].legs.map(x => ({ k: 'x', id: x.id, t: name(x) })) } : { t: "No ready-made slip right now. They need tomorrow's prices, and quiet days don't always have enough good legs." }; }
     if (/\blong ?shots?\b|\bupsets?\b|\bunderdogs?\b/.test(q)) { const l = fit(openSides()).filter(s => s.m.lv >= 2 && s.p < .5 && s.gap >= .02).sort((a, b) => b.gap - a.gap); return l.length ? list('Underdogs worth more than their price', l) : { t: 'No underdog stands out right now.' }; }
     if (/\b(likely|likeliest|safe|safest|lock|sure|parlay|legs?)\b/.test(q)) { const l = fit([...L.likely, ...L.second]); return l.length ? list('The likeliest winners', l) : { t: 'Nobody is 80% or better right now.' }; }
     if (/\b(matchups?|soft|softest|weak|weakest|easy)\b/.test(q)) { const l = fit(L.match); return l.length ? list('Soft opponents with the facts on their side', l) : { t: 'No soft matchups right now.' }; }
