@@ -26,7 +26,7 @@ Private NBA matchup and price board. Served by GitHub Pages from `main`.
 - `tennis-live.yml`: today's matches and scores from ESPN, Kalshi's prices, the weather. Writes `live.json` and `days/` to the `tennis-live` branch every 10 to 15 minutes. Picks freeze when a match begins.
 - `tennis/data/replay/` is the test the site is built on: every priced match from June 2025 to December 2026, with weights learned only on matches before that.
 
-No keys, no accounts. Source for the pages, tests and release notes: branches `source-v4` (NBA), `source-nfl-v4` and `source-tennis-v1`. Earlier versions: `restore-*` branches.
+The jobs use no keys and no accounts. Practice bets are optional: the page signs them in the visitor's own browser with a key for Novig's play-money exchange, which is never stored in this repo. Source for the pages, tests and release notes: branches `source-v4` (NBA), `source-nfl-v4` and `source-tennis-v1`. Earlier versions: `restore-*` branches.
 Tracking data: github.com/shufinskiy/nba_data (Apache-2.0).
 NFL play-by-play, snap counts and rosters: nflverse (CC BY 4.0). Weather: Open-Meteo.
 Tennis results and odds: Valuebetennis, Résultats et cotes de tennis depuis 2021, https://www.valuebetennis.com/donnees.htm (CC BY 4.0, reworked). Serve and return averages made from TennisMyLife's data (private, non-commercial use; none of its files are here). Flags: flag-icons (MIT).
