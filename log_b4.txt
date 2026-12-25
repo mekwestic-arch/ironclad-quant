@@ -1,0 +1,9 @@
+500 left 3510 bad 0 249s
+1000 left 3008 bad 0 501s
+1500 left 2511 bad 0 750s
+2000 left 2009 bad 0 1001s
+2500 left 1509 bad 0 1251s
+3000 left 1008 bad 0 1501s
+3500 left 511 bad 0 1750s
+4000 left 10 bad 0 2000s
+done 4012 bad 0 2007s
