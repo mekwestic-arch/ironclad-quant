@@ -37,7 +37,7 @@ const BACK = { vt: .8, vc: .83 };                           // a returning man t
 // roles: who on this team usually gets the ball. rs = how many of the last three games he played (gone for weeks = already in everyone's usual).
 export function absent(base, team, outs = []) {
   const gone = new Set(outs); let T = 0, C = 0, vt = 0, vc = 0, bt = 0, bc = 0; const who = [], back = [];
-  for (const [id, q] of base.byTeam?.[team] || []) { const tg = q.u?.TGT || 0, cr = q.p === 'R' ? q.u?.CAR || 0 : 0; if (q.old) continue; T += tg; C += cr; if (gone.has(id)) { vt += tg * q.rs; vc += cr * q.rs; if (q.rs > 0 && (tg >= 2 || cr >= 4)) who.push(id); } else if (q.rs < 1) { bt += tg * (1 - q.rs); bc += cr * (1 - q.rs); if (tg >= 3 || cr >= 5) back.push(id); } }
+  for (const [id, q] of base.byTeam[team] || []) { const tg = q.u?.TGT || 0, cr = q.p === 'R' ? q.u?.CAR || 0 : 0; if (q.old) continue; T += tg; C += cr; if (gone.has(id)) { vt += tg * q.rs; vc += cr * q.rs; if (q.rs > 0 && (tg >= 2 || cr >= 4)) who.push(id); } else if (q.rs < 1) { bt += tg * (1 - q.rs); bc += cr * (1 - q.rs); if (tg >= 3 || cr >= 5) back.push(id); } }
   return { vt: T > 0 ? vt / T : 0, vc: C > 0 ? vc / C : 0, bt: T > 0 ? bt / T : 0, bc: C > 0 ? bc / C : 0, who, back };
 }
 export function outLift(base, pid, pl, s, outs) {
