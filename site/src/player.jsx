@@ -69,7 +69,7 @@ function Call({ p }) {
 }
 function Recent({ pid, pl, s, line }) {
   const rows = [...(pl.log || [])].reverse(); if (rows.length < 2) return null; const vals = rows.map(r => logStat(r, s)), avg = vals.reduce((x, y) => x + y, 0) / vals.length, at = line ?? Math.floor(avg) + 0.5;
-  return <Section title={`Last ${rows.length} games`}><Bars line={at} unit={STAT_NAME[s]} rows={rows.map((r, i) => ({ v: vals[i], top: r[1], tip: `${r[2] ? 'vs' : 'at'} ${teamName(r[1])}, ${shortDate(r[0])}, ${r[3]} minutes` }))} />
+  return <Section title={`Last ${rows.length} games`} note={line == null ? 'No line right now, so the dashed line is his average.' : null}><Bars line={at} unit={STAT_NAME[s]} rows={rows.map((r, i) => ({ v: vals[i], top: r[1], tip: `${r[2] ? 'vs' : 'at'} ${teamName(r[1])}, ${shortDate(r[0])}, ${r[3]} minutes` }))} />
     <Fold title="Every game this season" onOpen={() => lazy('logs')}><div class="scroll"><table class="data"><thead><tr><th scope="col">Date</th><th scope="col">Opp</th><th scope="col">Min</th><th scope="col">Pts</th><th scope="col">Reb</th><th scope="col">Ast</th><th scope="col">3s</th><th scope="col">Shots</th></tr></thead><tbody>{(S.logs?.logs?.[pid] || pl.log || []).map(r => <tr key={r[15]}><td>{shortDate(r[0])}</td><td>{r[2] ? 'vs' : 'at'} {r[1]}</td><td>{r[3]}</td><td>{r[4]}</td><td>{r[5]}</td><td>{r[6]}</td><td>{r[7]}</td><td>{r[11]}</td></tr>)}</tbody></table></div></Fold></Section>;
 }
 const WO = { PTS: 3, REB: 4, AST: 5 };

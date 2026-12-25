@@ -1,6 +1,6 @@
 // One small store. Everything on screen is drawn from S; change it with set() and the page redraws.
 import { useEffect, useState } from 'preact/hooks';
-export const VERSION = '4.0.4';
+export const VERSION = '4.0.5';
 export const S = {
   base: null, live: null, slate: null, scores: new Map(), boxes: new Map(), record: null, lab: null, logs: null, night: null, reg: null,
   phase: 'loading', note: '', busy: false, now: Date.now(),
@@ -20,8 +20,12 @@ export function toast(text, undo = null) { clearTimeout(toastTimer); set({ toast
 export const TABS = ['tonight', 'players', 'defense', 'slips', 'record', 'more'];
 const readHash = () => { const [t, k, id] = location.hash.replace(/^#/, '').split('/'); return { tab: TABS.includes(t) ? t : 'tonight', sheet: k && id ? { k, id: decodeURIComponent(id) } : null }; };
 const hashOf = (tab, sheet) => `#${tab}${sheet ? `/${sheet.k}/${encodeURIComponent(sheet.id)}` : ''}`;
-let depth = 0; const scroll = {};
-export function go(tab) { scroll[S.tab] = window.scrollY; const same = tab === S.tab && !S.sheet; if (S.sheet) depth = 0; history.pushState({}, '', hashOf(tab)); set({ tab, sheet: null }); requestAnimationFrame(() => window.scrollTo(0, same ? 0 : scroll[tab] || 0)); }
-export function openSheet(k, id) { depth++; history.pushState({ d: depth }, '', hashOf(S.tab, { k, id: String(id) })); set({ sheet: { k, id: String(id) } }); }
-export function closeSheet() { if (!S.sheet) return; if (depth > 0) { history.back(); return; } history.replaceState({}, '', hashOf(S.tab)); set({ sheet: null }); }
-export function bootRoute() { const r = readHash(); Object.assign(S, r); window.addEventListener('popstate', () => { depth = Math.max(0, depth - 1); const n = readHash(); set(n); }); }
+// The screen changes at once. The browser's own history follows one step at a time, because its Back takes a moment, so a quick tap after closing something is never undone.
+let under = [], back = 0; const scroll = {}, steps = [];
+function follow() { while (!back && steps.length) { const s = steps.shift(); if (!s) { back = setTimeout(landed, 1500); history.back(); } else try { history[s.r ? 'replaceState' : 'pushState']({ u: s.u }, '', s.h); } catch { /* the address can lag behind; the screen doesn't */ } } }
+function landed() { clearTimeout(back); back = 0; follow(); }
+const step = (s) => { steps.push(s); follow(); };
+export function go(tab) { scroll[S.tab] = window.scrollY; const same = tab === S.tab && !S.sheet; under = []; step({ u: [], h: hashOf(tab) }); set({ tab, sheet: null }); requestAnimationFrame(() => window.scrollTo(0, same ? 0 : scroll[tab] || 0)); }
+export function openSheet(k, id) { const sheet = { k, id: String(id) }; under = [...under, S.sheet]; step({ u: under, h: hashOf(S.tab, sheet) }); set({ sheet }); }
+export function closeSheet() { if (!S.sheet) return; if (!under.length) { step({ r: true, u: [], h: hashOf(S.tab) }); set({ sheet: null }); return; } const below = under.at(-1); under = under.slice(0, -1); set({ sheet: below }); step(null); }
+export function bootRoute() { Object.assign(S, readHash()); window.addEventListener('popstate', () => { if (back) { landed(); return; } under = history.state?.u || []; set(readHash()); }); }
