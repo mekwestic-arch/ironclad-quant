@@ -1,0 +1,35 @@
+import { matchRank } from '../../engine/core/matchup.mjs';
+import { ABBRS } from '../../engine/core/teams.mjs';
+import { S, view } from './store.js';
+import { Chip, Empty, Jersey, Rank, Section, Seg, Sheet, openPlayer, openTeam } from './ui.jsx';
+import { Court } from './charts.jsx';
+import { Fresh, Row, Top } from './tonight.jsx';
+import { POSS, STAT_TAB, dayTitle, ordinal, plural, shortDate, signed, teamName } from './fmt.js';
+
+const STATS = ['PTS', 'REB', 'AST', '3PM'], I = { PTS: 1, REB: 2, AST: 3, '3PM': 4 };
+const foeOf = (t) => { const g = S.slate?.games.find(x => x.home === t || x.away === t); return g ? (g.home === t ? g.away : g.home) : null; };
+const starsOf = (t, pos, s, n = 2) => Object.entries(S.base.players).filter(([id, p]) => p.t === t && p.p === pos && p.u?.[0] >= 20 && !(S.slate?.games.find(g => g.out[t])?.out[t] || []).includes(+id)).sort((a, b) => b[1].u[I[s]] - a[1].u[I[s]]).slice(0, n).map(([id, p]) => ({ pid: +id, n: p.n }));
+
+export function Defense() {
+  const v = S.view, base = S.base; if (!base) return <><Top title="Defense" /><Empty title="Loading" /></>; const playing = S.slate ? S.slate.games.flatMap(g => [g.home, g.away]) : [], only = playing.length > 0 && !v.defAll, team = v.defPos === 'T', cell = (t) => (team ? [0, base.teams[t].def[1], base.teams[t].def[0] / base.lg.rtg] : base.teams[t].pos[v.defPos][v.defStat]), list = ABBRS.filter(t => !only || playing.includes(t)).sort((a, b) => cell(b)[1] - cell(a)[1]), max = Math.max(0.03, ...ABBRS.map(t => Math.abs(cell(t)[2] - 1))), day = S.slate ? dayTitle(S.slate.day, S.slate.games) : '';
+  return <><Top title="Defense" sub="Softest first." right={<Fresh />} />
+    <div class="filters"><Seg items={[...['G', 'F', 'C'].map(p => [p, POSS[p]]), ['T', 'Overall']]} value={v.defPos} onPick={(defPos) => view({ defPos })} label="Position" />{v.defPos !== 'T' && <Seg items={STATS.map(s => [s, STAT_TAB[s]])} value={v.defStat} onPick={(defStat) => view({ defStat })} label="Stat" />}
+      {playing.length > 0 && <div class="chips"><Chip on={!v.defAll} onClick={() => view({ defAll: false })}>{day === 'Tonight' || day === 'Today' || day === 'Tomorrow' ? `Playing ${day.toLowerCase()}` : `Playing ${day}`}</Chip><Chip on={v.defAll} onClick={() => view({ defAll: true })}>All 30 teams</Chip></div>}</div>
+    <div class="group">{list.map(t => { const [, rk, raw] = cell(t), d = raw - 1, foe = foeOf(t), stars = foe && !team ? starsOf(foe, v.defPos, v.defStat) : [], T = base.teams[t]; return <div class="row def-row" key={t}><button class="row-main" onClick={() => openTeam(t)}><Jersey t={t} size={34} /><span class="row-text"><strong>{teamName(t)}</strong><span class="pm"><i class={d >= 0 ? 'soft' : 'tough'} style={{ width: `${Math.min(50, 50 * Math.abs(d) / max)}%`, [d >= 0 ? 'left' : 'right']: '50%' }} /></span></span><span class="row-side"><strong>{d >= 0 ? '+' : '−'}{Math.abs(100 * d).toFixed(0)}%</strong><Rank rk={rk} /></span></button>{team && <p class="faces">Allows {T.pa} a game. {ordinal(T.pace[1])} in pace{foe ? <>. Next: the {teamName(foe)}</> : null}.</p>}{stars.length > 0 && <p class="faces">Faces {stars.map((x, i) => <span key={x.pid}>{i ? ' and ' : ''}<button class="link" onClick={() => openPlayer(x.pid)}>{x.n}</button></span>)}</p>}</div>; })}</div>
+    <p class="note">The percentage is how much more or less that position gets against them than usual. Each game is compared with what those same players usually do, so a team isn't blamed for facing stars. Overall is points per 100 possessions, adjusted for schedule. 30th is the softest.</p></>;
+}
+export function TeamSheet({ id }) {
+  const base = S.base, T = base?.teams[id]; if (!T) return <Sheet title="Team"><p class="note">That team isn't in the data.</p></Sheet>; const foe = foeOf(id), rec = S.live?.games.find(g => g.home === id || g.away === id), r = rec ? rec.rec[rec.home === id ? 0 : 1] : `${T.w}-${T.l}`;
+  const facing = foe ? S.slate.plays.filter(p => p.kind && p.big && S.slate.players.get(p.pid).opp === id).sort((a, b) => b.rank - a.rank).filter((p, i, a) => a.findIndex(q => q.pid === p.pid) === i).slice(0, 8) : [], hold = Object.entries(base.players).filter(([, p]) => p.t === id && p.dfn && p.u?.[0] >= 15).sort((a, b) => a[1].dfn[0] - b[1].dfn[0]);
+  const roster = Object.entries(base.players).filter(([, p]) => p.t === id && p.u?.[0] >= 12).sort((a, b) => b[1].avg[1] - a[1].avg[1]).slice(0, 10);
+  return <Sheet title={teamName(id)} head={<div class="sheet-head"><Jersey t={id} size={56} /><div><h2>{teamName(id)}</h2><p>{r}{foe ? `. Next: the ${teamName(foe)}` : ''}</p></div></div>}>
+    <Section title="At a glance"><dl class="tiles"><div><dt>Defense</dt><dd>{ordinal(T.def[1])}<em>best is 1st</em></dd></div><div><dt>Offense</dt><dd>{ordinal(T.off[1])}<em>best is 1st</em></dd></div><div><dt>Pace</dt><dd>{ordinal(T.pace[1])}<em>fastest is 1st</em></dd></div><div><dt>Allows</dt><dd>{T.pa}<em>points a game</em></dd></div></dl></Section>
+    <Section title="By position" note="What each position gets against them, next to its usual. 30th is the softest."><table class="heat"><thead><tr><th /><th scope="col">Points</th><th scope="col">Reb</th><th scope="col">Assists</th><th scope="col">Threes</th></tr></thead><tbody>{['G', 'F', 'C'].map(p => <tr key={p}><th scope="row">{POSS[p]}</th>{STATS.map(s => { const [, rk, raw] = T.pos[p][s]; return <td key={s} class={rk >= 28 ? 'soft2' : rk >= 22 ? 'soft1' : rk <= 3 ? 'tough2' : rk <= 9 ? 'tough1' : ''}><strong>{signed(100 * (raw - 1), 0)}%</strong><em>{ordinal(rk)}</em></td>; })}</tr>)}</tbody></table></Section>
+    <Section title="Where they give up points" note="Points allowed per 100 possessions from each spot. Green is soft."><Court ranks={T.zone.map(z => z[3])} /></Section>
+    {facing.length > 0 && <Section title={`${teamName(foe)} with the best matchups`}><div class="group flat">{facing.map(p => <Row key={p.id} p={p} />)}</div></Section>}
+    {hold.length > 0 && <Section title="Their defenders" note="How scorers finished against them the last two seasons, next to their usual points."><ul class="holds">{[...hold.slice(0, 4), ...hold.slice(-2)].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i).map(([pid, p]) => <li key={pid}><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><strong class={p.dfn[0] <= base.tough ? 'tough' : p.dfn[0] >= 4 ? 'soft' : ''}>{signed(p.dfn[0])}</strong></li>)}</ul></Section>}
+    <Section title="Last games"><ul class="form">{[...T.form].reverse().map(([d, o, h, pf, pa]) => <li key={d + o}><span>{shortDate(d)}</span><span>{h ? 'vs' : 'at'} {teamName(o)}</span><strong class={pf > pa ? 'soft' : 'tough'}>{pf > pa ? 'Won' : 'Lost'} {pf} to {pa}</strong></li>)}</ul></Section>
+    <Section title="Players" note={plural(roster.length, 'regular')}><ul class="holds">{roster.map(([pid, p]) => <li key={pid}><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><span>{p.avg[1]} pts, {p.avg[2]} reb, {p.avg[3]} ast</span></li>)}</ul></Section>
+  </Sheet>;
+}
+export { matchRank };

@@ -1,0 +1,79 @@
+import { matchups, likely } from '../../engine/core/lists.mjs';
+import { SOFT, reasons } from '../../engine/core/matchup.mjs';
+import { likelyRung, scoreOf } from '../../engine/core/slate.mjs';
+import { liveChance, meanFor, SPREAD } from '../../engine/core/live.mjs';
+import { minutesOld, liveStat, refresh } from './data.js';
+import { S, view } from './store.js';
+import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
+import { POS, POSS, SHORT, STAT_TAB, ago, dayTitle, legShort, longDate, midDate, pc, plural, teamName, time } from './fmt.js';
+
+export function Top({ title, sub, right }) { return <header class="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{right}</header>; }
+export function Fresh() { const at = S.live?.at, m = minutesOld(at); return <button class={`fresh ${S.busy ? 'busy' : ''}`} onClick={() => refresh(true)} aria-label="Refresh lines and prices"><Icon n="refresh" size={17} /><span>{S.busy || !Number.isFinite(m) ? 'Updating' : ago(m)}</span></button>; }
+export const isOn = (g) => Date.parse(g.start) <= Date.now(), stateOf = (g) => S.scores.get(g.id) || null;
+
+// ---------------------------------------------------------------- where a leg stands once its game is on
+export function progress(l, play = null) {
+  const g = S.live?.games.find(x => x.id === l.gid), sc = g && stateOf(g), st = liveStat(l.gid, l.pid, l.s), box = S.boxes.get(l.gid); if (l.hit != null) return { v: l.v, p: l.hit ? 1 : 0, done: true, hit: l.hit }; if (!sc || sc.state === 'pre') return null;
+  const done = sc.state === 'post'; if (!st) return { v: null, p: null, done, wait: !box, out: !!box && done };
+  const pl = S.base?.players[l.pid], mean = play?.mean ?? meanFor(l.k, Math.min(0.97, Math.max(0.03, l.p || 0.5)), SPREAD[l.s] || 1.3), margin = sc.score[0] - sc.score[1], r = liveChance({ stat: l.s, k: l.k, mean, usualMin: pl?.u?.[0] ?? 28, has: st.v, min: st.min, period: sc.period, seconds: sc.clock, margin, fouls: st.pf, done: done && box?.done });
+  return { v: st.v, min: st.min, p: r.p, exp: r.exp, done: done && !!box?.done, hit: st.v >= l.k ? true : done && box?.done ? false : null };
+}
+export function Prog({ l }) { const g = progress(l); if (!g) return null; const f = g.v == null ? 0 : Math.min(1, g.v / l.k); return <div class={`prog ${g.hit === true ? 'hit' : g.hit === false ? 'miss' : ''}`}><div class="prog-bar"><i style={{ width: `${100 * f}%` }} /></div><span>{g.v == null ? (g.out ? "Didn't play" : 'On now') : g.hit === true ? `${g.v}, hit` : g.hit === false ? `${g.v}, missed` : `${g.v} of ${l.k}, ${pc(g.p)} to get there`}</span></div>; }
+
+// ---------------------------------------------------------------- one player
+export function whyFor(p) { const w = S.slate.players.get(p.pid); return reasons(S.base, { pid: p.pid, pl: w.pl, stat: p.s, opp: w.opp, team: w.team, outs: w.outs, oppOuts: w.oppOuts, game: w.game, status: w.status, line: p }); }
+export const Why = ({ list }) => <ul class="why">{list.map((r, i) => <li key={i} class={r.s > 0 ? 'up' : r.s < 0 ? 'down' : ''}><Icon n={r.s > 0 ? 'up' : r.s < 0 ? 'down' : 'flat'} size={15} w={2.2} /><span>{r.t}</span></li>)}</ul>;
+export function LineRow({ p, r, main = false }) {
+  const leg = legFrom(p, r), on = isOn(S.slate.players.get(p.pid).game); return <div class={`line ${main ? 'main' : ''}`}><span class="line-what">{r ? `${r.k}+` : `Over ${p.line}`} <em>{SHORT[p.s]}</em></span><span class="line-p">{pc((r || p).p)}</span><span class="line-max">{!on && (r || p).max > 0 ? `up to ${(r || p).max}¢` : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={leg} />}</div>;
+}
+export function PlayCard({ p, leg = null }) {
+  const w = S.slate.players.get(p.pid), all = whyFor(p), ups = all.filter(x => x.s > 0), down = all.find(x => x.s < 0), show = [...ups.slice(0, 2), ...(down ? [down] : [])], rung = leg || likelyRung(p), on = isOn(w.game), l = legFrom(p, leg);
+  return <article class="card play">
+    <button class="play-hit" onClick={() => openPlayer(`${p.pid}.${p.s}`)} aria-label={`Open ${w.pl.n}`} />
+    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.hus?.[1] ? <span class="gold">Hustle</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span> {w.home ? 'vs' : 'at'} <TeamLink t={w.opp} />, {on ? stateOf(w.game)?.detail || 'on now' : time(w.game.start)}</p></div></div>
+    <div class="play-rank"><Rank rk={p.rank} long /><Ruler rk={p.rank} /></div>
+    {show.length ? <Why list={show} /> : <p class="note">Nothing stands out about this matchup.</p>}
+    <div class="lines">{leg ? <><LineRow p={p} r={leg} main /><LineRow p={p} /></> : <><LineRow p={p} main />{rung && <LineRow p={p} r={rung} />}</>}</div>
+    {on && <Prog l={l} />}
+  </article>;
+}
+
+// ---------------------------------------------------------------- games across the top
+function Games() {
+  const v = S.view, gs = S.slate.games; return <div class="games" role="group" aria-label="Games">{gs.map(g => { const sc = stateOf(g), live = sc && sc.state !== 'pre', fav = g.spread == null ? null : g.spread < 0 ? g.home : g.away; return <button key={g.id} class={`game ${v.game === g.id ? 'on' : ''}`} aria-pressed={v.game === g.id} onClick={() => view({ game: v.game === g.id ? null : g.id, more: 1 })}>
+    <strong>{g.away} <i>at</i> {g.home}</strong><span>{live ? `${sc.score[1]} to ${sc.score[0]}` : time(g.start)}</span><span>{live ? sc.detail : fav ? `${g.spread ? `${fav} −${Math.abs(g.spread)}` : 'Even'}${g.total ? `, ${g.total}` : ''}` : 'No spread yet'}</span></button>; })}</div>;
+}
+
+// ---------------------------------------------------------------- the lists
+const LISTS = [['matchups', 'Matchups'], ['likely', 'Likely'], ['all', 'All props']];
+export function pickLists() { const sl = S.slate; if (sl._lists) return sl._lists; const mt = matchups(sl), have = new Set(mt.map(p => p.pid)), best = new Map(); sl.plays.filter(p => p.kind && p.big && p.rank >= SOFT && !have.has(p.pid) && (sl.players.get(p.pid).pl.u?.[0] ?? 0) >= 16).forEach(p => { const h = best.get(p.pid); if (!h || scoreOf(p) > scoreOf(h)) best.set(p.pid, p); }); return (sl._lists = { mt, more: [...best.values()].sort((a, b) => b.rank - a.rank || scoreOf(b) - scoreOf(a)), lk: likely(sl) }); }
+function forGame(gid) { const best = new Map(); S.slate.plays.filter(p => p.gid === gid && p.kind && p.big && (S.slate.players.get(p.pid).pl.u?.[0] ?? 0) >= 16).forEach(p => { const h = best.get(p.pid); if (!h || scoreOf(p) > scoreOf(h)) best.set(p.pid, p); }); return [...best.values()].sort((a, b) => scoreOf(b) - scoreOf(a)); }
+
+function Matchups() {
+  const v = S.view, { mt, more } = pickLists(); if (v.game) { const list = forGame(v.game); return list.length ? <div class="cards">{list.map(p => <PlayCard key={p.id} p={p} />)}</div> : <Empty title="No lines for this game yet">DraftKings usually posts player lines the evening before.</Empty>; }
+  if (!mt.length) return <NoLines />; const extra = v.more > 1 ? more : [];
+  return <><div class="cards">{mt.map(p => <PlayCard key={p.id} p={p} />)}</div>{more.length > 0 && (extra.length ? <><h2 class="minor">More soft matchups</h2><div class="cards">{extra.map(p => <PlayCard key={p.id} p={p} />)}</div></> : <div class="center"><Btn onClick={() => view({ more: 2 })}>Show {plural(more.length, 'more soft matchup')}</Btn></div>)}</>;
+}
+function Likely() { const v = S.view, list = pickLists().lk.filter(p => !v.game || p.gid === v.game); return list.length ? <div class="cards">{list.map(p => <PlayCard key={p.id} p={p} leg={p.leg} />)}</div> : v.game ? <Empty title="No likely legs in this game">Try another game, or All props.</Empty> : <NoLines />; }
+
+const SORTS = [['match', 'Softest matchup'], ['chance', 'Most likely'], ['line', 'Biggest line'], ['form', 'Best last 10']], KSTATS = ['mine', 'PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA', 'R+A', 'STL', 'BLK'];
+function All() {
+  const v = S.view, q = v.q.trim().toLowerCase(), by = { match: (a, b) => (b.rank ?? 0) - (a.rank ?? 0) || scoreOf(b) - scoreOf(a), chance: (a, b) => b.p - a.p, line: (a, b) => b.line - a.line, form: (a, b) => b.hits / Math.max(1, b.n) - a.hits / Math.max(1, a.n) || scoreOf(b) - scoreOf(a) }[v.allSort];
+  const list = S.slate.plays.filter(p => { const w = S.slate.players.get(p.pid); return (!v.game || p.gid === v.game) && (v.allStat === 'mine' ? p.kind && p.big : p.s === v.allStat) && (v.allPos === 'any' || w.pl.p === v.allPos) && (!q || w.pl.n.toLowerCase().includes(q) || teamName(w.team).toLowerCase().includes(q)); }).sort(by), n = 40 * v.more, has = new Set(S.slate.plays.map(p => p.s));
+  return <><div class="filters"><label class="search"><Icon n="search" size={17} /><input type="search" placeholder="Player or team" value={v.q} onInput={(e) => view({ q: e.currentTarget.value, more: 1 })} aria-label="Search players or teams" /></label>
+    <div class="chips">{KSTATS.filter(s => s === 'mine' || has.has(s)).map(s => <Chip key={s} on={v.allStat === s} onClick={() => view({ allStat: s, more: 1 })}>{s === 'mine' ? 'My kinds' : STAT_TAB[s]}</Chip>)}</div>
+    <div class="chips"><Chip on={v.allPos === 'any'} onClick={() => view({ allPos: 'any' })}>Any position</Chip>{['G', 'F', 'C'].map(p => <Chip key={p} on={v.allPos === p} onClick={() => view({ allPos: p })}>{POSS[p]}</Chip>)}<label class="pick"><span>Sort</span><select value={v.allSort} onChange={(e) => view({ allSort: e.currentTarget.value })}>{SORTS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label></div></div>
+    {list.length ? <div class="group">{list.slice(0, n).map(p => <Row key={p.id} p={p} />)}</div> : <Empty title="Nothing matches">Clear a filter or the search box.</Empty>}{list.length > n && <div class="center"><Btn onClick={() => view({ more: v.more + 1 })}>Show 40 more of {list.length}</Btn></div>}</>;
+}
+export function Row({ p }) { const w = S.slate.players.get(p.pid), on = isOn(w.game), l = legFrom(p); return <div class="row"><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>Over {p.line} {SHORT[p.s]}, {w.home ? 'vs' : 'at'} {teamName(w.opp)}</span></span><span class="row-side"><Rank rk={p.rank} /><strong>{pc(p.p)}</strong></span></button>{on ? <span class="add off" /> : <AddBtn leg={l} />}</div>; }
+export function NoLines() { const g = S.slate?.games || []; return <Empty title={g.length ? 'Lines are not posted yet' : 'No games soon'}>{g.length ? `The next games are ${longDate(S.slate.day)}. DraftKings usually posts player lines the evening before, and they show up here by themselves.` : 'The schedule is empty for the next few days.'}</Empty>; }
+
+export function Tonight() {
+  const v = S.view, sl = S.slate; if (!sl) return <><Top title="Tonight" right={<Fresh />} /><Waiting /></>; const first = sl.games[0], left = sl.games.filter(g => !isOn(g)).length, title = dayTitle(sl.day, sl.games);
+  const sub = `${midDate(sl.day)}. ${left === sl.games.length ? `${plural(sl.games.length, 'game')} from ${time(first.start)}` : left ? `${left} of ${plural(sl.games.length, 'game')} to come` : 'All games started'}`;
+  return <><Top title={title} sub={sub} right={<Fresh />} /><Games /><Seg items={LISTS} value={v.list} onPick={(list) => view({ list, more: 1 })} label="Which list" />
+    <p class="note key">{v.list === 'all' ? 'Ranks are the matchup: 30th is the softest.' : '% is the real chance, “up to” the most to pay.'}</p>
+    {v.list === 'matchups' ? <Matchups /> : v.list === 'likely' ? <Likely /> : <All />}</>;
+}
+export function Waiting() { return S.phase === 'error' || (S.phase === 'nolive' && !S.busy) ? <Empty title="Tonight's lines didn't load">{S.note || 'ESPN or GitHub may be having trouble.'} <Btn onClick={() => refresh(true)}>Try again</Btn></Empty> : <div class="cards" aria-busy="true" aria-label="Loading">{[0, 1, 2, 3].map(i => <div key={i} class="card ghost" />)}</div>; }
+export { legShort };

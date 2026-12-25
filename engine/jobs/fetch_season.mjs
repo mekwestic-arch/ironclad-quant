@@ -1,0 +1,39 @@
+// Finished games -> data/season/{year}/{YYYYMMDD}.json (one file per day, never rewritten once complete), plus tonight's rosters.
+// Free ESPN pages, no key. The first run of a season fills in every earlier day by itself.
+import path from 'node:path';
+import { TEAMS } from '../core/teams.mjs';
+import { SITE, oddsUrl, parseProps, parseRoster, parseScoreboard, parseSummary } from '../core/espn.mjs';
+import { addDays, etDay, seasonOf } from '../core/util.mjs';
+import { getJson, listDays, pool, readJson, writeJson } from './net.mjs';
+
+const OK_TYPES = new Set([2, 3, 5]);   // regular season, playoffs, play-in
+export async function fetchProps(id) { const items = []; let page = 1, pages = 1; do { const j = await getJson(oddsUrl(id, page), { optional: true }); if (!j) return null; items.push(...(j.items || [])); pages = j.pageCount || 1; page++; } while (page <= pages && page < 6); return items; }
+
+export async function fetchSeason(root, now = Date.now(), { from = null, log = console.log } = {}) {
+  const today = etDay(now), year = seasonOf(today), dir = path.join(root, 'data', 'season', String(year)), have = listDays(dir), first = `${year}1015`;
+  const start = from || (have.length ? addDays(have.at(-1), -3) : first), days = []; for (let d = start; d <= today; d = addDays(d, 1)) if (d >= first) days.push(d);
+  let added = 0, failed = 0;
+  await pool(days, 4, async (d) => {
+    const file = path.join(dir, `${d}.json`), day = readJson(file) || { v: 1, date: d, games: [], names: {} }, got = new Set(day.games.map(g => g.id));
+    const list = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`)).filter(g => g.done && !g.off && OK_TYPES.has(g.season) && TEAMS[g.home] && TEAMS[g.away] && !got.has(g.id)); if (!list.length) return;
+    let n = 0;
+    await pool(list, 3, async (g) => {
+      try {
+        const s = parseSummary(await getJson(`${SITE}/summary?event=${g.id}`)); if (!s || !s.done || s.box.length < 14) { failed++; log(`incomplete page ${d} ${g.id} ${g.away}@${g.home}`); return; }
+        const items = await fetchProps(g.id), { main } = parseProps(items || []); const { names, state, done, detail, ...keep } = s;
+        day.games.push({ ...keep, props: main }); Object.assign(day.names, names); n++;
+      } catch (e) { failed++; log(`failed ${d} ${g.id}: ${e.message}`); }
+    });
+    if (n) { day.games.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id); writeJson(file, day); added += n; log(`${d}: ${n} games saved (${day.games.length} total)`); }
+  });
+  return { year, today, added, failed };
+}
+export async function fetchRosters(root, log = console.log) {
+  const file = path.join(root, 'data', 'site', 'rosters.json'), old = readJson(file, { teams: {} }), teams = {}; let miss = 0;
+  await pool(Object.keys(TEAMS), 5, async (t) => { const j = await getJson(`${SITE}/teams/${TEAMS[t][0]}/roster`, { optional: true }), r = parseRoster(j); if (r.length >= 10) teams[t] = r.map(p => [p.pid, p.name, p.num, p.pos, p.htIn, p.wt, p.age]); else { miss++; if (old.teams[t]) teams[t] = old.teams[t]; } });
+  const next = Object.fromEntries(Object.keys(teams).sort().map(t => [t, teams[t]])); if (Object.keys(teams).length === 30 && JSON.stringify(old.teams) !== JSON.stringify(next)) writeJson(file, { v: 1, at: new Date().toISOString(), teams: next });
+  log(`rosters: ${Object.keys(teams).length} teams, ${miss} not refreshed`); return Object.keys(teams).length;
+}
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), r = await fetchSeason(root, Date.now(), { from: process.env.FROM || null }); console.log(JSON.stringify(r)); await fetchRosters(root); if (r.failed > 8 && r.failed > r.added / 4) process.exit(1);
+}

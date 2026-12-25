@@ -1,0 +1,77 @@
+import { useState } from 'preact/hooks';
+import { KINDS, LADDER_MIN } from '../../engine/core/slate.mjs';
+import { defenders, lift, matchRank, outLift, styleRank, usual, word } from '../../engine/core/matchup.mjs';
+import { chanceAt, judge, readPrice } from '../../engine/core/price.mjs';
+import { logStat } from '../../engine/core/base.mjs';
+import { isOut, isQuestionable } from '../../engine/core/espn.mjs';
+import { S, toast } from './store.js';
+import { lazy } from './data.js';
+import { save, uid } from './user.js';
+import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Seg, Sheet, TeamLink, legFrom } from './ui.jsx';
+import { Bars, Court } from './charts.jsx';
+import { Prog, Why, isOn, stateOf, whyFor } from './tonight.jsx';
+import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, legText, ordinal, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
+
+export const WHY = [['matchup', 'The matchup'], ['defender', 'A weak defender'], ['minutes', 'More minutes'], ['revenge', 'Extra motivation'], ['other', 'Something else']];
+const ORDER = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA', 'R+A', 'STL', 'BLK', 'S+B'], NOUN = { PTS: 'points', REB: 'rebounds', AST: 'assists', '3PM': 'threes' };
+const statusOf = (pid) => { const x = S.slate?.inj.get(pid) || (S.live?.inj || []).find(i => i.pid === pid); return x || null; };
+
+export function PlayerSheet({ id }) {
+  const [a, b] = String(id).split('.'), pid = +a, pl = S.base?.players[pid], w = S.slate?.players.get(pid) || null, [pick, setPick] = useState(b || null);
+  if (!pl) return <Sheet title="Player"><p class="note">He isn't in this season's data yet.</p></Sheet>;
+  const kinds = KINDS[pl.p], mineFirst = [...kinds, ...ORDER.filter(s => !kinds.includes(s))], stats = w ? mineFirst.filter(s => w.plays.some(p => p.s === s)) : ['PTS', 'REB', 'AST', '3PM'], s = stats.includes(pick) ? pick : stats.find(k => kinds.includes(k)) || stats[0], play = w?.plays.find(p => p.s === s) || null, inj = statusOf(pid), hw = [height(pl.ht), pl.wt ? `${pl.wt} lb` : ''].filter(Boolean).join(', ');
+  const next = w ? null : (S.base.sched || []).find(g => g.home === pl.t || g.away === pl.t), opp = w?.opp || (next ? (next.home === pl.t ? next.away : next.home) : null);
+  return <Sheet title={pl.n} head={<div class="sheet-head"><Jersey t={pl.t} num={pl.num} size={56} /><div><h2>{pl.n}</h2><p>{POS[pl.p]}, <TeamLink t={pl.t} />{hw ? `. ${hw}` : ''}</p>{w && <p>{w.home ? 'Home against' : 'Away at'} the <TeamLink t={w.opp} />, {isOn(w.game) ? stateOf(w.game)?.detail || 'on now' : time(w.game.start)}</p>}</div></div>}>
+    {inj && <p class={`banner ${isOut(inj.status) ? 'bad' : 'warn'}`}><strong>{inj.status}{inj.what ? `, ${inj.what.toLowerCase()}` : ''}.</strong> {inj.note}</p>}
+    <div class="chips tight" role="group" aria-label="Stat">{stats.map(k => <Chip key={k} on={k === s} onClick={() => setPick(k)}>{STAT_TAB[k]}</Chip>)}</div>
+    {opp && pl.u && <Matchup pid={pid} pl={pl} s={s} opp={opp} w={w} play={play} next={next} />}
+    {play && <Lines p={play} w={w} />}
+    {play && !isOn(w.game) && <PriceCheck key={play.id} p={play} />}
+    {play && !isOn(w.game) && <Call p={play} />}
+    <Recent pid={pid} pl={pl} s={s} line={play?.line ?? null} />
+    {opp && pl.z && ['PTS', 'P+A', 'P+R', 'PRA', '3PM'].includes(s) && <Section title="Where he shoots" note={`Green spots are where the ${teamName(opp)} give up the most points. 30th is the softest.`}><Court ranks={S.base.teams[opp].zone.map(z => z[3])} shares={pl.z.map(z => z[0])} /></Section>}
+    <Without pl={pl} /><Season pl={pl} />
+  </Sheet>;
+}
+function Matchup({ pid, pl, s, opp, w, play, next }) {
+  const base = S.base, T = base.teams[opp], rk = matchRank(base, pl, s, opp), parts = { PTS: ['PTS'], REB: ['REB'], AST: ['AST'], '3PM': ['3PM'], 'P+A': ['PTS', 'AST'], 'P+R': ['PTS', 'REB'], PRA: ['PTS', 'REB', 'AST'], 'R+A': ['REB', 'AST'] }[s]; if (!parts || rk == null) return null;
+  const u = usual(pl, s), add = u * lift(base, pl, s, opp), o = w ? outLift(base, pid, pl, s, w.outs) : { v: 0, who: [] }, extra = u * o.v, sty = parts.includes('PTS') ? styleRank(base, pl, opp) : null, d = parts.includes('PTS') ? defenders(base, pid, pl, opp, w?.oppOuts || []) : null, list = play ? whyFor(play) : [];
+  const rows = [...parts.map(k => [`${POSS[pl.p]}, ${NOUN[k]}`, T.pos[pl.p][k][1], null]), ...(sty ? [['Players with his style', sty, null]] : []), ['Overall defense', T.def[1], null], ['Pace', 31 - T.pace[1], T.pace[1] === 1 ? 'Fastest' : T.pace[1] === 30 ? 'Slowest' : `${ordinal(T.pace[1])} fastest`]];
+  return <Section title={next ? `Next: the ${teamName(opp)}, ${shortDate(next.d)}` : `Against the ${teamName(opp)}`}>
+    <div class="big-rank"><Rank rk={rk} long /><Ruler rk={rk} /><div class="ends"><span>Toughest</span><span>Softest</span></div></div>
+    <p class="lead">He usually gets <strong>{u.toFixed(1)}</strong> {STAT_NAME[s]}. This defense is worth about <strong>{signed(add)}</strong>{Math.abs(extra) >= 0.2 ? <>, and {o.who.slice(0, 2).map(q => base.players[q].n).join(' and ')} being out about <strong>{signed(extra)}</strong></> : null}.</p>
+    {list.length > 0 && <Why list={list.slice(0, 7)} />}
+    <Fold title="How the rank is built"><table class="mini"><tbody>{rows.map(([t, r, tx]) => <tr key={t}><th scope="row">{t}</th><td class="wide"><Ruler rk={r} thin /></td><td>{tx || ordinal(r)}</td></tr>)}</tbody></table><p class="note">Each part is weighed by how much it changed results over 127,000 player games since 2023. 30th is always the softest.</p>{parts.includes('PTS') && pl.sim?.[opp]?.length > 0 && <p class="defs"><strong>Closest to his style against the {teamName(opp)}:</strong> {pl.sim[opp].map(([q, pts, us]) => `${base.players[q]?.n || 'A player since traded'} ${pts} points (usually ${us.toFixed(0)})`).join(', ')}.</p>}</Fold>
+    {d && <p class="defs"><strong>Likely defenders:</strong> {d.top.map(x => x.n).join(', ')}. <span class="note">From who took these assignments the last two seasons. The first name is right about 4 times in 10{d.fresh.length ? `; no history yet for ${d.fresh.slice(0, 3).map(x => x.n).join(', ')}` : ''}.</span></p>}
+  </Section>;
+}
+function Lines({ p, w }) {
+  const on = isOn(w.game), min = Math.min(LADDER_MIN[p.s] ?? 1, p.k), rows = p.rungs.filter(r => r.k >= min && r.p >= 0.04), from = (r) => (r.src === 'kal' ? `Kalshi asks ${Math.round(r.ask)}¢` : r.src === 'est' ? 'From Kalshi' : r.src === 'dk' ? `DraftKings ${p.over > 0 ? '+' : '−'}${Math.abs(p.over)}` : 'From DraftKings'), [all, setAll] = useState(false), near = rows.findIndex(r => r.k === p.k), show = all ? rows : rows.filter((r, i) => Math.abs(i - near) <= 3 || r.p >= 0.7);
+  const moved = p.open?.[0] != null && p.open[0] !== p.line ? `The line opened at ${p.open[0]} and moved to ${p.line}.` : null;
+  return <Section title="Lines and chances" note={moved}>
+    <div class="ladder" role="table"><div class="ladder-head" role="row"><span>{STAT_TAB[p.s]}</span><span>Chance</span><span>Pay up to</span><span /></div>{show.map(r => <div key={r.k} role="row" class={`rung ${r.k === p.k ? 'main' : ''}`}><span><strong>{r.k === p.k ? `Over ${p.line}` : `${r.k}+`}</strong><em>{from(r)}</em></span><span class="rung-p"><i style={{ width: `${100 * r.p}%` }} /><b>{pc(r.p)}</b></span><span>{r.max > 0 ? <><strong>{r.max}¢</strong><em>{centsToAm(r.max)}</em></> : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={legFrom(p, r)} />}</div>)}</div>
+    {rows.length > show.length && <Btn kind="text" onClick={() => setAll(true)}>Show all {rows.length} lines</Btn>}{on && <Prog l={legFrom(p)} />}
+    <p class="note">“20+” is the same bet as Over 19.5. {p.rungs.some(r => r.src === 'kal' || r.src === 'est') ? 'Kalshi comes first because its prices were the best guide to the real chance all season.' : `Kalshi doesn't sell ${STAT_NAME[p.s]}, so these come from DraftKings with its margin taken out.`}</p></Section>;
+}
+function PriceCheck({ p }) {
+  const rows = p.rungs.filter(r => r.k >= Math.min(LADDER_MIN[p.s] ?? 1, p.k) && r.p >= 0.08), [k, setK] = useState(String(p.k)), [own, setOwn] = useState(''), [text, setText] = useState(''), [msg, setMsg] = useState(null), any = k === 'own', want = any ? Math.floor(+own) + 1 : +k, r = any && !(+own > 0) ? null : chanceAt(p.rungs, want), clear = () => setMsg(null);
+  const go = (e) => {
+    e.preventDefault(); if (!r) { setMsg({ bad: true, t: any && !(+own > 0) ? 'Type the line first, like 22.5.' : "That line is too far from any posted price to judge." }); return; } const c = readPrice(text); if (c == null) { setMsg({ bad: true, t: 'Type a price like 52, -108 or +120.' }); return; }
+    const j = judge(c, r), l = legFrom(p, r), abs = Math.abs(j.gap), it = `The real chance is about ${pc(r.p)}.`; setMsg({ good: j.good, leg: l, t: j.good ? `Good price: ${abs}¢ under. ${it}` : j.gap > 0 ? `Skip: only ${abs}¢ under, and it needs ${j.need}¢. ${it}` : j.gap === 0 ? `Skip: no room at all. ${it}` : `Skip: ${abs}¢ too expensive. ${it}` });
+    const last = S.user.checks.find(x => x.gid === l.gid && x.pid === l.pid && x.s === l.s && x.k === l.k); if (!last || last.cents !== c) save({ checks: [{ id: uid(), at: new Date().toISOString(), gid: l.gid, pid: l.pid, n: l.n, t: l.t, o: l.o, s: l.s, k: l.k, p: l.p, src: l.src, cents: c, good: j.good, start: l.start, day: l.day, v: null, hit: null, close: null }, ...S.user.checks] });
+  };
+  return <Section title="Check a Novig price" note="Type what Novig is asking for the same bet. Check bad ones too, so you learn how often Novig is cheaper."><form class="check" onSubmit={go}><select value={k} onChange={(e) => { setK(e.currentTarget.value); clear(); }} aria-label="Which line">{rows.map(x => <option key={x.k} value={x.k}>{x.k === p.k ? `Over ${p.line}` : `${x.k}+`} {STAT_NAME[p.s]}</option>)}<option value="own">Another line</option></select>{any && <input value={own} onInput={(e) => { setOwn(e.currentTarget.value.replace(/[^\d.]/g, '')); clear(); }} inputmode="decimal" placeholder="Over 22.5" aria-label="The line" />}<input value={text} onInput={(e) => { setText(e.currentTarget.value); clear(); }} autocomplete="off" autocapitalize="off" placeholder="52, -108 or +120" aria-label="Novig's price" /><Btn kind="fill">Check</Btn></form>{msg && <div class={`verdict ${msg.good ? 'good' : msg.bad ? 'warn' : 'bad'}`} role="status"><span>{msg.t}</span>{msg.leg && <AddBtn leg={msg.leg} />}</div>}</Section>;
+}
+function Call({ p }) {
+  const l = legFrom(p), have = S.user?.reads.find(r => r.gid === l.gid && r.pid === l.pid && r.s === l.s && r.hit == null), [open, setOpen] = useState(false);
+  const add = (why) => { save({ reads: [{ id: uid(), at: new Date().toISOString(), gid: l.gid, pid: l.pid, n: l.n, t: l.t, o: l.o, s: l.s, k: l.k, p: l.p, src: l.src, why, rank: p.rank, start: l.start, day: l.day, v: null, hit: null, close: null }, ...S.user.reads] }); setOpen(false); toast('Saved. It gets graded after the game.'); }, undo = () => save({ reads: S.user.reads.filter(r => r !== have) });
+  return <Section title="Your read" note={have ? null : 'When you see something, call it here. The Record tab shows which kinds of reads you win.'}>{have ? <p class="verdict good">You like {legText(have)}: {(WHY.find(x => x[0] === have.why) || WHY[4])[1].toLowerCase()}. <button class="link" onClick={undo}>Undo</button></p> : open ? <div class="chips wrap">{WHY.map(([k, t]) => <Chip key={k} onClick={() => add(k)}>{t}</Chip>)}</div> : <Btn onClick={() => setOpen(true)}>I like {legText(l)}</Btn>}</Section>;
+}
+function Recent({ pid, pl, s, line }) {
+  const rows = [...(pl.log || [])].reverse(); if (rows.length < 2) return null; const vals = rows.map(r => logStat(r, s)), avg = vals.reduce((x, y) => x + y, 0) / vals.length, at = line ?? Math.floor(avg) + 0.5;
+  return <Section title={`Last ${rows.length} games`}><Bars line={at} unit={STAT_NAME[s]} rows={rows.map((r, i) => ({ v: vals[i], top: r[1], tip: `${r[2] ? 'vs' : 'at'} ${teamName(r[1])}, ${shortDate(r[0])}, ${r[3]} minutes` }))} />
+    <Fold title="Every game this season" onOpen={() => lazy('logs')}><div class="scroll"><table class="data"><thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">Min</th><th scope="col">Pts</th><th scope="col">Reb</th><th scope="col">Ast</th><th scope="col">3s</th><th scope="col">Shots</th></tr></thead><tbody>{(S.logs?.logs?.[pid] || pl.log || []).map(r => <tr key={r[15]}><td>{shortDate(r[0])}</td><td>{r[2] ? 'vs' : 'at'} {r[1]}</td><td>{r[3]}</td><td>{r[4]}</td><td>{r[5]}</td><td>{r[6]}</td><td>{r[7]}</td><td>{r[11]}</td></tr>)}</tbody></table></div></Fold></Section>;
+}
+function Without({ pl }) { const list = (pl.wo || []).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4); if (!list.length) return null; return <Section title="Without a teammate"><div class="scroll"><table class="data"><thead><tr><th scope="col">When he's missing</th><th scope="col">Games</th><th scope="col">Min</th><th scope="col">Pts</th><th scope="col">Reb</th><th scope="col">Ast</th></tr></thead><tbody>{list.map(x => <tr key={x[0]}><td>{S.base.players[x[0]]?.n || 'Teammate'}</td><td>{x[1]}</td>{[2, 3, 4, 5].map(i => <td key={i}>{x[i]}<em class={x[i] - x[i + 5] >= 0 ? 'soft' : 'tough'}>{signed(x[i] - x[i + 5])}</em></td>)}</tr>)}</tbody></table></div><p class="note">The small number is the change from games they both played.</p></Section>; }
+function Season({ pl }) { const [min, pts, reb, ast, tpm, stl, blk, tov] = pl.avg, t = [['Minutes', min], ['Points', pts], ['Rebounds', reb], ['Assists', ast], ['Threes', tpm], ['Steals', stl], ['Blocks', blk], ['Turnovers', tov]]; return <Section title="This season" note={`${plural(pl.g, 'game')}, ${pl.gs} started.${pl.usg?.[0] ? ` Uses ${pl.usg[0].toFixed(0)}% of his team's plays while on the floor${pl.usg[1] && pl.usg[2] >= 2 && Math.abs(pl.usg[1] - pl.usg[0]) >= 2 ? ` (${pl.usg[1].toFixed(0)}% this week)` : ''}.` : ''}`}><dl class="tiles">{t.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>{pl.hus && <p class="note">Hustle score {pl.hus[0]} of 100 this week: {pl.hus[2]} steals and blocks, {pl.hus[3]} rebounds, {pl.hus[4]} free throws and {pl.hus[5]} points per 36 minutes.</p>}</Section>; }
+export { isQuestionable, word, Seg };
