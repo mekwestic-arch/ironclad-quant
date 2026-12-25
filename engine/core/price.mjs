@@ -32,6 +32,12 @@ export function ladder(stat, { main = null, miles = [], kal = null } = {}) {
   a.forEach(q => { q.max = maxCents(q); }); return a;
 }
 
+// The chance at any number, also one nobody has posted: read off a straight line (log-odds) between the two nearest prices.
+export function chanceAt(rungs, k) {
+  const r = rungs.find(x => x.k === k); if (r) return r; const a = rungs.filter(x => x.k < k).pop(), b = rungs.find(x => x.k > k); if (!a || !b || b.k - a.k > 6) return null;
+  const w = (k - a.k) / (b.k - a.k), kal = [a, b].every(x => x.src === 'kal' || x.src === 'est'), q = { k, p: expit(logit(safe(a.p)) * (1 - w) + logit(safe(b.p)) * w), src: kal ? 'est' : 'alt', made: true }; q.max = maxCents(q); return q;
+}
+
 // A price typed by hand, in cents: 52, 52¢, 0.52, -108 or +120. Null when it can't be a price.
 export function readPrice(raw) {
   const s = String(raw ?? '').trim().replace(/\s|¢|\$|%|c$/gi, '').replace(/^[−–]/, '-'); if (/^even$/i.test(s)) return 50; if (!/^[+-]?\d*\.?\d+$/.test(s)) return null;

@@ -1,4 +1,4 @@
-name: Live feed test
+name: Nightly rehearsal
 on:
   push:
     branches: [v4-data]
@@ -6,17 +6,16 @@ on:
 permissions:
   contents: write
 jobs:
-  live:
+  go:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - run: |
-          git config --global user.name "ironclad-snapshots"; git config --global user.email "ironclad-snapshots@users.noreply.github.com"
-          git worktree add -q --detach live && cd live && git checkout -q --orphan v4-live && git rm -rfq . && echo test > README.md && git add README.md && git commit -q -m Start
-      - run: node engine/jobs/live.mjs 2>&1 | tee live/log.txt
-        env: { LIVE_DIR: live, LIVE_BRANCH: v4-live, ONCE: '1', GITHUB_REPOSITORY: '' }
+      - run: mkdir -p /tmp/keep && cp data/site/*.json /tmp/keep/ && node engine/jobs/nightly.mjs 2>&1 | tee log.txt
+        env: { LIVE_DIR: fake, KEEP: /tmp/keep }
       - if: always()
-        run: cd live && git add -A && (git commit -q -m "Log" || true) && git push -q origin HEAD:v4-live
+        run: |
+          git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
+          git add -A data log.txt && git commit -q -m "Rehearsal done" && git push -q origin HEAD:v4-data
