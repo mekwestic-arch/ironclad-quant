@@ -1,0 +1,37 @@
+2022 10 401437832 2022-11-10 [["2000","Bet 365",404,0],["31","Caesars Sportsbook",404,0],["52","Caesars Sportsbook (Colorado)",41,21],["45","Caesars Sportsbook (New Jersey)",41,24],["46","Caesars Sportsbook (New Jersey) - Live Odds",404,0],["40","DraftKings",4,2],["58","ESPN BET",404,0],["55","Holland Casino",404,0],["47","MGM",44,40],["48","PointsBet",404,0],["41","SugarHouse",4,2],["53","Titanbets",404,0],["36","Unibet",404,0],["1001","accuscore",404,0],["1004","consensus",404,0],["1002","teamrankings",404,0]]
+2023 2 401547410 2023-09-14 [["2000","Bet 365",404,0],["31","Caesars Sportsbook",404,0],["52","Caesars Sportsbook (Colorado)",404,0],["45","Caesars Sportsbook (New Jersey)",20,12],["46","Caesars Sportsbook (New Jersey) - Live Odds",404,0],["57","Caesars Sportsbook (Tennessee)",404,0],["40","DraftKings",404,0],["58","ESPN BET",404,0],["47","MGM",7,7],["48","PointsBet",12,12],["41","SugarHouse",404,0],["53","Titanbets",404,0],["36","Unibet",404,0],["1001","accuscore",404,0],["1002","teamrankings",404,0]]
+2023 12 401547552 2023-11-23 [["2000","Bet 365",404,0],["31","Caesars Sportsbook",404,0],["52","Caesars Sportsbook (Colorado)",404,0],["45","Caesars Sportsbook (New Jersey)",21,7],["46","Caesars Sportsbook (New Jersey) - Live Odds",404,0],["57","Caesars Sportsbook (Tennessee)",404,0],["40","DraftKings",27,23],["58","ESPN BET",404,0],["47","MGM",17,15],["48","PointsBet",20,20],["41","SugarHouse",404,0],["53","Titanbets",404,0],["36","Unibet",404,0],["1001","accuscore",404,0]]
+2023 16 401547609 2023-12-21 [["2000","Bet 365",404,0],["31","Caesars Sportsbook",404,0],["52","Caesars Sportsbook (Colorado)",404,0],["45","Caesars Sportsbook (New Jersey)",39,20],["46","Caesars Sportsbook (New Jersey) - Live Odds",404,0],["57","Caesars Sportsbook (Tennessee)",404,0],["40","DraftKings",57,54],["58","ESPN BET",12,10],["47","MGM",37,35],["41","SugarHouse",404,0],["53","Titanbets",404,0],["36","Unibet",404,0],["1001","accuscore",404,0]]
+2024 1 401671789 2024-09-05 [["2000","Bet 365",404,0],["58","ESPN BET",409,39],["59","ESPN Bet - Live Odds",9,9]]
+2024 5 401671815 2024-10-03 [["58","ESPN BET",577,90],["59","ESPN Bet - Live Odds",653,117]]
+2024 15 401671818 2024-12-12 [["58","ESPN BET",615,132],["59","ESPN Bet - Live Odds",655,105]]
+2024 20 401671884 2025-01-18 [["58","ESPN BET",744,178],["59","ESPN Bet - Live Odds",781,139]]
+2025 2 401772936 2025-09-11 [["58","ESPN BET",1214,230],["59","ESPN Bet - Live Odds",1636,95]]
+2025 8 401772942 2025-10-23 [["58","ESPN BET",1072,196],["59","ESPN Bet - Live Odds",1404,192]]
+2025 13 401772891 2025-11-27 [["100","DraftKings",404,0],["58","ESPN BET",1053,190],["59","ESPN Bet - Live Odds",3171,160]]
+2025 15 401772948 2025-12-11 [["100","DraftKings",404,0]]
+2026 1 401872656 2026-09-09 [["100","DraftKings",752,0]]
+2026 8 401873023 2026-10-29 [["100","DraftKings",752,0]]
+2026 15 401873124 2026-12-17 [["100","DraftKings",747,0]]
+espn_samples 94366
+cutoff {"market_positions_last_updated_ts":"2026-11-08T00:00:00Z","market_settled_ts":"2026-11-08T00:00:00Z","orders_updated_ts":"2026-12-10T00:00:00Z","trades_created_ts":"2026-11-08T00:00:00Z"}
+KXNFLPASSYDS {"mtled|26DEC":874,"mtled|26NOV":1430,"mtled|26OCT":14,"mopen|26DEC":288,"h|26NOV":280,"h|26OCT":1159,"h|26SEP":890,"h|26AUG":266,"h|26FEB":18,"h|26JAN":403,"h|25DEC":1084,"h|25NOV":1137,"h|25OCT":641}
+KXNFLPASSTDS {"mtled|26DEC":362,"mtled|26NOV":605,"mtled|26OCT":9,"mopen|26DEC":133,"h|26NOV":117,"h|26OCT":498,"h|26SEP":398,"h|26AUG":19,"h|26FEB":8,"h|26JAN":156,"h|25DEC":440,"h|25NOV":208}
+KXNFLPASSCOMP {"mtled|26DEC":270,"mtled|26NOV":433,"mtled|26OCT":6,"mopen|26DEC":78,"h|26NOV":85,"h|26OCT":360,"h|26SEP":555}
+KXNFLPASSATT {"mtled|26DEC":270,"mtled|26NOV":432,"mtled|26OCT":6,"mopen|26DEC":78,"h|26NOV":84,"h|26OCT":360,"h|26SEP":555}
+KXNFLPASSINT {"mtled|26DEC":270,"mtled|26NOV":432,"mtled|26OCT":6,"mopen|26DEC":78,"h|26NOV":84,"h|26OCT":360,"h|26SEP":291}
+KXNFLRSHYDS {"mtled|26DEC":2662,"mtled|26NOV":4339,"mtled|26OCT":58,"mopen|26DEC":732,"h|26NOV":893,"h|26OCT":3533,"h|26SEP":2539,"h|26AUG":43,"h|26FEB":29,"h|26JAN":476,"h|25DEC":1698,"h|25NOV":1682,"h|25OCT":754}
+KXNFLRSHATT {"mtled|26DEC":497,"mtled|26NOV":762,"mtled|26OCT":9,"mopen|26DEC":109,"h|26NOV":149,"h|26OCT":633,"h|26SEP":802}
+KXNFLRECYDS {"mtled|26DEC":6176,"mtled|26NOV":9865,"mtled|26OCT":164,"mopen|26DEC":1717,"h|26NOV":1898,"h|26OCT":6766,"h|26SEP":4563,"h|26AUG":28,"h|26FEB":70,"h|26JAN":1009,"h|25DEC":3482,"h|25NOV":3644,"h|25OCT":2049}
+KXNFLREC {"mtled|26DEC":4003,"mtled|26NOV":6503,"mtled|26OCT":105,"mopen|26DEC":995,"h|26NOV":1255,"h|26OCT":5354,"h|26SEP":3905,"h|26FEB":70,"h|26JAN":950,"h|25DEC":3093,"h|25NOV":3222,"h|25OCT":64}
+KXNFLRRYDS {"mtled|26DEC":545,"mtled|26NOV":912,"mtled|26OCT":13,"mopen|26DEC":107,"h|26NOV":170,"h|26OCT":708,"h|26SEP":484}
+KXNFLTD {"mtled|26DEC":2196,"mtled|26NOV":3594,"mtled|26OCT":49,"mopen|26DEC":718,"h|26NOV":703,"h|26OCT":3089,"h|26SEP":2280,"h|26AUG":38}
+KXNFLANYTD {"h|26FEB":22,"h|26JAN":505,"h|25DEC":1226,"h|25NOV":1357,"h|25OCT":1076,"h|25SEP":1296}
+KXNFLLONGREC {"mtled|26DEC":544,"mtled|26NOV":842,"mtled|26OCT":10,"mopen|26DEC":141,"h|26NOV":163,"h|26OCT":653,"h|26SEP":494}
+KXNFLLONGRSH {"mtled|26DEC":208,"mtled|26NOV":341,"mtled|26OCT":5,"mopen|26DEC":27,"h|26NOV":75,"h|26OCT":286,"h|26SEP":215}
+KXNFLTKL {}
+KXNFLSACK {}
+KXNFLFG {"mtled|26DEC":360,"mtled|26NOV":568,"mtled|26OCT":8,"mopen|26DEC":120,"h|26NOV":112,"h|26OCT":480,"h|26SEP":384}
+KXNFLRECYDSPROT {"mtled|26DEC":5729,"mtled|26NOV":9159,"mtled|26OCT":156,"mopen|26DEC":1712,"h|26NOV":1779,"h|26OCT":4321}
+kalshi_all 2990932
+"If Kayshon Boutte records 70+ receiving yards in the Houston vs Philadelphia Pro Football game originally scheduled for Dec 24, 2026, then the market resolves to Yes." "This Contract is designated as protected. If the individual player participates in at least one play during the first half of the game but does not participate in any play after the conclusion of the first half, including any overtime period, this Contract resolves to the fair price prior to the opening kickoff of the game unless the player records the required number of receiving yards, in which case this Contract settles based on actual statistics. If the player participates in at least one play after the conclusion of the first half, this Contract settles based on actual statistics, regardless of first-half participation. Injury, an injury designation, or being ruled out is not required for protection.\n\nParticipation in a play nullified by penalty counts. Lining up for a play stopped by a penalty before the snap, without participating in a subsequent play, does not count. A player who never participates remains subject to the fair price non-participation rule. The protected designation applies only to full-game contracts with an above or at-least payout criterion. This event uses at least full game receiving yards including overtime.\n\nKalshi is not affiliated, associated, authorized, endorsed by, or in any way officially connected with the Governing League. All trademarks, logos, and brand names are the property of their respective owners."
