@@ -57,7 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for job in kalshi-live.yml:50 nfl-live.yml:50 nightly.yml:1020 nfl-nightly.yml:900; do
+          for job in kalshi-live.yml:50 nfl-live.yml:50 tennis-live.yml:50 nightly.yml:1020 nfl-nightly.yml:900 tennis-nightly.yml:900; do
             w=${job%:*}; most=${job#*:}
             runs=$(gh run list -R "$GITHUB_REPOSITORY" -w "$w" -L 6 --json status,createdAt) || { echo "$w: could not check"; continue; }
             busy=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")

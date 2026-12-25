@@ -1,0 +1,53 @@
+# Every night: finished matches, every player's ratings, graded picks, rankings -> tennis/data. Free public files, no keys: results from
+# Valuebetennis (CC BY 4.0), serve stats from TennisMyLife (only averages are saved), rankings from ESPN.
+# Several tries, because the files land at different hours and GitHub sometimes skips a scheduled run. A run with nothing new saves nothing.
+name: Tennis nightly data
+
+on:
+  schedule:
+    - cron: '14 6 * * *'
+    - cron: '43 7 * * *'
+    - cron: '23 10 * * *'
+    - cron: '46 14 * * *'
+    - cron: '53 18 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tennis-nightly.yml', 'tennis/engine/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tennis-nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Get the picks saved before the matches
+        run: |
+          mkdir -p /tmp/live
+          if git fetch -q --depth 1 origin +refs/heads/tennis-live:refs/remotes/origin/tennis-live; then git archive origin/tennis-live | tar -x -C /tmp/live; fi
+      - run: node --max-old-space-size=6000 tennis/engine/jobs/nightly.mjs
+        env:
+          LIVE_DIR: /tmp/live
+      - run: |
+          git config user.name "ironclad-snapshots"
+          git config user.email "ironclad-snapshots@users.noreply.github.com"
+          git add tennis/data
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -q -m "Tennis nightly data $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5 6; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 7
+          done
+          exit 1
