@@ -1,0 +1,32 @@
+name: Tennis test run
+on:
+  push:
+    branches: [tennis-test]
+    paths: ['.github/workflows/tennis-test.yml', 'tennis/engine/**']
+permissions:
+  contents: write
+concurrency:
+  group: tennis-test
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir -p out && node --max-old-space-size=6000 tennis/engine/jobs/nightly.mjs 2>&1 | tee out/nightly.txt
+        env:
+          LIVE_DIR: /tmp/none
+      - run: |
+          git config --global user.name "ironclad-snapshots"; git config --global user.email "ironclad-snapshots@users.noreply.github.com"
+          mkdir -p /tmp/lv && cd /tmp/lv && git init -q . && git commit -q --allow-empty -m x && git init -q --bare /tmp/lvo && git remote add origin /tmp/lvo
+          cd "$GITHUB_WORKSPACE" && ONCE=1 OWN_BASE=1 LIVE_DIR=/tmp/lv node tennis/engine/jobs/live.mjs 2>&1 | tee out/live.txt; cp /tmp/lv/live.json out/ || true
+          node -e "
+          const K='https://external-api.kalshi.com/trade-api/v2/markets?limit=5&series_ticker=KXATPCHALLENGERMATCH&';(async()=>{for(const q of ['status=open','status=settled&min_settled_ts='+Math.floor(Date.now()/1000-86400*20),'status=settled&min_settled_ts='+Math.floor(Date.now()/1000-3600)]){const r=await fetch(K+q);const j=await r.json();console.log(q,r.status,(j.markets||[]).length,JSON.stringify((j.markets||[])[0]||j).slice(0,900));}
+          const e=await fetch('https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard/970-2027');const t=await e.json();console.log('event page',e.status,Object.keys(t).join(),(t.groupings||[]).length,e.headers.get('access-control-allow-origin'));})()" 2>&1 | tee out/probe.txt
+      - run: |
+          git add -A tennis/data out && git commit -q -m "Test output" && git push -q origin HEAD:tennis-test-out --force-with-lease || git push -q origin HEAD:tennis-test-out
