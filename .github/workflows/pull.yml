@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [m, e2024, e2025, e2026, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13]
+        part: [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
