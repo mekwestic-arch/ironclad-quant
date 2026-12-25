@@ -1,14 +1,14 @@
-mine 5682
-500 {"calls":782,"r429":281,"fail":0}
-1000 {"calls":1580,"r429":580,"fail":0}
-1500 {"calls":2366,"r429":866,"fail":0}
-2000 {"calls":3161,"r429":1161,"fail":0}
-2500 {"calls":3944,"r429":1444,"fail":0}
-3000 {"calls":4739,"r429":1738,"fail":0}
-3500 {"calls":5528,"r429":2026,"fail":0}
-4000 {"calls":6320,"r429":2319,"fail":0}
-4500 {"calls":7109,"r429":2609,"fail":0}
-5000 {"calls":7904,"r429":2904,"fail":0}
-5500 {"calls":8689,"r429":3188,"fail":0}
-with prices 0
-saved 5682 172586 {"calls":8979,"r429":3297,"fail":0}
+mine 5192
+KXNFLPASSYDS-26NOV02CHISEA-SEASDARNOLD14-125 {"candlesticks":[],"ticker":"KXNFLPASSYDS-26NOV02CHISEA-SEASDARNOLD14-125"} [null,null,null,null,null,null,0]
+500 {"calls":809,"r429":306,"fail":0}
+1000 {"calls":1619,"r429":618,"fail":0}
+1500 {"calls":2423,"r429":921,"fail":0}
+2000 {"calls":3238,"r429":1237,"fail":0}
+2500 {"calls":4047,"r429":1546,"fail":0}
+3000 {"calls":4854,"r429":1853,"fail":0}
+3500 {"calls":5668,"r429":2166,"fail":0}
+4000 {"calls":6479,"r429":2478,"fail":0}
+4500 {"calls":7294,"r429":2793,"fail":0}
+5000 {"calls":8094,"r429":3093,"fail":0}
+with prices 4946
+saved 5192 260077 {"calls":8407,"r429":3214,"fail":0}
