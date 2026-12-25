@@ -14,10 +14,13 @@ import { buildSlate } from '../core/slate.mjs';
 import { updateNight } from '../core/night.mjs';
 import { fetchProps } from './fetch_season.mjs';
 import { getJson, pool, readJson, sleep, writeJson } from './net.mjs';
+import { NOVIG_STAT, NOVIG_URL } from '../core/novig.mjs';
 import { SERIES, buildDoc } from '../../scripts/kalshi_live.mjs';
 
 const KAPI = 'https://external-api.kalshi.com/trade-api/v2', MIN = 60e3, H = 3600e3, MAX_RUN = +(process.env.MAX_RUN_MIN || 335) * MIN, HEARTBEAT = 14 * MIN, AHEAD = 14 * H;
 export async function kalshiMarkets() { const all = []; for (const t of Object.keys(SERIES)) { let cur = ''; for (let p = 0; p < 15; p++) { const j = await getJson(`${KAPI}/markets?series_ticker=${t}&status=open&limit=1000${cur ? `&cursor=${encodeURIComponent(cur)}` : ''}`); all.push(...(j.markets || [])); cur = j.cursor; if (!cur) break; } } return all; }
+// Novig's public list (no key). A page holds up to 5,000 markets; one call a page, a few calls every 5 to 15 minutes.
+export async function novigMarkets(now, get = getJson) { const all = []; let cur = ''; for (let p = 0; p < 8; p++) { const j = await get(`${NOVIG_URL}?league=NBA&eventStatus=OPEN_PREGAME&marketType=${Object.keys(NOVIG_STAT).join(',')}&startsBefore=${now + 40 * H}&limit=5000${cur ? `&after=${encodeURIComponent(cur)}` : ''}`, { tries: 2 }); all.push(...(j.items || [])); cur = j.next; if (!cur) break; } return all; }
 export async function schedule(now, days = 4) { const t = etDay(now), keys = [addDays(t, -1), ...Array.from({ length: days }, (_, i) => addDays(t, i))], out = {}; await pool(keys, 5, async (d) => { out[d] = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`)); }); return out; }
 
 export async function reading({ base, prev, prevNight, now = Date.now(), log = console.log }) {
@@ -25,8 +28,9 @@ export async function reading({ base, prev, prevNight, now = Date.now(), log = c
   const list = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
   const props = {}; await pool(pre, 4, async (g) => { const items = await fetchProps(g.id); if (items) props[g.id] = parseProps(items); else warn.push(`no props page ${g.id}`); });
   const injuries = parseInjuries(await getJson(`${SITE}/injuries`, { optional: true }) || { injuries: null }), markets = await kalshiMarkets().catch(e => { warn.push(`kalshi ${e.message}`); return null; });
+  const novig = await novigMarkets(now).catch(e => { warn.push(`novig ${e.message}`); return null; });   // if Novig is down, everything else still saves
   const soon = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => !started(g, now) && Date.parse(g.start) - now < 30 * H && TEAMS[g.home] && TEAMS[g.away]).map(g => ({ code: kalshiCode(d, g.away, g.home), start: g.start }))), kal = markets ? buildDoc(markets, soon, now) : null;
-  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, prev, now }), slate = buildSlate(base, live), night = updateNight(prevNight, slate, now), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
+  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, nov: novig, prev, now }), slate = buildSlate(base, live), night = updateNight(prevNight, slate, now), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
   live.sched = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => d > live.day && TEAMS[g.home] && TEAMS[g.away]).map(g => [d, g.start, g.away, g.home]));
   warn.forEach(w => log('  note:', w)); return { live, night, kal, next, plays: slate.plays.length, pre: pre.length };
 }
@@ -49,7 +53,7 @@ async function main() {
         const old = fs.existsSync(at('nights')) ? fs.readdirSync(at('nights')).filter(f => f < `${addDays(r.live.day, -40)}.json`) : []; old.forEach(f => fs.rmSync(at(`nights/${f}`)));
         git('add', '-A'); if (git('status', '--porcelain').trim()) { git('commit', '-q', '-m', `Tonight's lines ${r.live.at}`); git('push', '-q', 'origin', `HEAD:${branch}`); } sig = s; saved = now;
       }
-      fails = 0; const gap = r.next - now; console.log(`${r.live.at} ${r.live.day}: ${r.live.games.length} games (${r.pre} to come), ${r.plays} lines, ${r.live.inj.length} injuries, Kalshi ${r.kal ? Object.values(r.kal.games).reduce((a, g) => a + Object.keys(g.q).length, 0) : 'failed'}, next tip in ${(gap / H).toFixed(1)} h`);
+      fails = 0; const gap = r.next - now; console.log(`${r.live.at} ${r.live.day}: ${r.live.games.length} games (${r.pre} to come), ${r.plays} lines, ${r.live.inj.length} injuries, Novig ${r.live.games.reduce((a, g) => a + Object.values(g.nov || {}).reduce((b, x) => b + x.length, 0), 0)}, Kalshi ${r.kal ? Object.values(r.kal.games).reduce((a, g) => a + Object.keys(g.q).length, 0) : 'failed'}, next tip in ${(gap / H).toFixed(1)} h`);
       if (!(gap < AHEAD)) { console.log('next game is more than 14 hours away; one reading is enough'); break; }
       wait = gap < 3 * H ? 5 * MIN : 15 * MIN;
     } catch (e) { fails++; console.log('failed:', e.message); if (fails >= 6) throw e; wait = 2 * MIN; }

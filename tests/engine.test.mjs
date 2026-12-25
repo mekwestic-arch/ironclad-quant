@@ -98,3 +98,39 @@ test('live chances behave', () => {
 });
 test("this season's numbers quoted on the site", { skip: S.through !== '20261223' }, () => { const j = readJson(path.join(ROOT, 'data/site/record.json')); assert.deepEqual([j.sum.match.hits, j.sum.match.n, Math.round(j.sum.match.exp)], [266, 512, 252]); assert.deepEqual([j.sum.likely.hits, j.sum.likely.n], [423, 500]); });
 export { likelyRung, legOf, nightLists, before };
+
+// ---------------------------------------------------------------- Novig and the ideas on trial
+import { novigByGame, novigAt, parseNovig } from '../engine/core/novig.mjs'; import { IDEAS, trial, trialWords, LOCKED } from '../engine/core/trial.mjs'; import { novigMarkets } from '../engine/jobs/live.mjs';
+const mk = (o = {}) => ({ marketId: 'x', description: `${o.n || 'Josh Hart'} ${o.k || '8.5'} ${o.t || 'POINTS'}`, eventId: 'e', marketType: o.t || 'POINTS', strike: o.k || '8.5', status: 'OPEN', voids: 'FMV', startsTs: o.at || Date.parse('2026-12-25T17:00Z'), outcomes: [{ outcomeId: 'a', name: `Over ${o.k || '8.5'}`, status: 'TBD', ...(o.over ? { bid: { price: o.over[0], qty: o.over[1] } } : {}) }, { outcomeId: 'b', name: `Under ${o.k || '8.5'}`, status: 'TBD', ...(o.under ? { bid: { price: o.under[0], qty: o.under[1] } } : {}) }] });
+test('Novig prices: the Over costs one minus the best Under bid', () => {
+  const x = parseNovig(mk({ over: ['0.505', 500], under: ['0.435', 8800] })); assert.deepEqual([x.name, x.s, x.k, x.bid, x.ask], ['Josh Hart', 'PTS', 9, 50.5, 56.5]); assert.equal(x.share, Math.round(100 * 252.5 / (252.5 + 3828)));
+  assert.equal(parseNovig(mk({ over: ['0.5', 5] })), null, 'nobody selling the Over'); assert.equal(parseNovig(mk({ t: 'POINTS_PROTECTED', under: ['0.4', 5] })), null); assert.equal(parseNovig(mk({ k: '9', under: ['0.4', 5] })), null); assert.equal(parseNovig(mk({ over: ['0.6', 5], under: ['0.4', 5] })), null, 'locked book'); assert.equal(parseNovig({ ...mk({ under: ['0.4', 5] }), status: 'CLOSED' }), null); assert.equal(parseNovig(null), null);
+  assert.equal(parseNovig(mk({ under: ['0.4', 5] })).share, 0); assert.equal(parseNovig(mk({ t: 'POINTS_REBOUNDS_ASSISTS', k: '21.5', under: ['0.4', 5] })).s, 'PRA');
+});
+test('Novig prices land on the right player and game, and freeze at tip', () => {
+  const nb = structuredClone(base), g = xmas.games[0], hart = 3062679; nb.players[hart].t = 'NYK'; const by = novigByGame([mk({ under: ['0.45', 10], over: ['0.5', 10] }), mk({ k: '12.5', under: ['0.7', 10] }), mk({ n: 'Nobody Real', under: ['0.4', 5] }), mk({ under: ['0.4', 5], at: Date.parse('2026-12-28T17:00Z') })], nb, xmas.games);
+  assert.deepEqual(Object.keys(by), [g.id]); assert.deepEqual(by[g.id][`${hart}|PTS`].map(r => [r[0], r[2]]), [[9, 55], [13, 30]]); assert.equal(novigAt(by[g.id], hart, 'PTS', 9).ask, 55); assert.equal(novigAt(null, hart, 'PTS', 9), null);
+  const boards = { 20261225: xmas.games.map(q => ({ ...q, state: 'pre' })) }, t0 = Date.parse('2026-12-25T15:00Z'), a = buildLive({ base: nb, boards, prev: xmas, nov: [mk({ under: ['0.45', 10] })], now: t0 }); assert.equal(a.games[0].nov[`${hart}|PTS`][0][2], 55);
+  const b = buildLive({ base: nb, boards, prev: a, nov: null, now: t0 + 6e5 }); assert.deepEqual([b.games[0].nov, b.games[0].novAt], [a.games[0].nov, a.games[0].novAt], 'a failed reading keeps the last one, with its real time');
+  const c = buildLive({ base: nb, boards, prev: a, nov: [mk({ under: ['0.9', 10] })], now: Date.parse('2026-12-25T17:30Z') }); assert.deepEqual(c.games[0].nov, a.games[0].nov, 'locked after tip');
+  const n1 = updateNight(null, buildSlate(nb, a), t0), old = updateNight(null, buildSlate(nb, a), t0 + 50 * 60e3); assert.deepEqual(closeNight(n1).nov[g.id], a.games[0].nov); assert.deepEqual(closeNight(old).nov[g.id], {}, 'an old price is not saved as the closing one');
+});
+test('Novig list is read page by page and asks for no key', async () => {
+  const urls = [], out = await novigMarkets(1e12, async (u) => { urls.push(u); return urls.length === 1 ? { items: [1, 2], next: 'c/1' } : { items: [3] }; }); assert.deepEqual(out, [1, 2, 3]); assert.equal(urls.length, 2); assert.ok(urls[1].endsWith('&after=c%2F1') && urls[0].includes('/v3/public/')); 
+});
+test('Novig prices reach the season file', () => {
+  const d = built.record.nights.at(-1).d, L0 = openLab(structuredClone(built.lab)), i = [...L0.cols.day].findIndex(x => L0.days[x] === d), pid = L0.pids[L0.cols.pid[i]], s = L0.stats[L0.cols.stat[i]], k = Math.floor(L0.cols.line[i] / 2) + 1, nov = Object.fromEntries(S3.games.filter(g => g.d === d).map(g => [g.id, { [`${pid}|${s}`]: [[k, 40, 47.5, 93]] }]));
+  const r2 = buildRecord(S3, defenders, { from: d, live: { [d]: { nov } } }), L = openLab({ ...structuredClone(r2.lab), order: T.ABBRS }), only = runIdea(L, { stats: [], share: [90, 100] }); assert.equal(only.n, 1); near(only.byDay[0].nov.cost, 0.475); assert.equal(runIdea(L, { stats: [], share: [0, 10] }).n, 0);
+  const oldFile = structuredClone(built.lab); delete oldFile.cols.nov; delete oldFile.cols.share; assert.equal(runIdea(openLab(oldFile), { stats: [] }).n, built.lab.n, 'files made before this version still open');
+});
+// A made-up season: hit chance q against a price of p, n plays a night.
+function fake(nights, per, p, hitOf, ask = 0) { const N = nights * per, c = Object.fromEntries(['day', 'pid', 'stat', 'pos', 'line', 'p', 'val', 'rank', 'posRk', 'styRk', 'defRk', 'paceRk', 'flags', 'hits', 'ratio', 'min', 'spread', 'opp', 'nov', 'share'].map(k => [k, new Uint16Array(N)])); for (let i = 0; i < N; i++) { c.day[i] = Math.floor(i / per); c.line[i] = 21; c.p[i] = Math.round(p * 1000); c.val[i] = hitOf(i) ? 11 : 10; c.nov[i] = ask * 2; } return { n: N, days: Array.from({ length: nights }, (_, i) => U.addDays('20261220', i)), pids: [1], stats: ['PTS'], names: {}, cols: c }; }
+test('a trial counts only later games, stops at its size and judges once', () => {
+  const id = { f: { stats: [] }, day: '20261225', need: 95 }; let r = trial(fake(10, 10, 0.5, i => i % 2), id); assert.equal(r.past.n, 60); assert.equal(r.now.n, 40); assert.equal(r.state, 'open'); assert.match(trialWords(r), /^55 plays to go/);
+  const good = (i) => i % 10 < 7, long = trial(fake(60, 10, 0.5, good, 52), { ...id, need: 300 }); assert.equal(long.now.n, 300, 'later nights never change a verdict'); assert.equal(long.state, 'passed'); assert.ok(long.now.nov.units > 0);
+  assert.equal(trial(fake(60, 10, 0.5, good, 0), { ...id, need: 300 }).state, 'unpaid'); assert.equal(trial(fake(60, 10, 0.5, good, 75), { ...id, need: 300 }).state, 'failed', 'beats the fair price, loses at the real one'); assert.equal(trial(fake(60, 10, 0.5, i => i % 2), { ...id, need: 300 }).state, 'failed');
+  const same = trial(fake(60, 10, 0.5, i => i % 10 < 7), { ...id, need: 300 }), swing = trial(fake(60, 10, 0.5, i => Math.floor(i / 10) % 10 < 7), { ...id, need: 300 }); assert.ok(swing.now.z < same.now.z, 'nights that rise and fall together count for less');
+});
+test('the seven ideas run on the real season', () => {
+  const L = openLab(readJson(path.join(ROOT, 'data/site/lab.json'))); assert.equal(new Set(IDEAS.map(i => i.id)).size, 7); IDEAS.forEach(i => { const r = trial(L, i); assert.equal(i.day, LOCKED); if (!i.f.share) assert.ok(r.past.n > 200, i.id); });
+});

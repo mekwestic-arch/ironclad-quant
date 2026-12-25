@@ -10,13 +10,14 @@ import { Defense, TeamSheet } from './defense.jsx';
 import { Draft, SlipBar, SlipSheet, Slips } from './slips.jsx';
 import { Record } from './record.jsx';
 import { More } from './more.jsx';
+import { Ideas } from './ideas.jsx';
 import { PlayerSheet } from './player.jsx';
 import { ask } from './ask.js';
 
-const NAMES = { tonight: 'Tonight', players: 'Players', defense: 'Defense', slips: 'Slips', record: 'Record', more: 'More' }, VIEWS = { tonight: Tonight, players: Players, defense: Defense, slips: Slips, record: Record, more: More };
+const NAMES = { tonight: 'Tonight', players: 'Players', defense: 'Defense', slips: 'Slips', record: 'Record', more: 'More', ideas: 'Idea Lab' }, VIEWS = { tonight: Tonight, players: Players, defense: Defense, slips: Slips, record: Record, more: More, ideas: Ideas };
 // One broken page must never leave a blank screen.
 class Guard extends Component { constructor() { super(); this.state = { err: null }; } static getDerivedStateFromError(err) { return { err }; } componentDidCatch(e) { console.error(e); window.__icErrors = [...(window.__icErrors || []), String(e?.stack || e)]; } componentDidUpdate(p) { if (p.k !== this.props.k && this.state.err) this.setState({ err: null }); } render() { return this.state.err ? <div class="empty"><strong>This page hit a problem</strong><p>The rest of the site still works. <button class="btn" onClick={() => location.reload()}>Reload</button> <a href="./classic/">Open the classic site</a></p></div> : this.props.children; } }
-function Nav() { const n = S.user?.draft?.length || 0; return <nav class="tabs" aria-label="Main">{<span class="brand">Ironclad Quant</span>}{TABS.map(t => <button key={t} class={S.tab === t ? 'on' : ''} aria-current={S.tab === t ? 'page' : undefined} onClick={() => go(t)}><Icon n={t} size={25} /><span>{NAMES[t]}</span>{t === 'slips' && n > 0 && <b class="badge" aria-label={`${n} on your slip`}>{n}</b>}</button>)}</nav>; }
+function Nav() { const n = S.user?.draft?.length || 0; const here = S.tab === 'ideas' ? 'record' : S.tab; return <nav class="tabs" aria-label="Main">{<span class="brand">Ironclad Quant</span>}{TABS.map(t => <button key={t} class={here === t ? 'on' : ''} aria-current={here === t ? 'page' : undefined} onClick={() => go(t)}><Icon n={t} size={25} /><span>{NAMES[t]}</span>{t === 'slips' && n > 0 && <b class="badge" aria-label={`${n} on your slip`}>{n}</b>}</button>)}</nav>; }
 const WIDE = matchMedia('(min-width: 1360px)');
 function useWide() { const [w, setW] = useState(WIDE.matches); useEffect(() => { const f = () => setW(WIDE.matches); WIDE.addEventListener('change', f); return () => WIDE.removeEventListener('change', f); }, []); return w; }
 function App() {

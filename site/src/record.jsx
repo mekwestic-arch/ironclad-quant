@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { unpackLeg } from '../../engine/core/record.mjs';
 import { openLab, runIdea, verdict } from '../../engine/core/lab.mjs';
 import { lazy } from './data.js';
-import { S, view } from './store.js';
-import { save } from './user.js';
+import { S, go, toast, view } from './store.js';
+import { save, uid } from './user.js';
+import { etDay } from '../../engine/core/util.mjs';
 import { Btn, Chip, Empty, Fold, Icon, Seg, Section, openPlayer } from './ui.jsx';
 import { HonestChart, LuckChart } from './charts.jsx';
 import { Top } from './tonight.jsx';
@@ -40,7 +41,11 @@ const OPT = {
 const IDEAS = [['The Gordon rule', { stats: ['PTS'], pos: 'F', rank: '24,30' }], ["Guards' points and assists, star teammate out", { stats: ['P+A'], pos: 'G', out: '1' }], ['Hot hand', { stats: ['PTS', 'REB', 'AST'], hits: '7,10' }], ['Bigs on the glass, soft matchup', { stats: ['REB'], pos: 'C', posRk: '24,30' }], ['Bottom-six defense, fast pace', { stats: ['PTS'], defRk: '25,30', pace: '1,6' }], ['Line far under his average', { stats: ['PTS', 'P+A', 'P+R'], ratio: '110,255' }]];
 export function toFilter(f) { const two = (s) => (s ? s.split(',').map(Number) : null), yn = (s) => (s === '1' ? true : s === '0' ? false : null); return { stats: f.stats, pos: f.pos || null, rank: two(f.rank), posRk: two(f.posRk), styRk: two(f.styRk), defRk: two(f.defRk), pace: two(f.pace), hits: two(f.hits), ratio: two(f.ratio), line: two(f.line), home: f.where === 'home' ? true : f.where === 'away' ? false : null, fav: f.fav || null, out: yn(f.out), b2b: yn(f.b2b), tough: yn(f.tough) }; }
 let opened = null;
-function Idea() {
+function Pledge({ f }) {               // write it down first, then let new games decide
+  const [t, setT] = useState(''), done = (e) => { e.preventDefault(); const text = t.trim(); if (text.length < 12) { toast('Say the idea in one sentence first.'); return; } save({ trials: [{ id: uid(), at: new Date().toISOString(), t: text, f: toFilter(f), day: etDay(Date.now()), need: 500 }, ...(S.user.trials || [])] }); setT(''); toast('On trial. Games after today decide it.'); };
+  return <form class="check" onSubmit={done}><input class="grow" value={t} maxlength="140" onInput={(e) => setT(e.currentTarget.value)} placeholder="Your idea in one sentence" aria-label="Your idea in one sentence" /><Btn>Put it on trial</Btn></form>;
+}
+export function Idea() {
   const [f, setF] = useState({ stats: ['PTS'], rank: '24,30' }), [res, setRes] = useState(null), [busy, setBusy] = useState(false), [more, setMore] = useState(false), [tries, setTries] = useState(0);
   const run = async (g = f) => { setBusy(true); if (!S.lab) await lazy('lab'); if (!S.lab) { setBusy(false); setRes({ error: true }); return; } if (!opened || opened.at !== S.lab.at) opened = openLab(S.lab); const r = runIdea(opened, toFilter(g)); setRes(r); setTries(t => t + 1); setBusy(false); }, put = (k, v) => { setF({ ...f, [k]: v }); setRes(null); }, stat = (s) => put('stats', f.stats.includes(s) ? f.stats.filter(x => x !== s) : [...f.stats, s]);
   const Pick = ({ k }) => <select value={f[k] || ''} onChange={(e) => put(k, e.currentTarget.value)} class={f[k] ? 'set' : ''} aria-label={OPT[k][0][1]}>{OPT[k].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>, V = res && !res.error ? verdict(res) : null;
@@ -48,7 +53,7 @@ function Idea() {
     <div class="idea"><div class="chips wrap" role="group" aria-label="Stats">{['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'].map(s => <Chip key={s} on={f.stats.includes(s)} onClick={() => stat(s)}>{STAT_TAB[s]}</Chip>)}</div><div class="picks">{['pos', 'rank', 'hits', 'out', ...(more ? ['posRk', 'styRk', 'defRk', 'pace', 'ratio', 'line', 'where', 'fav', 'b2b', 'tough'] : [])].map(k => Pick({ k }))}</div><div class="btns"><Btn kind="fill" onClick={() => run()} disabled={busy}>{busy ? 'Running' : 'Run it'}</Btn><Btn kind="text" onClick={() => setMore(!more)}>{more ? 'Fewer conditions' : 'More conditions'}</Btn></div></div>
     {res?.error && <p class="verdict bad" role="status">The season file didn't load. Try again in a moment.</p>}
     {V && <div class="idea-out" role="status"><p class={`verdict ${V.tone === 'soft' ? 'good' : V.tone === 'tough' ? 'bad' : ''}`}>{V.t}</p>{res.n > 0 && <><dl class="tiles"><div><dt>Hit</dt><dd>{pc(res.hits / res.n, 1)}<em>{res.hits.toLocaleString()} of {res.n.toLocaleString()}</em></dd></div><div><dt>Prices implied</dt><dd>{pc(res.exp / res.n, 1)}<em>over {plural(res.nights, 'night')}</em></dd></div><div><dt>First half</dt><dd>{res.halves[0].n ? signed(100 * (res.halves[0].hits - res.halves[0].exp) / res.halves[0].n) : ''}<em>points against price</em></dd></div><div><dt>Second half</dt><dd>{res.halves[1].n ? signed(100 * (res.halves[1].hits - res.halves[1].exp) / res.halves[1].n) : ''}<em>points against price</em></dd></div></dl>
-      <Fold title="Latest examples"><ul class="results">{res.last.map((l, i) => <li key={i} class={l.v > l.line ? 'yes' : 'no'}><Icon n={l.v > l.line ? 'check' : 'close'} size={15} w={2.4} /><button class="link plain" onClick={() => openPlayer(`${l.pid}.${l.s}`)}>{opened.names[l.pid]}</button><span>{shortDate(l.day)} against the {teamName(l.opp)}, over {l.line} {STAT_NAME[l.s]}</span><strong>{l.v}</strong></li>)}</ul></Fold></>}{tries >= 8 && <p class="note">That's {tries} ideas so far. About one in twenty looks good by luck alone.</p>}</div>}</Section>;
+      <Fold title="Latest examples"><ul class="results">{res.last.map((l, i) => <li key={i} class={l.v > l.line ? 'yes' : 'no'}><Icon n={l.v > l.line ? 'check' : 'close'} size={15} w={2.4} /><button class="link plain" onClick={() => openPlayer(`${l.pid}.${l.s}`)}>{opened.names[l.pid]}</button><span>{shortDate(l.day)} against the {teamName(l.opp)}, over {l.line} {STAT_NAME[l.s]}</span><strong>{l.v}</strong></li>)}</ul></Fold></>}{res.n >= 60 && <Pledge f={f} />}{tries >= 8 && <p class="note">That's {tries} ideas so far. About one in twenty looks good by luck alone.</p>}</div>}</Section>;
 }
 
 // ---------------------------------------------------------------- your own calls
@@ -65,6 +70,6 @@ function Checks() {
 }
 export function Record() {
   useEffect(() => { lazy('record'); }, []); const rec = S.record, bins = rec ? rec.cal.filter(c => c[1] >= 50).map(c => ({ n: c[1], said: c[2], hit: c[3] })) : [];
-  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><Night rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section></>}<Idea /><Reads /><Checks /></>;
+  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><Night rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section></>}<Section title="Idea Lab" note="Seven ideas are on trial against games that haven't been played yet, and tonight's plays are priced on Novig."><Btn kind="fill" onClick={() => go('ideas')}>Open the Idea Lab</Btn></Section><Idea /><Reads /><Checks /></>;
 }
 export { save, POSS };

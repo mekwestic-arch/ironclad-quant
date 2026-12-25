@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { isOut } from '../../engine/core/espn.mjs';
 import { minutesOld, refresh } from './data.js';
-import { S, VERSION, openSheet, toast, view } from './store.js';
+import { S, VERSION, go, openSheet, toast, view } from './store.js';
 import { backupFile, restore, setting } from './user.js';
 import { Btn, Empty, Icon, Section, Seg, openPlayer } from './ui.jsx';
 import { Top } from './tonight.jsx';
@@ -27,23 +27,24 @@ const WORDS = [
   ['Players with his style', 'Players whose shots come from the same spots in the same ways, with similar volume, passing and rebounding. The rank is how they did against that team, next to their usual.'],
   ['Likely defenders', 'Who took that kind of assignment the last two seasons. The first name is right about 4 times in 10, so use a tough one as a reason to pass, not a weak one as a reason to bet.'],
   ['Hustle', 'A score from 0 to 100 for the last week: steals and blocks, rebounds, free throws and scoring per minute.'],
+  ['On trial', 'The idea was written down first, and only games after that day count for or against it.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],
   ['Does this beat the books?', 'Not yet. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and the Novig check are for.']
 ];
 const LOOKS = [['apple', 'Standard'], ['courtside', 'Courtside'], ['terminal', 'Terminal'], ['night', 'Starry night']];
 function Data() {
-  const b = S.base, l = S.live, k = l?.games.map(g => g.kalAt).filter(Boolean).sort().at(-1), rows = [['Season stats', b ? `through ${shortDate(b.through)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(l.at)) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(l?.at) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
+  const b = S.base, l = S.live, nv = l?.games.filter(g => Object.keys(g.nov || {}).length).map(g => g.novAt).sort().at(-1), k = l?.games.map(g => g.kalAt).filter(Boolean).sort().at(-1), rows = [['Season stats', b ? `through ${shortDate(b.through)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(l.at)) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(l?.at) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 120], ['Prices from Novig', nv ? ago(minutesOld(nv)) : 'none posted', !nv || minutesOld(nv) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
   return <Section title="Is everything up to date?"><ul class="status">{rows.map(([t, x, ok]) => <li key={t}><Icon n={ok ? 'check' : 'warn'} size={17} w={2.2} class={ok ? 'soft' : 'amber'} /><span>{t}</span><span class="note">{x}</span></li>)}</ul><Btn onClick={() => refresh(true)} disabled={S.busy}>{S.busy ? 'Updating' : 'Update now'}</Btn></Section>;
 }
 function Backup() {
-  const file = useRef(null), u = S.user, n = (u?.slips.length || 0) + (u?.reads.length || 0) + (u?.checks.length || 0);
+  const file = useRef(null), u = S.user, n = (u?.slips.length || 0) + (u?.reads.length || 0) + (u?.checks.length || 0) + (u?.trials?.length || 0);
   const out = async () => { const f = backupFile(); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Ironclad backup' }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const read = async (e) => { const el = e.currentTarget, f = el.files?.[0]; if (!f) return; const err = restore(await f.text()); toast(err || 'Added to what was here.'); el.value = ''; };
-  return <Section title="Your phone and your PC" note={`Slips, reads and price checks stay on the device you made them on (${plural(n, 'item')} here). To move them, save a backup and open it on the other one.`}><div class="btns"><Btn onClick={out}>Save a backup</Btn><Btn onClick={() => file.current.click()}>Open a backup</Btn><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div></Section>;
+  return <Section title="Your phone and your PC" note={`Slips, reads, price checks and your own ideas stay on the device you made them on (${plural(n, 'item')} here). To move them, save a backup and open it on the other one.`}><div class="btns"><Btn onClick={out}>Save a backup</Btn><Btn onClick={() => file.current.click()}>Open a backup</Btn><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div></Section>;
 }
 export function More() {
   const s = S.user?.set || {};
   return <><Top title="More" /><Ask /><Injuries /><Data /><Section title="Look"><Seg items={[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]} value={s.mode} onPick={(mode) => setting({ mode })} label="Light or dark" small /><Seg items={LOOKS} value={s.look} onPick={(look) => setting({ look })} label="Theme" small fit /></Section><Backup />
     <Section title="What the words mean"><dl class="words">{WORDS.map(([t, x]) => <div key={t}><dt>{t}</dt><dd>{x}</dd></div>)}</dl></Section>
-    <Section title="Other versions"><div class="links"><a href="../nfl/" data-rel="nfl/">NFL edition <Icon n="chev" size={16} /></a><a href="../tennis/" data-rel="tennis/">Tennis edition <Icon n="chev" size={16} /></a><a href="../classic/" data-rel="classic/">Classic site (v3.11) <Icon n="chev" size={16} /></a></div><p class="note">Ironclad Quant {VERSION}. For private use. Lines from DraftKings through ESPN, prices from Kalshi, tracking data from shufinskiy/nba_data.</p></Section></>;
+    <Section title="Other pages"><div class="links"><a href="#ideas" onClick={(e) => { e.preventDefault(); go('ideas'); }}>Idea Lab <Icon n="chev" size={16} /></a><a href="../nfl/" data-rel="nfl/">NFL edition <Icon n="chev" size={16} /></a><a href="../tennis/" data-rel="tennis/">Tennis edition <Icon n="chev" size={16} /></a><a href="../classic/" data-rel="classic/">Classic site (v3.11) <Icon n="chev" size={16} /></a></div><p class="note">Ironclad Quant {VERSION}. For private use. Lines from DraftKings through ESPN, prices from Kalshi and Novig, tracking data from shufinskiy/nba_data.</p></Section></>;
 }

@@ -34,7 +34,7 @@ const okBase = (b) => b && b.players && b.teams && Object.keys(b.teams).length =
 export const minutesOld = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? Math.max(0, (Date.now() - t) / MIN) : Infinity; };
 export function rebuild() {
   if (!okBase(S.base) || !okLive(S.live)) return; const now = Date.now();
-  const live = { ...S.live, games: S.live.games.map(g => (!started({ state: 'pre', ...g }, now) && g.kalAt && now - Date.parse(g.kalAt) > 45 * MIN ? { ...g, kal: {} } : g)) };   // an old Kalshi price is worse than none
+  const live = { ...S.live, games: S.live.games.map(g => (!started({ state: 'pre', ...g }, now) && g.kalAt && now - Date.parse(g.kalAt) > 45 * MIN ? { ...g, kal: {} } : g)).map(g => (g.nov && !(now - Date.parse(g.novAt) < 45 * MIN) ? { ...g, nov: {} } : g)) };   // an old Kalshi price is worse than none
   S.slate = buildSlate(S.base, live); S.note = ''; if (S.view.game && !S.slate.games.some(g => g.id === S.view.game)) S.view = { ...S.view, game: null }; ping();
 }
 // ESPN directly: schedule, DraftKings lines, injuries. Same code as the GitHub job.

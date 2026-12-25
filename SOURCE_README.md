@@ -5,3 +5,5 @@
 - Test: get `data/season` and `data/site` from `main`, run `node -e "..."` compile (see `engine/jobs/compile.mjs`), then `node --test tests/engine.test.mjs` and `python3 tests/site_test.py` (needs Chrome).
 - `gh/` holds the two workflow files used on `main`. `tools/v4_study/` holds the four-season study behind the matchup weights.
 - The list rules in `engine/core/lists.mjs` and `slate.mjs` were frozen on Dec 24, 2026. Changing them restarts the live test.
+
+- v4.1.0 adds the Idea Lab (`site/src/ideas.jsx`), Novig's public prices (`engine/core/novig.mjs`, no key) and ideas on trial (`engine/core/trial.mjs`). The seven ideas, their sizes and the pass mark were fixed on Dec 25, 2026. Changing one means giving it a new id and a new start day. Test: `python3 tests/ideas_test.py`.

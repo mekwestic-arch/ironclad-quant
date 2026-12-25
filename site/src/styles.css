@@ -139,3 +139,7 @@ select { padding-right: 32px; text-overflow: ellipsis; background-image: linear-
 @media (min-width: 1360px) { .side { display: block; position: fixed; right: 0; top: 0; bottom: 0; width: 340px; padding: 30px 20px; overflow-y: auto; border-left: .5px solid var(--line); } .side h2 { font: 700 22px/1.2 var(--display); letter-spacing: -.02em; margin-bottom: 12px; } main { margin-right: 340px; } .slip-bar { display: none; } .toast-zone { right: 340px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .ruler b, .prog-bar i, .pm i { forced-color-adjust: none; } }
+
+/* ------------------------------------------------------------ idea lab */
+.trial { display: flex; flex-direction: column; gap: 12px; } .trial header { justify-content: space-between; } .trial header h3 { flex: 1; font-size: 17px; line-height: 1.32; } .trial .state { flex: none; font-size: 14px; line-height: 23px; } .trial .link { align-self: flex-start; font-size: 15px; } .row.nov .row-side > span { color: var(--ink2); }
+@media (min-width: 760px) { .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

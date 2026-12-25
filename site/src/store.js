@@ -1,6 +1,6 @@
 // One small store. Everything on screen is drawn from S; change it with set() and the page redraws.
 import { useEffect, useState } from 'preact/hooks';
-export const VERSION = '4.0.6';
+export const VERSION = '4.1.0';
 export const S = {
   base: null, live: null, slate: null, scores: new Map(), boxes: new Map(), record: null, lab: null, logs: null, night: null, reg: null,
   phase: 'loading', note: '', busy: false, now: Date.now(),
@@ -18,7 +18,8 @@ export function toast(text, undo = null) { clearTimeout(toastTimer); set({ toast
 
 // ---------------------------------------------------------------- where you are (Back closes an open sheet, like any app)
 export const TABS = ['tonight', 'players', 'defense', 'slips', 'record', 'more'];
-const readHash = () => { const [t, k, id] = location.hash.replace(/^#/, '').split('/'); return { tab: TABS.includes(t) ? t : 'tonight', sheet: k && id ? { k, id: decodeURIComponent(id) } : null }; };
+const PAGES = [...TABS, 'ideas'];          // the Idea Lab has its own page, opened from Record and More
+const readHash = () => { const [t, k, id] = location.hash.replace(/^#/, '').split('/'); return { tab: PAGES.includes(t) ? t : 'tonight', sheet: k && id ? { k, id: decodeURIComponent(id) } : null }; };
 const hashOf = (tab, sheet) => `#${tab}${sheet ? `/${sheet.k}/${encodeURIComponent(sheet.id)}` : ''}`;
 // The screen changes at once. The browser's own history follows one step at a time, because its Back takes a moment, so a quick tap after closing something is never undone.
 let under = [], back = 0; const scroll = {}, steps = [];
