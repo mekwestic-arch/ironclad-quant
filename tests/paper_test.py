@@ -11,7 +11,7 @@ def check(name, cond, info=''):
     if not cond: print('  FAIL', name, str(info)[:400])
 TYPES = {'PTS': 'POINTS', 'REB': 'REBOUNDS', 'AST': 'ASSISTS', 'P+A': 'POINTS_ASSISTS', 'P+R': 'POINTS_REBOUNDS', '3PM': 'THREE_POINTERS_MADE', 'PRA': 'POINTS_REBOUNDS_ASSISTS'}; BASE = json.load(open(ROOT / 'data/site/base.json'))
 class Exchange:
-    def __init__(s, live): s.k = Ed25519PrivateKey.generate(); s.id = str(uuid.uuid4()); s.keys = {s.id: s.k.public_key()}; s.money = {}; s.main = 10000.0; s.fills = []; s.orders = []; s.mode = 'ok'; s.bad = []; s.hosts = set(); s.live = live
+    def __init__(s, live): s.k = Ed25519PrivateKey.generate(); s.id = str(uuid.uuid4()); s.keys = {s.id: s.k.public_key()}; s.money = {}; s.main = 10000.0; s.fills = []; s.orders = []; s.mode = 'ok'; s.clock = None; s.late = 0; s.bad = []; s.hosts = set(); s.live = live
     def pem(s): return s.k.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption())
     def markets(s):
         import calendar; out = []
@@ -30,9 +30,12 @@ class Exchange:
             ty = re.search('marketType=([^&]+)', u.query)[1].split(','); return ok({'items': [m for m in s.markets() if m['marketType'] in ty]})
         if u.hostname != 'api.paper.novig.com': s.bad.append(r.url); return no(500, 'X')
         h = r.headers; kid, ts = h.get('novig-key-id'), h.get('novig-timestamp'); body = r.post_data or ''
+        if s.clock:
+            d = int(ts) - (s.clock[0] + (time.time() - s.clock[1]) * 1000)
+            if abs(d) > 30000: s.late += 1; return no(401, 'SIGNATURE_REJECTED', 'novig-timestamp is too far in the future' if d > 0 else 'novig-timestamp is too old')
         if kid not in s.keys: return no(401, 'SIGNATURE_REJECTED', 'api key not found')
         try: s.keys[kid].verify(base64.b64decode(h['novig-signature']), '\n'.join(['NOVIG-V3', ts, r.method, u.path, '&'.join(sorted(u.query.split('&'))) if u.query else '', hashlib.sha256(body.encode()).hexdigest()]).encode())
-        except Exception as e: s.bad.append(('signature', u.path)); return no(401, 'SIGNATURE_REJECTED', 'bad signature')
+        except Exception as e: s.bad.append(('signature', u.path)); return no(401, 'SIGNATURE_REJECTED', 'signature verification failed')
         j = json.loads(body) if body else {}; mgmt = kid == s.id
         if u.path == '/v3/account/subaccounts': 
             if not mgmt: return no(403, 'SCOPE_INSUFFICIENT')
@@ -76,6 +79,12 @@ with sync_playwright() as p:
     check('no sideways scroll', pg.evaluate('document.documentElement.scrollWidth <= innerWidth')); pg.click('text=Disconnect Novig from this device'); pg.wait_for_selector('.steps'); pg.wait_for_timeout(300); check('play money went back', all(v < 0.01 for v in X.money.values()), X.money); check('bets stay', len(bets(pg)) == N); pg.reload(); pg.wait_for_selector('.steps')
     check('every signature was right, nothing unknown', not X.bad, X.bad); check('orders only ever go to paper', all(h == 'api.paper.novig.com' for h, m, _ in X.hosts if m == 'POST'), X.hosts); check('the real host is only read, publicly', {q for h, m, q in X.hosts if h == 'api.novig.com'} <= {'public'}, X.hosts); errs = [e for e in pg.errors]; check('no errors', not errs, errs)
     pg.context.close()
+    print('a device clock that is wrong')
+    for off in (56, -200, 3600, -40):          # seconds the device runs ahead of Novig
+        net = with_novig(Net()); X = net.novig = Exchange(net.live); pg = open_page(p, base, net, browser=b, path='#ideas'); pg.clock.resume(); pg.wait_for_selector('.steps'); X.clock = (pg.evaluate('Date.now()') - off * 1000, time.time())
+        fill(X.pem(), X.id); pg.wait_for_selector('.tiles:has-text("Balance")', timeout=15000); pg.wait_for_timeout(2000); check(f'{off}s off still connects', '$1000.00' in pg.inner_text('.tiles >> nth=0'), pg.inner_text('.tiles >> nth=0')); check('one wallet, funded once', len(X.money) == 1 and abs(X.main - 9000) < .01, (X.money, X.main)); late = X.late; check('settles quickly', late <= 16, late)
+        pg.locator('.trial button:has-text("of play money")').first.click(); pg.wait_for_timeout(300); pg.wait_for_function("!document.querySelector('.trial button:disabled')", timeout=60000); check('bets once, clock already right', X.late == late and len(X.orders) == len(bets(pg)) > 0, (X.late, late, len(X.orders))); pg.context.close()
+    net = with_novig(Net()); X = net.novig = Exchange(net.live); pg = open_page(p, base, net, browser=b, path='#ideas'); pg.clock.resume(); pg.wait_for_selector('.steps'); fill(Exchange(net.live).pem(), X.id); check('a wrong file is named as that', "doesn't belong to this key ID" in pg.inner_text('.verdict.bad')); pg.context.close()
     print('fresh prices without the job'); net = Net(); src = with_novig(Net()); net.novig = Exchange(src.live); pg = open_page(p, base, net, browser=b, path='#ideas'); pg.wait_for_selector('.row.nov', timeout=9000); check('read straight from Novig', pg.locator('.row.nov').count() > 0); pg.context.close()
     pg = open_page(p, base, with_novig(Net()), browser=b, size=(1440, 900), touch=False); pg.wait_for_selector('.bridge'); pg.wait_for_timeout(500); pg.screenshot(path=str(SHOT / 'tonight.png')); check('no errors on a computer', not pg.errors, pg.errors)
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(OK[1] > 0)

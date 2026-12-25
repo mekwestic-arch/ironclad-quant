@@ -18,12 +18,22 @@ export async function readNovig(force = false) {
 
 // ---------------------------------------------------------------- signed calls
 class NovigError extends Error { constructor(status, code, message) { super(message || code || `Novig answered ${status}`); this.status = status; this.code = code; } }
+// Novig refuses a request stamped more than 30 seconds off its own clock, and a PC can be that far off while looking right. So the
+// site keeps its own correction: first from the time its own web server gives, then by narrowing in on what Novig says (too old, too far ahead).
+let shift = 0;
+async function siteClock() { try { const a = Date.now(), r = await fetch(`./app.json?clock=${a}`, { cache: 'no-store' }), d = Date.parse(r.headers.get('date')); return Number.isFinite(d) ? Math.round(d + 500 - (a + Date.now()) / 2) : null; } catch { return null; } }
 async function call(k, method, path, { query = '', body = null } = {}) {
-  const text = body ? JSON.stringify(body) : '', ts = Date.now(), sig = await sign(k.key, k.alg, await stringToSign({ ts, method, path, query, body: text })); let r;
-  try { r = await fetch(`${PAPER}${path}${query ? `?${query}` : ''}`, { method, headers: { 'Content-Type': 'application/json', 'Novig-Key-Id': k.id, 'Novig-Timestamp': String(ts), 'Novig-Signature': sig }, body: text || undefined, signal: AbortSignal.timeout?.(20000) }); } catch { throw new NovigError(0, 'NO_ANSWER', "Novig didn't answer. Check your connection."); }
-  const j = await r.json().catch(() => null); if (!r.ok) throw new NovigError(r.status, j?.code, j?.message); return j;
+  const text = body ? JSON.stringify(body) : ''; let lo = null, hi = null, asked = false;
+  for (let n = 0; ; n++) {
+    const off = shift, ts = Date.now() + off, sig = await sign(k.key, k.alg, await stringToSign({ ts, method, path, query, body: text })); let r;
+    try { r = await fetch(`${PAPER}${path}${query ? `?${query}` : ''}`, { method, headers: { 'Content-Type': 'application/json', 'Novig-Key-Id': k.id, 'Novig-Timestamp': String(ts), 'Novig-Signature': sig }, body: text || undefined, signal: AbortSignal.timeout?.(20000) }); } catch { throw new NovigError(0, 'NO_ANSWER', "Novig didn't answer. Check your connection."); }
+    const j = await r.json().catch(() => null); if (r.ok) return j; const late = /timestamp is too far/i.test(j?.message), early = /timestamp is too old/i.test(j?.message);
+    if (r.status !== 401 || !(late || early) || n >= 24) throw new NovigError(r.status, j?.code, j?.message);      // only a clock refusal is sent again: Novig did nothing with it
+    if (late) hi = hi == null ? off : Math.min(hi, off); else lo = lo == null ? off : Math.max(lo, off);
+    let next = null; if (!asked) { asked = true; next = await siteClock(); } if (next == null || (hi != null && next >= hi) || (lo != null && next <= lo)) next = lo != null && hi != null ? Math.round((lo + hi) / 2) : late ? off - 45e3 * 2 ** n : off + 45e3 * 2 ** n; shift = next;
+  }
 }
-const plain = (e) => (e.code === 'NO_ANSWER' ? e.message : /api key not found/i.test(e.message) ? "Novig's paper site doesn't know this key. Make it on paper.novig.com, not novig.com, and check the key ID." : e.code === 'SIGNATURE_REJECTED' ? "The key file and the key ID don't match, or this device's clock is off." : e.code === 'INSUFFICIENT_BALANCE' ? 'Not enough practice money left in here. Add more first.' : e.code === 'MARKET_CLOSED' ? 'Novig has closed this one.' : e.code === 'RATE_LIMIT_EXCEEDED' ? 'Too many requests at once. Wait a minute.' : e.status === 403 ? "This key isn't allowed to do that. Use the management key from your profile." : `Novig said no: ${e.message}`);
+const plain = (e) => (e.code === 'NO_ANSWER' ? e.message : /api key not found/i.test(e.message) ? "Novig's paper site doesn't know this key. Make it on paper.novig.com, not novig.com, and check the key ID." : /signature verification failed/i.test(e.message) ? "That key file doesn't belong to this key ID. If you made more than one key, use the file and ID from the same one." : /has expired/i.test(e.message) ? 'That key has expired. Make a new one on paper.novig.com.' : e.code === 'INSUFFICIENT_BALANCE' ? 'Not enough practice money left in here. Add more first.' : e.code === 'MARKET_CLOSED' ? 'Novig has closed this one.' : e.code === 'RATE_LIMIT_EXCEEDED' ? 'Too many requests at once. Wait a minute.' : e.status === 403 ? "This key isn't allowed to do that. Use the management key from your profile." : `Novig said no: ${e.message}`);
 
 const KEY = 'novig-paper'; export const START = 1000;
 export async function loadPaper() { const k = await idbGet(KEY); set({ paper: k?.main ? { ...k, ready: true } : { ready: true } }); if (k?.main) { refreshPaper(); } }
