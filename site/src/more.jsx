@@ -9,7 +9,7 @@ import { busy } from './players.jsx';
 import { ask } from './ask.js';
 import { POS, ago, hurt, plural, teamName, weekName } from './fmt.js';
 
-const TRY = ['Best matchups for running backs', 'Worst defense against tight ends', "Who's out this week?", 'Who is likely to score?', 'How did last week go?'];
+const TRY = ['Best matchups for running backs', 'Slot receivers with soft matchups', 'Worst defense against slants', "Who's out this week?", 'Who is likely to score?', 'How did last week go?'];
 function Ask() {
   const v = S.view, go = (text) => { const q = text.trim(); if (!q) return; view({ ask: '', askLog: [{ q, a: ask(q) }, ...v.askLog].slice(0, 6) }); };
   return <Section title="Ask"><form class="check" onSubmit={(e) => { e.preventDefault(); go(v.ask); }}><input class="grow" value={v.ask} onInput={(e) => view({ ask: e.currentTarget.value })} placeholder="A player, a team, or a question" aria-label="Your question" enterkeyhint="search" /><Btn kind="fill">Ask</Btn></form>
@@ -20,13 +20,17 @@ function Injuries() {
   return <Section title="Injury report" note={n ? `Players who touch the ball, newest first. Updated ${ago(minutesOld(S.live?.injAt))}.` : null}>{l.length ? <ul class="inj long">{l.map(x => <li key={x.pid}><button class="link plain" onClick={() => openPlayer(x.pid)}><strong>{x.name}</strong></button> <span>{POS[P[x.pid].p]}, {teamName(P[x.pid].t)}</span> <span class={isOut(x.status) ? 'tough' : ''}>{hurt(x)}</span><p class="note">{x.note}</p></li>)}</ul> : <Empty title="Nobody listed" />}{!all && n > l.length && <Btn onClick={() => setAll(true)}>Show all {n}</Btn>}</Section>;
 }
 const WORDS = [
-  ['The matchup rank', 'All 32 defenses, ranked for one player and one stat. 1st is the toughest for him, 32nd the softest. It mixes how the team defends his position, how good it is per throw or per run, and the parts of the field he works.'],
+  ['The matchup rank', 'All 32 defenses, ranked for one player and one stat. 1st is the toughest for him, 32nd the softest. It mixes how the team defends his position, how good it is per throw or per run, and, for receivers, the routes he gets, slot or outside, and the parts of the field he works.'],
   ['The chance', 'How often this should hit. It is Kalshi’s middle price, because those were right to within about two points at every level this season.'],
   ['Up to 43¢', 'The most to pay on Novig or Kalshi: 2¢ under the real chance, or 3¢ if the number sits between two that Kalshi sells.'],
   ['50+', 'Fifty or more. The same bet as Over 49.5.'],
   ['Likely', 'The biggest number he still has a 72 to 90% chance to reach, in a decent matchup.'],
   ['Touchdowns', 'Any touchdown he scores himself: running, catching or returning. A quarterback’s passes count for the man who catches them.'],
   ['The field', 'Four depths, each left, middle and right, seen from behind the quarterback. The blue line is where the play starts.'],
+  ['Slot and outside', 'The slot is the spot between the linemen and the outside receiver. Slot men see the slot corner and get shorter throws; outside men see the two outside corners. The shares are estimates.'],
+  ['Routes', 'Out: breaks to the sideline. Hitch or curl: stops and turns back. Slant: breaks inside right away. Crosser: runs short across the field. Dig: breaks inside deeper. Go: straight upfield. Post: deep and toward the middle. Corner: deep and toward the sideline. Screen: a quick throw behind blockers.'],
+  ['Catch magnet', 'Catches clearly more than an average receiver would on the same throws, counting how deep and how hard they were. This season, plus last season at half weight.'],
+  ['First look', 'The receiver the quarterback looks at first on almost four of every five throws he gets.'],
   ['Motor', 'A score from 0 to 100 for the last five games: tackles broken, yards after the catch and touches.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],
   ['Does this beat the books?', 'Not yet. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and the Novig check are for.']
@@ -46,5 +50,5 @@ export function More() {
   const s = S.user?.set || {};
   return <><Top title="More" /><Ask /><Injuries /><Data /><Section title="Look"><Seg items={[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]} value={s.mode} onPick={(mode) => setting({ mode })} label="Light or dark" small /><Seg items={LOOKS} value={s.look} onPick={(look) => setting({ look })} label="Theme" small fit /></Section><Backup />
     <Section title="What the words mean"><dl class="words">{WORDS.map(([t, x]) => <div key={t}><dt>{t}</dt><dd>{x}</dd></div>)}</dl></Section>
-    <Section title="Other versions"><div class="links"><a href="../">NBA edition <Icon n="chev" size={16} /></a><a href="../tennis/">Tennis edition <Icon n="chev" size={16} /></a><a href="./classic/">Classic football site (v2.3) <Icon n="chev" size={16} /></a></div><p class="note">Ironclad Quant NFL {VERSION}. For private use. Lines from DraftKings through ESPN, prices from Kalshi, play data from nflverse (CC BY 4.0), weather from Open-Meteo.</p></Section></>;
+    <Section title="Other versions"><div class="links"><a href="../">NBA edition <Icon n="chev" size={16} /></a><a href="../tennis/">Tennis edition <Icon n="chev" size={16} /></a><a href="./classic/">Classic football site (v2.3) <Icon n="chev" size={16} /></a></div><p class="note">Ironclad Quant NFL {VERSION}. For private use. Lines from DraftKings through ESPN, prices from Kalshi, play data from nflverse (CC BY 4.0), routes, reads and hands from FTN Data via nflverse (CC BY-SA 4.0), weather from Open-Meteo.</p></Section></>;
 }

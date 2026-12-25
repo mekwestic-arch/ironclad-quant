@@ -25,7 +25,7 @@ export const legShort = (l) => (l.side === 'U' ? `Under ${l.k - 0.5} ${SHORT[l.s
 export const lineText = (s, k) => (s === 'TD' ? (k === 1 ? 'Any touchdown' : `${k}+ touchdowns`) : `Over ${k - 0.5}`);
 export const height = (inches) => (inches ? `${Math.floor(inches / 12)}'${inches % 12}"` : '');
 export const plural = (n, w, ws = `${w}s`) => `${n} ${n === 1 ? w : ws}`;
-export const signed = (v, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
+export const signed = (v, d = 1) => { const t = Math.abs(v).toFixed(d); return +t === 0 ? t : `${v > 0 ? '+' : '−'}${t}`; };
 export const colors = (t) => { const x = TEAMS[t]; return x ? [`#${x[3]}`, `#${x[4]}`] : ['#8e8e93', '#ffffff']; };
 export const multi = (p) => (p > 0 ? `${(1 / p).toFixed(1 / p < 10 ? 2 : 1)}x` : '');
 // The sky over the game, in a few words.

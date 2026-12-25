@@ -5,8 +5,17 @@ export const B = Object.fromEntries(BOX.map((k, i) => [k, i]));
 // then yards and targets in twelve parts of the field, then yards and carries to the left, middle and right.
 export const OFF = ['db', 'py', 'pe', 'ps', 'sk', 'x20', 'ru', 'ry', 're', 'rs', 'x12', 'pl', ...Array.from({ length: 12 }, (_, i) => `y${i}`), ...Array.from({ length: 12 }, (_, i) => `t${i}`), 'dyL', 'dyM', 'dyR', 'dcL', 'dcM', 'dcR'];
 export const O = Object.fromEntries(OFF.map((k, i) => [k, i]));
-export const DFN = ['pid', 'name', 'grp', 'side', 'snap', 'tgt', 'yds', 'cmp', 'td', 'prs', 'int'];
+// Defenders. spot: where the depth chart has a corner that week (N in the slot, L or R outside). left, right: throws at him to each side.
+export const DFN = ['pid', 'name', 'grp', 'side', 'snap', 'tgt', 'yds', 'cmp', 'td', 'prs', 'int', 'spot', 'left', 'right'];
 export const D = Object.fromEntries(DFN.map((k, i) => [k, i]));
+// How a receiver was used in one game. Who was on him: a slot corner, an outside corner, a safety, a linebacker (nb, cb, sf, lb). What the
+// charting says about his throws: how many were charted, he was the first read, a checkdown, a designed throw or screen, contested, contested
+// and caught, catchable, dropped, a catch he created. Then the catches an average receiver makes on those throws, against his own.
+// After that: targets, catches and yards on each of 13 routes.
+export const RX = ['m1', 'nb', 'cb', 'sf', 'lb', 'n', 'r1', 'chk', 'des', 'con', 'conc', 'ctb', 'drp', 'cre', 'xt', 'xc', 'c'];
+export const X = Object.fromEntries(RX.map((k, i) => [k, i]));
+export const ROUTES = ['out', 'dout', 'hitch', 'slant', 'cross', 'dig', 'go', 'post', 'corner', 'screen', 'swing', 'wheel', 'angle'], NR = ROUTES.length;
+X.t = RX.length; X.rc = X.t + NR; X.ry = X.rc + NR; export const RX_LEN = X.ry + NR;
 
 export const STATS = ['PASS', 'PTD', 'CMP', 'ATT', 'INT', 'P+R', 'RUSH', 'CAR', 'R+R', 'RECY', 'REC', 'TD', 'LREC', 'LRSH', 'KP'];
 export const statOf = (r, s) => {

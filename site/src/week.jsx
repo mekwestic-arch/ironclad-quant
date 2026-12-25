@@ -6,6 +6,7 @@ import { liveChance, meanFor } from '../../engine/core/live.mjs';
 import { minutesOld, liveStat, refresh } from './data.js';
 import { S, view } from './store.js';
 import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
+import { Tags, seesMost } from './roles.jsx';
 import { POS, POSS, SHORT, STAT_TAB, ago, dayName, keyDate, lineText, localDay, pc, plural, sideOf, sky, teamName, time, wday, weekName, when } from './fmt.js';
 
 export function Top({ title, sub, right }) { return <header class="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{right}</header>; }
@@ -28,13 +29,15 @@ export function LineRow({ p, r, main = false }) {
   const leg = legFrom(p, r), on = isOn(S.slate.players.get(p.pid).game), k = (r || p).k, what = p.s === 'TD' ? (k === 1 ? 'Any touchdown' : `${k}+ touchdowns`) : <>{r ? `${k}+` : `Over ${p.line}`} <em>{SHORT[p.s]}</em></>;
   return <div class={`line ${main ? 'main' : ''}`}><span class="line-what">{what}</span><span class="line-p">{pc((r || p).p)}</span><span class="line-max">{!on && (r || p).max > 0 ? `up to ${(r || p).max}¢` : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={leg} />}</div>;
 }
+// The two best reasons, one of them about how he's used if there is one, and the best argument against.
+const USE = ['route', 'slot', 'wide', 'no1'];
 export function PlayCard({ p, leg = null }) {
-  const w = S.slate.players.get(p.pid), all = whyFor(p), ups = all.filter(x => x.s > 0), down = all.find(x => x.s < 0), show = [...ups.slice(0, 2), ...(down ? [down] : [])], rung = leg || (p.s === 'TD' ? p.rungs.find(r => r.k === 2) : likelyRung(p)), on = isOn(w.game), l = legFrom(p, leg), sc = stateOf(w.game);
+  const w = S.slate.players.get(p.pid), all = whyFor(p), ups = all.filter(x => x.s > 0), down = all.find(x => x.s < 0), use = ups.findIndex(x => USE.includes(x.k)), show = [...(use > 1 ? [ups[0], ups[use]] : ups.slice(0, 2)), ...(down ? [down] : [])], who = w.pl.p === 'W' ? seesMost(w.pl, w.opp, w.oppOuts) : null, rung = leg || (p.s === 'TD' ? p.rungs.find(r => r.k === 2) : likelyRung(p)), on = isOn(w.game), l = legFrom(p, leg), sc = stateOf(w.game);
   return <article class="card play">
     <button class="play-hit" onClick={() => openPlayer(`${p.pid}.${p.s}`)} aria-label={`Open ${w.pl.n}`} />
-    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.mot?.[1] ? <span class="gold">Motor</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span> {sideOf(w.game, w.team)} <TeamLink t={w.opp} />, {on ? sc?.detail || 'on now' : when(w.game.start)}</p></div></div>
+    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.mot?.[1] ? <span class="gold">Motor</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span> {sideOf(w.game, w.team)} <TeamLink t={w.opp} />, {on ? sc?.detail || 'on now' : when(w.game.start)}</p><Tags pl={w.pl} n={3} /></div></div>
     <div class="play-rank"><Rank rk={p.rank} long /><Ruler rk={p.rank} /></div>
-    {show.length ? <Why list={show} /> : <p class="note">Nothing stands out about this matchup.</p>}
+    {show.length || who ? <Why list={who ? [...show, { s: 0, t: who }] : show} /> : <p class="note">Nothing stands out about this matchup.</p>}
     <div class="lines">{leg ? <><LineRow p={p} r={leg} main /><LineRow p={p} /></> : <><LineRow p={p} main />{rung && <LineRow p={p} r={rung} />}</>}</div>
     {on && <Prog l={l} />}
   </article>;

@@ -1,15 +1,15 @@
 // "Test an idea": any set of conditions, on every line of the season, at once.
-import { FLAG, LAB_COLS } from './record.mjs';
+import { FLAG, LAB_COLS, ROLE_BIT } from './record.mjs';
 export function openLab(j) {
-  const cols = {}; for (const [name, size] of LAB_COLS) { const s = atob(j.cols[name]), n = s.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i); cols[name] = size === 1 ? u : Uint16Array.from({ length: n / 2 }, (_, i) => u[2 * i] | (u[2 * i + 1] << 8)); }
+  const cols = {}; for (const [name, size] of LAB_COLS) { if (!j.cols[name]) { cols[name] = new Uint8Array(j.n); continue; } const s = atob(j.cols[name]), n = s.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i); cols[name] = size === 1 ? u : Uint16Array.from({ length: n / 2 }, (_, i) => u[2 * i] | (u[2 * i + 1] << 8)); }
   return { ...j, cols };
 }
 const FLAGS = { home: FLAG.home, night: FLAG.night, out: FLAG.out, back: FLAG.back, cbout: FLAG.cbout, dome: FLAG.dome, windy: FLAG.windy, his: FLAG.his, gold: FLAG.gold, big: FLAG.big };
-// f: { stats:[...], pos, rank:[lo,hi], posRk, effRk, tdRk, hits:[lo,hi], ratio:[lo,hi], line:[lo,hi], total:[lo,hi], snap, fav, and any of FLAGS as true/false }
+// f: { stats:[...], pos, rank:[lo,hi], posRk, effRk, tdRk, rtRk, role: 'slot', hits:[lo,hi], ratio:[lo,hi], line:[lo,hi], total:[lo,hi], snap, fav, and any of FLAGS as true/false }
 export function runIdea(L, f) {
-  const c = L.cols, at = Object.fromEntries(L.stats.map((s, i) => [s, i])), st = new Set((f.stats || []).map(s => at[s])), pos = f.pos ? 'QRWT'.indexOf(f.pos) : -1, rng = [['rank', f.rank], ['posRk', f.posRk], ['effRk', f.effRk], ['tdRk', f.tdRk], ['hits', f.hits], ['ratio', f.ratio]].filter(x => x[1]), want = Object.entries(FLAGS).filter(([k]) => f[k] != null).map(([k, bit]) => [bit, f[k]]), half = L.weeks.length / 2, t = [0, 1].map(() => ({ n: 0, hits: 0, exp: 0, v: 0, units: 0 })), recent = [], byGame = new Map();
+  const c = L.cols, at = Object.fromEntries(L.stats.map((s, i) => [s, i])), st = new Set((f.stats || []).map(s => at[s])), pos = f.pos ? 'QRWT'.indexOf(f.pos) : -1, rng = [['rank', f.rank], ['posRk', f.posRk], ['effRk', f.effRk], ['tdRk', f.tdRk], ['hits', f.hits], ['ratio', f.ratio], ['rtRk', f.rtRk]].filter(x => x[1]), role = ROLE_BIT[f.role] || 0, want = Object.entries(FLAGS).filter(([k]) => f[k] != null).map(([k, bit]) => [bit, f[k]]), half = L.weeks.length / 2, t = [0, 1].map(() => ({ n: 0, hits: 0, exp: 0, v: 0, units: 0 })), recent = [], byGame = new Map();
   for (let i = 0; i < L.n; i++) {
-    if (st.size && !st.has(c.stat[i])) continue; if (pos >= 0 && c.pos[i] !== pos) continue; let ok = true; for (const [k, [lo, hi]] of rng) { const v = c[k][i]; if (v < lo || v > hi || v === 0) { if (k === 'hits' && v >= lo && v <= hi) continue; ok = false; break; } } if (!ok) continue;
+    if (st.size && !st.has(c.stat[i])) continue; if (pos >= 0 && c.pos[i] !== pos) continue; if (role && !(c.role[i] & role)) continue; let ok = true; for (const [k, [lo, hi]] of rng) { const v = c[k][i]; if (v < lo || v > hi || v === 0) { if (k === 'hits' && v >= lo && v <= hi) continue; ok = false; break; } } if (!ok) continue;
     const fl = c.flags[i]; for (const [bit, on] of want) if (!!(fl & bit) !== on) { ok = false; break; } if (!ok) continue; const line = c.line[i] / 2, sp = (c.spread[i] - 100) / 2, tot = c.total[i] / 2;
     if (f.line && (line < f.line[0] || line > f.line[1])) continue; if (f.total && (tot < f.total[0] || tot > f.total[1])) continue; if (f.fav === 'fav' && !(sp < 0)) continue; if (f.fav === 'dog' && !(sp > 0)) continue; if (f.fav === 'close' && Math.abs(sp) > 3) continue; if (f.fav === 'big' && !(sp <= -7)) continue; if (f.snap && c.snap[i] < f.snap) continue;
     const p = c.p[i] / 1000, k = Math.floor(line) + 1, hit = c.val[i] >= k, h = t[c.wk[i] < half ? 0 : 1]; h.n++; h.exp += p; h.v += p * (1 - p); if (hit) { h.hits++; h.units += 1 / Math.min(0.99, p + 0.02) - 1; } else h.units--;
