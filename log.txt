@@ -1,0 +1,61 @@
+espn_atp_now.json 200 43317 application/json;charset=UTF-8 cors *
+espn_atp_wim.json 200 1840985 application/json;charset=UTF-8 cors *
+espn_atp_jan.json 200 812931 application/json;charset=UTF-8 cors *
+espn_atp_next.json 200 271326 application/json;charset=UTF-8 cors *
+espn_atp_2019.json 200 1215007 application/json;charset=UTF-8 cors *
+espn_atp_rank.json 200 387362 application/json;charset=UTF-8 cors *
+core_atp_events.json 200 6515 application/json;charset=utf-8 cors *
+core_atp_cal.json 200 494 application/json;charset=utf-8 cors *
+espn_wta_now.json 200 108560 application/json;charset=UTF-8 cors *
+espn_wta_wim.json 200 2073027 application/json;charset=UTF-8 cors *
+espn_wta_jan.json 200 847619 application/json;charset=UTF-8 cors *
+espn_wta_next.json 200 271007 application/json;charset=UTF-8 cors *
+espn_wta_2019.json 200 1215127 application/json;charset=UTF-8 cors *
+espn_wta_rank.json 200 384634 application/json;charset=UTF-8 cors *
+core_wta_events.json 200 13365 application/json;charset=utf-8 cors *
+core_wta_cal.json 200 494 application/json;charset=utf-8 cors *
+x.json 200 1840985 application/json;charset=UTF-8 cors *
+event 188-2026 Wimbledon comp 179877
+core_comp.json 200 3511 application/json;charset=utf-8 cors *
+core_odds.json 200 64 application/json;charset=utf-8 cors *
+core_status.json 200 276 application/json;charset=utf-8 cors *
+core_compstats.json 404 109 application/json;charset=utf-8 cors *
+core_athlete.json 200 2830 application/json;charset=utf-8 cors *
+core_athstats.json 200 1261 application/json;charset=utf-8 cors *
+web_athlete.json 200 4084 application/json;charset=UTF-8 cors *
+web_athstats.json 404 45 application/json;charset=UTF-8 cors *
+summary.json 400 210 application/json;charset=UTF-8 cors *
+summary2.json 400 209 application/json;charset=UTF-8 cors *
+k_series.json 200 7125785 application/json cors null
+tennis series 167
+k_open_KXATPMATCH.json 200 27 application/json cors null
+k_set_KXATPMATCH.json 200 49670 application/json cors null
+k_hist_KXATPMATCH.json 200 48797 application/json cors null
+k_open_KXWTAMATCH.json 200 27 application/json cors null
+k_set_KXWTAMATCH.json 200 48543 application/json cors null
+k_hist_KXWTAMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_open_KXATPCHALLENGERMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_set_KXATPCHALLENGERMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_hist_KXATPCHALLENGERMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_open_KXWTACHALLENGERMATCH.json 200 27 application/json cors null
+k_set_KXWTACHALLENGERMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_hist_KXWTACHALLENGERMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_open_KXITFMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_set_KXITFMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_hist_KXITFMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_open_KXITFWMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_set_KXITFWMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_hist_KXITFWMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_open_KXUNITEDCUPMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_set_KXUNITEDCUPMATCH.json 429 68 application/json; charset=utf-8 cors null
+k_hist_KXUNITEDCUPMATCH.json 429 68 application/json; charset=utf-8 cors null
+td_atp26.xlsx 403 4551 text/html; charset=UTF-8 cors null
+td_wta26.xlsx 403 4551 text/html; charset=UTF-8 cors null
+td_notes.txt 403 4551 text/html; charset=UTF-8 cors null
+td_data.html 403 5665 text/html; charset=UTF-8 cors null
+td_disc.html 403 5665 text/html; charset=UTF-8 cors null
+wta_matches.json 200 356089 application/json cors null
+wta_tours.json 200 44173 application/json cors null
+wta_players.json 200 5066 application/json cors null
+tml26.csv 200 601894 text/csv; charset=utf-8 cors null
+tml_terms.html 200 252406 text/html; charset=utf-8 cors null

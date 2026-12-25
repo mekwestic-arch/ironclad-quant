@@ -1,0 +1,4030 @@
+[
+ {
+  "t": "KXWWOMENSINGLES",
+  "n": "Wimbledon women's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXWTTTEAMMATCH",
+  "n": "Team Tennis Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "WTT",
+    "url": "https://www.wtt.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTTMATCH",
+  "n": "Women's Table Tennis Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Flashscore",
+    "url": "https://www.flashscoreusa.com/table-tennis/"
+   },
+   {
+    "name": "Sofascore",
+    "url": "https://www.sofascore.com/table-tennis"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTATOURNWIN",
+  "n": "Will player win tournament",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISACHIEVEMENT.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTASETWINNER",
+  "n": "WTA Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTASERENA",
+  "n": "Serena Williams WTA",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "NBC Sports",
+    "url": "https://www.nbcsports.com"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "the official governing body of event",
+    "url": "https://kalshi.com"
+   },
+   {
+    "name": "BBC Sport",
+    "url": "https://www.bbc.co.uk/sport"
+   },
+   {
+    "name": "CBS Sports",
+    "url": "https://www.cbssports.com"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   },
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ATHLETEEVENT.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAROE",
+  "n": "WTA Round of Elimination",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSTAGEOFELIM.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTARANKH2H",
+  "n": "WTA Rank H2H",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/rankings/singles"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/RANKLISTCOMPARE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTANATSTAGE",
+  "n": "How many players from country will reach stage at tournament?",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISNATIONALSTAGES.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAMOA",
+  "n": "WTA Tour Merida Open Akron",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAMIA",
+  "n": "WTA Miami",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAMATCH",
+  "n": "WTA Singles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAMAD",
+  "n": "WTA Madrid",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAIWO",
+  "n": "Indian Wells Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAIT",
+  "n": "WTA Italian Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAGTOTAL",
+  "n": "WTA Total Games",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISTOTALGAMES.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAGRANDSLAM",
+  "n": "WTA Grand Slam",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "The New York Times",
+    "url": "https://www.nytimes.com/"
+   },
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMAJOR.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAGAME",
+  "n": "WTA Tennis Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAFINALSQUAL",
+  "n": "Will Player Qualify for WTA Finals",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISQUALIFIER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAFINALS",
+  "n": "WTA Finals Champion",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAEXACTMATCH",
+  "n": "WTA Exact Match Score",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETSCORE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTADOUBLES",
+  "n": "WTA Doubles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTADDF",
+  "n": "WTA Tour Dubai Duty Free",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTACOMPETE",
+  "n": "To compete in WTA tournament",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISCOMPETE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTACHALLENGERSETWINNER",
+  "n": "WTA Challenger Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTACHALLENGERMATCH",
+  "n": "WTA Challenger Singles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTABLETENNISMATCH",
+  "n": "Women's Table Tennis Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Sofascore",
+    "url": "https://www.sofascore.com/"
+   },
+   {
+    "name": "Flashscore",
+    "url": "https://www.flashscore.com/"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAATX",
+  "n": "WTA Tour ATX Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAADVANCE",
+  "n": "WTA Stage Qualifiers",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISOUTCOME.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTAACES",
+  "n": "WTA Tennis Aces",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISENTITYSTAT.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTA1RANK",
+  "n": "WTA #1 Ranked",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ATPTITLEHOLDER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWTA",
+  "n": "Women's Tournament Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWMENSINGLES",
+  "n": "WIMBLEDON men's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXWIMWOMEN",
+  "n": "Wimbledon Championship Women's",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXWIMMEN",
+  "n": "Wimbledon Championship Men's",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXUSOWOMENSINGLES",
+  "n": "US Open women's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXUSOMENSINGLES",
+  "n": "US Open men's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXUNITEDCUPMATCH",
+  "n": "United Cup Tennis Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "United Cup",
+    "url": "https://www.unitedcup.com/en"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXUNITEDCUPADVANCE",
+  "n": "United Cup Advance",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISADVANCE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXUNITEDCUP",
+  "n": "United Cup Champions",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTTSTARMATCH",
+  "n": "TT Star Series Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "TT Star Series",
+    "url": "https://ttstar.cz/en/"
+   },
+   {
+    "name": "Sofascore",
+    "url": "https://www.sofascore.com/"
+   },
+   {
+    "name": "Flashscore",
+    "url": "https://www.flashscore.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TTSTARMATCHWIN.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTTMATCH",
+  "n": "Men's Table Tennis Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "TT Star Series",
+    "url": "https://ttstar.cz/en/"
+   },
+   {
+    "name": "Flashscore",
+    "url": "https://www.flashscoreusa.com/table-tennis/"
+   },
+   {
+    "name": "Sofascore",
+    "url": "https://www.sofascore.com/table-tennis"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTTELITEMATCH",
+  "n": "TT Elite Series Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "TT Elite Series",
+    "url": "https://www.tt-series.com/"
+   },
+   {
+    "name": "Sofascore",
+    "url": "https://www.sofascore.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Flashscore",
+    "url": "https://www.flashscore.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TTELITEMATCHWIN.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTTELITEGAME",
+  "n": "TT Elite Series Table Tennis Game",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "Sofascore",
+    "url": "https://www.sofascore.com/table-tennis"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TABLETENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTENNISSSSSS",
+  "n": "KXTENNISSSSSS",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTENNISMAJORDJOKOVIC",
+  "n": "Djokovic major",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "The New York Times",
+    "url": "https://www.nytimes.com/"
+   },
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMAJOR.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTENNISGRANDSLAM",
+  "n": "Tennis Grand Slam",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "The New York Times",
+    "url": "https://www.nytimes.com/"
+   },
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMAJOR.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTENNISEXHIBITION",
+  "n": "Tennis Exhibition Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTABLETENNISMATCH",
+  "n": "Men's Table Tennis Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Flashscore",
+    "url": "https://www.flashscore.com/"
+   },
+   {
+    "name": "Sofascore",
+    "url": "https://www.sofascore.com/table-tennis"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXTABLETENNIS",
+  "n": "Table Tennis Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TABLETENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXSIXKINGSSLAMMATCH",
+  "n": "Six Kings Slam Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXSIXKINGSSLAM",
+  "n": "Six Kings Slam Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXSIXKINGSSEMI",
+  "n": "Six Kings Slam Semifinals",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXSIXKINGSQUARTER",
+  "n": "Six Kings Slam Quarterfinals",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXSIXKINGSMATCH",
+  "n": "Six Kings Slam Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXSINNERFINISH",
+  "n": "Jannik Sinner to Complete Tennis",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/SINNERFINISHTENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXROMENSSINGLES",
+  "n": "Rio Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXROMENSDOUBLES",
+  "n": "Rio Open men Doubles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXQOWOMENSINGLES",
+  "n": "Qatar Open Women's Singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXQEMOMENSSINGLES",
+  "n": "Qatar ExxonMobil Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXPLAYERDEAL",
+  "n": "Next Brand Deal",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "the Securities and Exchange Commission EDGAR database",
+    "url": "http://www.sec.gov/"
+   },
+   {
+    "name": "ABC",
+    "url": "https://abcnews.go.com/"
+   },
+   {
+    "name": "Bleacher Report",
+    "url": "https://www.bleacherreport.com/"
+   },
+   {
+    "name": "CNBC",
+    "url": "https://www.cnbc.com/"
+   },
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "Bloomberg News",
+    "url": "https://www.bloomberg.com/news"
+   },
+   {
+    "name": "The Information",
+    "url": "https://www.theinformation.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://espn.com"
+   },
+   {
+    "name": "CBS",
+    "url": "https://www.cbsnews.com/"
+   },
+   {
+    "name": "NBC",
+    "url": "https://www.nbcnews.com/"
+   },
+   {
+    "name": "company",
+    "url": "https://kalshi.com/"
+   },
+   {
+    "name": "MarketWatch",
+    "url": "http://www.marketwatch.com/"
+   },
+   {
+    "name": "The Washington Post",
+    "url": "https://www.washingtonpost.com/"
+   },
+   {
+    "name": "Axios",
+    "url": "https://www.axios.com/"
+   },
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "Financial Times",
+    "url": "https://www.ft.com"
+   },
+   {
+    "name": "CNN",
+    "url": "https://www.cnn.com"
+   },
+   {
+    "name": "The New York Times",
+    "url": "https://www.nytimes.com/"
+   },
+   {
+    "name": "MSNBC",
+    "url": "https://www.msnbc.com"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   },
+   {
+    "name": "Politico",
+    "url": "https://www.politico.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ATHLETEPARTNERSHIP.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXPICKLEBALLMATCH",
+  "n": "Pickleball Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "PPL",
+    "url": "https://propadelleague.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/PICKLEBALLMATCH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXO13MENSINGLES",
+  "n": "Open 13 (Marseille) Mens' Singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMOWOMEN",
+  "n": "Miami Open Winner (Women's)",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMOMEN",
+  "n": "Miami Open Winner (Men's)",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMIXEDDOUBLESMATCH",
+  "n": "Mixed Doubles Tennis Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMIXEDDOUBLES",
+  "n": "Mixed Doubles Tournament Champion",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMCMMEN",
+  "n": "ATP Monte-Carlo Masters Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMCMEN",
+  "n": "ATP Monte-Carlo Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMADWOMEN",
+  "n": "Madrid Open Winner (Women's)",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXMADMEN",
+  "n": "Men's Madrid Open Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXLIGAPROMATCH",
+  "n": "Russia Liga Pro Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Russia Liga Pro",
+    "url": "https://www.sport-liga.pro/en/table-tennis"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/LIGAPROMATCHWIN.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXLAVERCUPMATCH",
+  "n": "Laver Cup Singles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Laver Cup",
+    "url": "https://lavercup.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXLAVERCUPDOUBLESMATCH",
+  "n": "Laver Cup Doubles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Laver Cup",
+    "url": "https://lavercup.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXLAVERCUP",
+  "n": "Laver Cup",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXKXKXKXKXKD",
+  "n": "kxkxkxk",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXIWWOMEN",
+  "n": "Indian Wells Women's Singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXIWMENDOUBLES",
+  "n": "Indian Wells Men's Doubles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXIWMEN",
+  "n": "Indian Wells Men's Singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITTFWOMENMATCH",
+  "n": "ITTF Women Match",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITTFWOMEN",
+  "n": "ITTF Women Tournament Champion",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TABLETENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITTFMENMATCH",
+  "n": "ITTF Table Tennis",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITTFMEN",
+  "n": "ITTF Men Tournament Winner",
+  "tags": [
+   "Table Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "World Table Tennis",
+    "url": "https://www.worldtabletennis.com/teamseventInfo?selectedTab=Schedule&eventId=3216"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TABLETENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITFWSETWINNER",
+  "n": "ITF Women's Singles Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ITF",
+    "url": "https://www.itftennis.com/en/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ITFWOMENSET2.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITFWMATCH",
+  "n": "ITF Women's Singles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ITF",
+    "url": "https://www.itftennis.com/en/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITFWDOUBLES",
+  "n": "ITF Women's Doubles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ITF",
+    "url": "https://www.itftennis.com/en/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITFSETWINNER",
+  "n": "ITF Men's Singles Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ITF",
+    "url": "https://www.itftennis.com/en/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ITFMENSET2.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITFMATCH",
+  "n": "ITF Men's Singles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ITF",
+    "url": "https://www.itftennis.com/en/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXITFDOUBLES",
+  "n": "ITF Doubles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ITF",
+    "url": "https://www.itftennis.com/en/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXGRANDSLAMJFONSECA",
+  "n": "Wil Joao Fonseca Win a grand slam",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "The New York Times",
+    "url": "https://www.nytimes.com/"
+   },
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMAJOR.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXGRANDSLAM",
+  "n": "Grand Slam Wins by Year",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMILESTONES.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXGOLFTENNISMAJORS",
+  "n": "More Major Wins, Tennis vs Golf",
+  "tags": [
+   "Golf",
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGOLFACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXFOWOMENSINGLES",
+  "n": "French Open women's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXFOWOMEN",
+  "n": "French Open Women's",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXFOPENWMENSINGLE",
+  "n": "French Open women's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TITLE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXFOPENMENSINGLE",
+  "n": "French Open men's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TITLE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXFOMENSINGLES",
+  "n": "French Open men's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXFOMEN",
+  "n": "French Open Men's",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXEXHIBITIONWOMEN",
+  "n": "Women's Tennis Exhibition Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXEXHIBITIONMEN",
+  "n": "Men's Tennis Exhibition Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXDDFWOMENSINGLES",
+  "n": "Dubai Duty Free Tennis Championships",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXDDFMENSINGLES",
+  "n": "Dubai Duty Free Tennis Championships",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXDAVISCUPSETWINNER",
+  "n": "Davis Cup Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "Davis Cup",
+    "url": "https://www.daviscup.com/en"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXDAVISCUPMATCH",
+  "n": "Davis Cup Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Davis Cup",
+    "url": "https://www.daviscup.com/en"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXDAVISCUPADVANCE",
+  "n": "Davis Cup Advance",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISADVANCE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXDAVISCUP",
+  "n": "Davis Cup Champions",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXCHALLENGERMATCH",
+  "n": "Challenger ATP ",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXCALCFO",
+  "n": "Will Carlos Alcaraz play in French Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ATHLETEEVENT.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXBATTLEOFSEXESSET",
+  "n": "Battle of the Sexes Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSET.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXBATTLEOFSEXES",
+  "n": "Battle of the Sexes Tennis Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPWTA",
+  "n": "Men and Women Tournament Winners",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "WTA",
+    "url": "https://www.wtatennis.com/"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISWINNERMW.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPWDDF",
+  "n": "ATP Tour Dubai Duty Free",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPTOTALSETS",
+  "n": "ATP Total Sets",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISTOTALSETS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPTIEBREAK",
+  "n": "Tiebreak to occur in Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISENTITYSTAT.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPT5RANK",
+  "n": "Top 5 Ranked Player ATP",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ATPTITLEHOLDER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPSSPREAD",
+  "n": "ATP Set Spread",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISWINMARGIN.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPSETWINNER",
+  "n": "ATP Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPSETSWEEP",
+  "n": "Winner without dropping a set",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ENTITYOUTCOME.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPS5GWINNER",
+  "n": "ATP set 5 game winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGAMEWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPS4GWINNER",
+  "n": "ATP set 4 game winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGAMEWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPS3GWINNER",
+  "n": "ATP set 3 game winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGAMEWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPS2GWINNER",
+  "n": "ATP set 2 game winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGAMEWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPS1GWINNER",
+  "n": "ATP set 1 game winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGAMEWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPROUND",
+  "n": "Will player reach round?",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/KXATPSTAGE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPRETURN",
+  "n": "ATP Player to Return by Date",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISRETURN.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPRETIRE",
+  "n": "ATP Tennis Retirement",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://espn.com"
+   },
+   {
+    "name": "The Athletic",
+    "url": "https://theathletic.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/RETIRESPORT.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPRANKH2H",
+  "n": "ATP Ranking H2H",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/en/rankings/singles"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/RANKLISTCOMPARE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPRANK",
+  "n": "ATP #1 Ranked Player",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ATPTITLEHOLDER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPNOVAK25",
+  "n": "When will Novak win his 25th Major?",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/NEXTTENNISMAJOR.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPNEXTGEN",
+  "n": "ATP Next Gen Finals",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPNATWINNER",
+  "n": "Nationality of Tennis Tournament Winner ",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISNATIONALWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPNATSTAGE",
+  "n": "How many players from country reach stage of tournament?",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISNATIONALSTAGES.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPMIA",
+  "n": "ATP Miami",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPMEN",
+  "n": "Mens ATP Tournament Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPMCO",
+  "n": "Movistar Chile Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPMC",
+  "n": "ATP Monte Carlo",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPMATCH",
+  "n": "ATP Singles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXATPMAD",
+  "n": "ATP Madrid",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPIWO",
+  "n": "Indian Wells Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPIT",
+  "n": "ATP Italian Open",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGWINNER",
+  "n": "ATP Game Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "governing body sanctioning tennis match",
+    "url": "https://kalshi.com"
+   },
+   {
+    "name": "the official tournament authority hosting tennis match",
+    "url": "https://kalshi.com"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGAMEWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGTOTAL",
+  "n": "ATP Total Games",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISTOTALGAMES.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGSPREAD",
+  "n": "ATP Game Spread",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISGAMEDIFF.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGRANDSLAMFIELD",
+  "n": "ATP Grand Slam Field Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "The New York Times",
+    "url": "https://www.nytimes.com/"
+   },
+   {
+    "name": "Reuters",
+    "url": "https://www.reuters.com/"
+   },
+   {
+    "name": "the Associated Press",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMAJOR.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGRANDSLAM",
+  "n": "ATP Grand Slam",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMAJOR.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGAMETOTAL",
+  "n": "ATP Total Games",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISTOTALGAMES.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGAMESPREAD",
+  "n": "ATP Game Spread",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISWINMARGIN.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPGAME",
+  "n": "ATP Tennis Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPFINALSQUAL",
+  "n": "Will Player Qualify for ATP Finals?",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISQUALIFIER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPFINALS",
+  "n": "ATP Finals Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPEXACTSETS",
+  "n": "testing",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISTOTALSETS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPEXACTMATCH",
+  "n": "ATP Exact Match Score",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETSCORE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPDOUBLES",
+  "n": "ATP Doubles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPCOMPETE",
+  "n": "ATP Player to Compete",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISCOMPETE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPCHALLENGERSETWINNER",
+  "n": "Challenger Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "one_off",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPCHALLENGERMATCH",
+  "n": "ATP Challenger Singles Match ",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPCHALLENGERDOUBLES",
+  "n": "ATP Challenger Doubles Match",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISMATCHWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPANYSET",
+  "n": "ATP Any Set Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISSETWINNER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPAMT",
+  "n": "ATP Tour Abierto Mexican Telcel presentado por HSBC",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNIS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPADVANCE",
+  "n": "ATP Stage Qualifiers",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISOUTCOME.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATPACES",
+  "n": "ATP Tennis Aces",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://espn.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISENTITYSTAT.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATP1RANK",
+  "n": "ATP #1 Ranked Player",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ATPTITLEHOLDER.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXATP",
+  "n": "Men's Tournament Winner",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "ATP",
+    "url": "https://www.atptour.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXAOWOMEN",
+  "n": "Australian Open Womens",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXAOMENSINGLES",
+  "n": "Argentina Open men's singles",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   },
+   {
+    "name": "AP",
+    "url": "https://apnews.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/ACHIEVEMENTS.pdf",
+  "fee": "quadratic_with_maker_fees",
+  "fm": 1
+ },
+ {
+  "t": "KXAOMEN",
+  "n": "Australian Open Mens",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "annual",
+  "src": [
+   {
+    "name": "The Wall Street Journal",
+    "url": "https://www.wsj.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   },
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/TENNISFUTURE.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ },
+ {
+  "t": "KXALCARAZCOACH",
+  "n": "Carlos Alcaraz Next Coach",
+  "tags": [
+   "Tennis"
+  ],
+  "freq": "custom",
+  "src": [
+   {
+    "name": "Fox Sports",
+    "url": "https://www.foxsports.com"
+   },
+   {
+    "name": "New York Times",
+    "url": "https://www.nytimes.com/"
+   },
+   {
+    "name": "ESPN",
+    "url": "https://www.espn.com/"
+   }
+  ],
+  "url": "https://assets.kalshi.com/regulatory/product-certifications/NEXTCOACH.pdf",
+  "fee": "quadratic",
+  "fm": 1
+ }
+]
