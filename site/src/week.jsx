@@ -1,6 +1,7 @@
 import { likely, matchups, scorers } from '../../engine/core/lists.mjs';
 import { SOFT, lift, matchRank, reasons, usual } from '../../engine/core/matchup.mjs';
-import { KINDS, likelyRung, regular, scoreOf, spreadOf } from '../../engine/core/slate.mjs';
+import { FLOOR, KINDS, likelyRung, regular, scoreOf, spreadOf } from '../../engine/core/slate.mjs';
+import { isOut } from '../../engine/core/espn.mjs';
 import { liveChance, meanFor } from '../../engine/core/live.mjs';
 import { minutesOld, liveStat, refresh } from './data.js';
 import { S, view } from './store.js';
@@ -40,11 +41,12 @@ export function PlayCard({ p, leg = null }) {
 }
 
 // ---------------------------------------------------------------- days and games across the top
+export const nextGames = () => { const now = S.live?.wk || 0, l = (S.base?.sched || []).filter(g => g.wk > now); return l.filter(g => g.wk === l[0].wk).sort((a, b) => a.start.localeCompare(b.start)); };
 export const gameDays = () => { const m = new Map(); (S.slate?.games || []).forEach(g => { const d = localDay(g.start); m.set(d, [...(m.get(d) || []), g]); }); return [...m.entries()]; };
 export const inView = (g) => { const v = S.view; return (!v.game || g.id === v.game) && (!v.day || localDay(g.start) === v.day); };
 function Days() {
-  const v = S.view, days = gameDays(); if (days.length < 2) return null;
-  return <div class="chips days" role="group" aria-label="Days"><Chip on={!v.day} onClick={() => view({ day: null, game: null, more: 1 })}>All week</Chip>{days.map(([d, gs]) => <Chip key={d} on={v.day === d} onClick={() => view({ day: v.day === d ? null : d, game: null, more: 1 })}>{d === localDay(Date.now()) ? 'Today' : keyDate(d).toLocaleDateString([], { weekday: 'short' })} <span class="count">{gs.length}</span></Chip>)}</div>;
+  const v = S.view, days = gameDays(), nx = nextGames(); if (days.length < 2 && !nx.length) return null;
+  return <div class="chips days" role="group" aria-label="Days"><Chip on={!v.day} onClick={() => view({ day: null, game: null, more: 1 })}>All week</Chip>{days.map(([d, gs]) => <Chip key={d} on={v.day === d} onClick={() => view({ day: v.day === d ? null : d, game: null, more: 1 })}>{d === localDay(Date.now()) ? 'Today' : keyDate(d).toLocaleDateString([], { weekday: 'short' })} <span class="count">{gs.length}</span></Chip>)}{nx.length > 0 && <Chip on={v.day === 'next'} onClick={() => view({ day: v.day === 'next' ? null : 'next', game: null, more: 1 })}>{weekName(nx[0].wk)}</Chip>}</div>;
 }
 function Games() {
   const v = S.view, gs = S.slate.games.filter(g => !v.day || localDay(g.start) === v.day), sorted = [...gs.filter(g => !isOver(g)), ...gs.filter(isOver)]; return <div class="games" role="group" aria-label="Games">{sorted.map(g => { const sc = stateOf(g), live = sc && sc.state !== 'pre', fav = g.spread == null ? null : g.spread < 0 ? g.home : g.away, wet = !live && (g.rain || g.wind >= 15); return <button key={g.id} class={`game ${v.game === g.id ? 'on' : ''}`} aria-pressed={v.game === g.id} onClick={() => view({ game: v.game === g.id ? null : g.id, more: 1 })}>
@@ -92,22 +94,29 @@ function All() {
 }
 export function Row({ p }) { const w = S.slate.players.get(p.pid), on = isOn(w.game), l = legFrom(p); return <div class="row"><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>{lineRow(p)}, {sideOf(w.game, w.team)} {teamName(w.opp)}</span></span><span class="row-side"><Rank rk={p.rank} /><strong>{pc(p.p)}</strong></span></button>{on ? <span class="add off" /> : <AddBtn leg={l} />}</div>; }
 // Early in the week, before anyone posts a line: the softest spots by matchup alone.
-export function earlyLook(n = 16) {
-  const S0 = S.slate, base = S.base, best = []; S0.games.filter(g => !isOn(g)).forEach(g => [g.home, g.away].forEach(t => { const opp = t === g.home ? g.away : g.home; (base.byTeam[t] || []).forEach(([pid, pl]) => { if (pl.old || !regular(pl) || !KINDS[pl.p].length || S0.inj.has(pid)) return; const c = KINDS[pl.p].map(s => { const u = usual(pl, s), l = lift(base, pl, s, opp); return u > 0 && l != null ? { s, u, rank: matchRank(base, pl, s, opp), z: l * u / spreadOf(s, pl.p, u) } : null; }).filter(x => x && x.rank >= 24).sort((a, b) => b.z - a.z)[0]; if (c) best.push({ pid, pl, g, opp, t, ...c }); }); }));
-  const cnt = {}, out = []; best.sort((a, b) => b.z - a.z).forEach(x => { if (out.length < n && (cnt[x.s] || 0) < Math.ceil(n * .4) && (cnt[x.t] || 0) < 2) { cnt[x.s] = (cnt[x.s] || 0) + 1; cnt[x.t] = (cnt[x.t] || 0) + 1; out.push(x); } }); return out.sort((a, b) => b.rank - a.rank || b.z - a.z);
+// No small stuff here either: he has to usually clear the smallest line the site would show.
+export function spots(games, min = 24, one = null) {
+  const S0 = S.slate, base = S.base, best = []; games.filter(g => !isOn(g)).forEach(g => [g.home, g.away].forEach(t => { const opp = t === g.home ? g.away : g.home; (base.byTeam[t] || []).forEach(([pid, pl]) => { if (one ? pid !== one : pl.old || !regular(pl) || !KINDS[pl.p]?.length || isOut(S0?.inj.get(pid)?.status)) return; const c = (KINDS[pl.p] || []).map(s => { const u = usual(pl, s), l = lift(base, pl, s, opp); return u > 0 && l != null && (one || u >= (s === 'PTD' ? 1.2 : FLOOR[s])) ? { s, u, rank: matchRank(base, pl, s, opp), z: l * u / spreadOf(s, pl.p, u) } : null; }).filter(x => x && x.rank >= min).sort((a, b) => b.z - a.z)[0]; if (c) best.push({ pid, pl, g, opp, t, ...c }); }); })); return best.sort((a, b) => b.z - a.z);
 }
+export function earlyLook(n = 16, games = S.slate.games) {
+  const cnt = {}, out = []; spots(games).forEach(x => { if (out.length < n && (cnt[x.s] || 0) < Math.ceil(n * .4) && (cnt[x.t] || 0) < 2) { cnt[x.s] = (cnt[x.s] || 0) + 1; cnt[x.t] = (cnt[x.t] || 0) + 1; out.push(x); } }); return out.sort((a, b) => b.rank - a.rank || b.z - a.z);
+}
+const Early = ({ list, tail = '' }) => list.length ? <><h2 class="minor">Early look</h2><p class="note key">The softest matchups so far, by defense alone.</p><div class="group">{list.map(x => <div class="row" key={x.pid}><button class="row-main" onClick={() => openPlayer(`${x.pid}.${x.s}${tail}`)}><Jersey t={x.t} num={x.pl.num} size={34} /><span class="row-text"><strong>{x.pl.n}</strong><span>Usually {x.u.toFixed(x.u < 10 ? 1 : 0)} {SHORT[x.s]}, {sideOf(x.g, x.t)} {teamName(x.opp)}</span></span><span class="row-side"><Rank rk={x.rank} /></span></button></div>)}</div></> : null;
+// The week after this one: who plays whom, and where the soft spots are, before any lines exist.
+function Ahead() { const g = nextGames(); return <><div class="games" role="group" aria-label={`${weekName(g[0].wk)} games`}>{g.map(x => <div class="game" key={x.id || x.start + x.home}><strong>{x.away} <i>at</i> {x.home}</strong><span>{wday(x.start)} {time(x.start)}</span></div>)}</div><Early list={earlyLook(20, g)} tail=".n" /></>; }
 export function NoLines() {
   const g = S.slate?.games || [], list = g.length ? earlyLook() : [];
   return <><Empty title={g.length ? 'Lines are not posted yet' : 'No games soon'}>{g.length ? 'DraftKings and Kalshi post most player lines a few days before a game. They show up here by themselves.' : 'The schedule is empty for now.'}</Empty>
-    {list.length > 0 && <><h2 class="minor">Early look</h2><p class="note key">The softest matchups so far, by defense alone.</p><div class="group">{list.map(x => <div class="row" key={x.pid}><button class="row-main" onClick={() => openPlayer(`${x.pid}.${x.s}`)}><Jersey t={x.t} num={x.pl.num} size={34} /><span class="row-text"><strong>{x.pl.n}</strong><span>Usually {x.u.toFixed(x.u < 10 ? 1 : 0)} {SHORT[x.s]}, {sideOf(x.g, x.t)} {teamName(x.opp)}</span></span><span class="row-side"><Rank rk={x.rank} /></span></button></div>)}</div></>}</>;
+    <Early list={list} /></>;
 }
 
 export function Week() {
   const v = S.view, sl = S.slate; if (!sl) return <><Top title="This week" right={<Fresh />} /><Waiting /></>; const left = sl.games.filter(g => !isOn(g)), on = sl.games.filter(g => isOn(g) && !isOver(g)).length;
   const sub = left.length === sl.games.length ? `${plural(sl.games.length, 'game')}, first one ${when(left[0].start)}` : left.length ? `${on ? `${on} on now, ` : ''}${left.length} of ${plural(sl.games.length, 'game')} to come${on ? '' : `, next ${when(left[0].start)}`}` : on ? `${plural(on, 'game')} on now` : 'All games played';
-  return <><Top title={weekName(sl.wk)} sub={sub} right={<Fresh />} /><Days /><Games /><Seg items={LISTS} value={v.list} onPick={(list) => view({ list, more: 1 })} label="Which list" fit />
+  const nx = v.day === 'next' ? nextGames() : []; if (v.day === 'next' && !nx.length) v.day = null;
+  return <><Top title={weekName(nx.length ? nx[0].wk : sl.wk)} sub={nx.length ? `${plural(nx.length, 'game')}, first one ${new Date(nx[0].start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}` : sub} right={<Fresh />} /><Days />{v.day === 'next' ? <Ahead /> : <><Games /><Seg items={LISTS} value={v.list} onPick={(list) => view({ list, more: 1 })} label="Which list" fit />
     {sl.plays.length > 0 && <p class="note key">{v.list === 'all' ? 'Ranks are the matchup: 32nd is the softest.' : v.list === 'td' ? 'Any rushing, receiving or return touchdown counts.' : '% is the real chance, “up to” the most to pay.'}</p>}
-    {v.list === 'matchups' ? <Matchups /> : v.list === 'likely' ? <Scoped list={pickLists().lk} extra={moreLikely} empty="Try another game, or All props." /> : v.list === 'td' ? <Scoped list={pickLists().td} extra={moreScorers} empty="Touchdown prices come from Kalshi, usually a few days before a game." /> : <All />}</>;
+    {v.list === 'matchups' ? <Matchups /> : v.list === 'likely' ? <Scoped list={pickLists().lk} extra={moreLikely} empty="Try another game, or All props." /> : v.list === 'td' ? <Scoped list={pickLists().td} extra={moreScorers} empty="Touchdown prices come from Kalshi, usually a few days before a game." /> : <All />}</>}</>;
 }
 export function Waiting() { return S.phase === 'error' || (S.phase === 'nolive' && !S.busy) ? <Empty title="This week's lines didn't load">{S.note || 'ESPN or GitHub may be having trouble.'} <Btn onClick={() => refresh(true)}>Try again</Btn></Empty> : <div class="cards" aria-busy="true" aria-label="Loading">{[0, 1, 2, 3].map(i => <div key={i} class="card ghost" />)}</div>; }
 export { lineRow };
