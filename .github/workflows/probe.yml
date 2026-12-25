@@ -1,29 +1,18 @@
-name: Restart test
+name: Tennis data probe
 on:
   push:
     branches: [ci-probe]
 permissions:
   contents: write
-  actions: write
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cat > /tmp/kick.sh <<'EOS'
-          for job in kalshi-live.yml:50 nfl-live.yml:-1 nightly.yml:1020 nfl-nightly.yml:900; do
-            w=${job%:*}; most=${job#*:}
-            runs=$(gh run list -R "$GITHUB_REPOSITORY" -w "$w" -L 6 --json status,createdAt) || { echo "$w: could not check"; continue; }
-            busy=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
-            age=$(jq '((now - ([.[].createdAt | fromdateiso8601] | max // 0)) / 60) | floor' <<<"$runs")
-            echo "$w: $busy running or waiting, last started $age minutes ago"
-            if [ "$busy" = 0 ] && [ "$age" -gt "$most" ]; then gh workflow run "$w" -R "$GITHUB_REPOSITORY" --ref main && echo "  started it"; fi
-          done
-          EOS
-          bash -e /tmp/kick.sh > kick.txt 2>&1 || echo "exit $?" >> kick.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: node probe.mjs > log.txt 2>&1 || true
+      - run: |
           git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
-          git add kick.txt && git commit -q -m "Restart test result" && git push -q origin HEAD:ci-probe
+          git add -A && git commit -q -m "Probe result" && git push -q origin HEAD:ci-probe
