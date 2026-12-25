@@ -1,5 +1,5 @@
 // How much tonight's opponent (and who is missing) moves a player off his usual numbers.
-// Weights fitted on 127,000 player-games, Dec 2023 to Dec 2026: opponent's defense, pace, defense against his position and teammates
+// Weights fitted on 127,000 player stat lines, Oct 2023 to Dec 2026: opponent's defense, pace, defense against his position and teammates
 // out all matter (t = 5 to 23). They describe how he will play. They are not a promise that the betting line is wrong.
 import { ordinal } from './util.mjs';
 import { teamName } from './teams.mjs';
