@@ -13,11 +13,12 @@ const TEAM_WORDS = Object.entries(TEAMS).flatMap(([a, t]) => [[t[2].toLowerCase(
 const STAT_RX = [['PRA', /\bpra\b|points.*rebounds.*assists/], ['P+A', /\bp ?\+ ?a\b|\bpa\b|points? (and|\+|plus) assists?/], ['P+R', /\bp ?\+ ?r\b|\bpr\b|points? (and|\+|plus) (rebounds?|boards)/], ['3PM', /\bthrees?\b|\b3s\b|\b3pm\b|three pointers?/], ['REB', /\breb(ound)?s?\b|\bboards\b|on the glass/], ['AST', /\bast\b|\bassists?\b|\bdimes\b/], ['PTS', /\bpts\b|\bpoints?\b|\bscor(e|ing|ers?)\b/]];
 const has = (q, w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(q);
 
+// Words that are also last names only count when they're written like a name.
+const COMMON = new Set(['white', 'green', 'brown', 'black', 'young', 'love', 'may', 'will', 'best', 'hot', 'last', 'rose', 'king', 'strong', 'price', 'day', 'guard', 'center', 'holiday']);
 export function findPlayer(text) {
-  const q = ` ${nameKey(text)} `; for (const [n, full] of Object.entries(NICK)) if (has(q, n)) { const h = Object.entries(S.base.players).find(([, p]) => nameKey(p.n) === full); if (h) return +h[0]; }
-  const all = Object.entries(S.base.players).map(([id, p]) => [+id, nameKey(p.n), p.avg[0]]), full = all.find(([, n]) => q.includes(` ${n} `)); if (full) return full[0];
-  const COMMON = new Set(['white', 'green', 'brown', 'black', 'young', 'love', 'may', 'will', 'best', 'hot', 'last', 'rose', 'king', 'strong', 'price', 'day', 'guard', 'center', 'holiday']), parts = all.map(([id, n, m]) => [id, n.split(' ').slice(1).join(' '), n.split(' ')[0], m]).filter(([, l]) => l.length > 2 && q.includes(` ${l} `) && (!COMMON.has(l) || new RegExp(`\\b${l[0].toUpperCase()}${l.slice(1)}\\b`).test(text))).sort((a, b) => b[3] - a[3]); if (parts.length) return parts[0][0];
-  const first = all.filter(([, n]) => { const f = n.split(' ')[0]; return f.length > 4 && !COMMON.has(f) && q.includes(` ${f} `); }).sort((a, b) => b[2] - a[2]); return first[0]?.[0] ?? null;
+  const plain = text.replace(/['’]s\b/g, '').replace(/[^\p{L}\p{N}\s.'’-]/gu, ' '), q = ` ${nameKey(plain)} `, all = Object.entries(S.base.players).map(([id, p]) => [+id, nameKey(p.n).split(' '), p.avg[0]]); for (const [n, full] of Object.entries(NICK)) if (has(q, n)) { const h = all.find(([, w]) => w.join(' ') === full); if (h) return h[0]; }
+  const cap = (w) => new RegExp(`\\b${w[0].toUpperCase()}${w.slice(1)}\\b`).test(plain); let best = null;      // the longest piece of a name wins, then last names over first names, then whoever plays most
+  all.forEach(([id, w, m]) => { for (let n = w.length; n >= 1; n--) for (const [part, end] of [[w.slice(-n), 1], [w.slice(0, n), 0]]) { const g = part.join(' '); if (!q.includes(` ${g} `)) continue; if (n === 1 && w.length > 1 && (g.length < (end ? 3 : 5) || (COMMON.has(g) && !cap(g)))) continue; const v = [n, end, m]; if (!best || v[0] > best.v[0] || (v[0] === best.v[0] && (v[1] > best.v[1] || (v[1] === best.v[1] && v[2] > best.v[2])))) best = { v, id }; return; } }); return best?.id ?? null;
 }
 const P = (pid, s) => ({ k: 'p', id: s ? `${pid}.${s}` : String(pid), t: S.base.players[pid]?.n || 'Player' }), T = (t) => ({ k: 't', id: t, t: teamName(t) });
 export function ask(text) {
