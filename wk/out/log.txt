@@ -1,0 +1,28 @@
+webkit 27.2 http://127.0.0.1:8080/nfl/
+iphone first cards after 654 ms; Week 16 | 1 on now, 15 of 16 games to come | 2 min ago
+  top bar {"on":true,"name":"J.J. McCarthy","sticks":0,"nums":[0,11,20,12,23,18,13,19,17,11],"field":12}
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
+iphone_dark first cards after 696 ms; Week 16 | 1 on now, 15 of 16 games to come | 2 min ago
+  top bar {"on":true,"name":"J.J. McCarthy","sticks":0,"nums":[0,11,20,12,23,18,13,19,17,11],"field":12}
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
+se first cards after 545 ms; Week 16 | 1 on now, 15 of 16 games to come | 3 min ago
+  top bar {"on":true,"name":"J.J. McCarthy","sticks":0,"nums":[0,11,20,12,23,18,13,19,17,11],"field":12}
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
+ipad first cards after 462 ms; Week 16 | 1 on now, 15 of 16 games to come | 3 min ago
+  top bar {"on":true,"name":"J.J. McCarthy","sticks":0,"nums":[0,11,20,12,23,18,13,19,17,11],"field":12}
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors [] failed []
+live crawl {"plays":1159,"live":"2026-12-25T02:52:53Z","self":false,"base":"2026-12-25T02:50:00.000Z","bad":[],"ask":"Best matchups: Trevor Lawrence, 2+ passing touchdowns: 61%, very soft matchup with the Cowboys (32nd); J.J. McCarthy, 19+ completions: 49%, very soft matchup with the Lions (32nd); Christian Watson, 7","version":"4.0.0","classic":200,"nba":200,"nbaClassic":200} errors []
+classic football: IRONCLAD QUANT // NFL Edge & Usage Terminal | IQ Ironclad Quant ESPN live ★ Gold Motor (25) + Add Prop 0 Slip 0 0 Week 16 slate Dec 24 – Dec 28 · this week ESPN · 6:57 PM Kickoffs, spreads, totals, weather and records load live from ESPN. Open a  | errors [] missing []
+NBA: Christmas Day Jalen Williams averages 13.7 points, 4.7 rebounds and 3.3 assists in 31.7 minute []
