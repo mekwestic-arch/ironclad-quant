@@ -1,0 +1,9 @@
+2026: 224 games, 38996 plays
+{"new":0,"better":0,"espn":0,"files":0,"failed":0}
+week files updated with prices: 0
+rosters: 32 teams, 0 not refreshed
+compiled through 20261221: 714 players, 13 weeks, 11174 lines; sizes {"base":1010262,"record":43083,"lab":360169}
+
+real	0m4.491s
+user	0m3.921s
+sys	0m0.320s

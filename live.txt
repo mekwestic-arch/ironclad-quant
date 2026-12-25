@@ -1,0 +1,6 @@
+2026-12-25T02:12:12Z week 202616: 16 games (15 to come), 1238 plays, 106 injuries, Kalshi 5078 quotes on 1094 player stats, next kickoff in 15.8 h
+next game is more than 12 hours away; one reading is enough
+
+real	0m9.920s
+user	0m0.724s
+sys	0m0.142s
