@@ -1,26 +1,26 @@
 webkit 27.2
-iphone first cards after 1256 ms; Christmas Day | 50 min ago
+iphone first cards after 2642 ms; Christmas Day | just now
+  top bar {"on":true,"name":"Payton Pritchard","sticks":0,"nums":[10,9,17,16,23,20,7,16,12,11]}
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors ["Failed to load resource: the server responded with a status of 503 (Service Unavailable)","Failed to load resource: the server responded with a status of 503 (Service Unavailable)","Failed to load resource: the server responded with a status of 503 (Service Unavailable)","Failed to load resource: the server responded with a status of 503 (Service Unavailable)"] failed []
+iphone_dark first cards after 2459 ms; Christmas Day | just now
+  top bar {"on":true,"name":"Payton Pritchard","sticks":0,"nums":[10,9,17,16,23,20,7,16,12,11]}
+  sheet closed true
+  slip saved 1
+  still there after reload 1
+  errors ["Failed to load resource: the server responded with a status of 503 (Service Unavailable)","Failed to load resource: the server responded with a status of 503 (Service Unavailable)"] failed []
+se first cards after 1101 ms; Christmas Day | 57 min ago
   top bar {"on":true,"name":"Payton Pritchard","sticks":0,"nums":[10,9,17,16,23,20,7,16,12,11]}
   sheet closed true
   slip saved 1
   still there after reload 1
   errors [] failed []
-iphone_dark first cards after 1070 ms; Christmas Day | 51 min ago
+ipad first cards after 2449 ms; Christmas Day | just now
   top bar {"on":true,"name":"Payton Pritchard","sticks":0,"nums":[10,9,17,16,23,20,7,16,12,11]}
   sheet closed true
   slip saved 1
   still there after reload 1
-  errors [] failed []
-se first cards after 1165 ms; Christmas Day | 51 min ago
-  top bar {"on":true,"name":"Payton Pritchard","sticks":0,"nums":[10,9,17,16,23,20,7,16,12,11]}
-  sheet closed true
-  slip saved 1
-  still there after reload 1
-  errors [] failed []
-ipad first cards after 1493 ms; Christmas Day | 51 min ago
-  top bar {"on":true,"name":"Payton Pritchard","sticks":0,"nums":[10,9,17,16,23,20,7,16,12,11]}
-  sheet closed true
-  slip saved 1
-  still there after reload 1
-  errors [] failed []
-live crawl {"plays":367,"bad":[],"ask":"Best matchups: Derrick White, 21+ points + assists: 48%, very soft matchup with the Heat (28th); Payton Pritchard, 16+ points: 47%, soft matchup with the Heat (","version":"4.0.1","classic":200,"nfl":200} errors []
+  errors ["Failed to load resource: the server responded with a status of 503 (Service Unavailable)","Failed to load resource: the server responded with a status of 503 (Service Unavailable)"] failed []
+live crawl {"plays":367,"bad":[],"ask":"Best matchups: Derrick White, 21+ points + assists: 48%, very soft matchup with the Heat (28th); Payton Pritchard, 16+ points: 47%, soft matchup with the Heat (","version":"4.0.2","classic":200,"nfl":200} errors []
