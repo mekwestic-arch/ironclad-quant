@@ -54,7 +54,10 @@ function Games() {
 
 // ---------------------------------------------------------------- the lists
 const LISTS = [['matchups', 'Matchups'], ['likely', 'Likely'], ['all', 'All props']];
-export function pickLists() { const sl = S.slate; if (sl._lists) return sl._lists; const mt = matchups(sl), have = new Set(mt.map(p => p.pid)), best = new Map(); sl.plays.filter(p => p.kind && p.big && p.rank >= SOFT && !have.has(p.pid) && (sl.players.get(p.pid).pl.u?.[0] ?? 0) >= 16).forEach(p => { const h = best.get(p.pid); if (!h || scoreOf(p) > scoreOf(h)) best.set(p.pid, p); }); return (sl._lists = { mt, more: [...best.values()].sort((a, b) => b.rank - a.rank || scoreOf(b) - scoreOf(a)), lk: likely(sl) }); }
+// Until a game starts, its picks follow the prices. From tip-off on they are the ones saved at the tip, so the record can't drift.
+export function pickLists() { const sl = S.slate; if (sl._lists) return sl._lists; const saved = S.saved?.day === sl.day ? S.saved.by : {}, begun = sl.games.filter(g => (g.lock || isOn(g)) && saved[g.id]), ids = new Set(begun.map(g => g.id)), at = new Map(sl.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p]));
+  const fix = (list, key) => (!ids.size ? list : [...list.filter(p => !ids.has(p.gid)), ...begun.flatMap(g => (saved[g.id][key] || []).map(([pid, s, k, pr, src]) => { const p = at.get(`${g.id}|${pid}|${s}`); return !p ? null : key === 'match' ? p : { ...p, leg: p.rungs.find(r => r.k === k) || { k, p: pr, src, max: 0 } }; }).filter(Boolean))]);
+  const mt = fix(matchups(sl), 'match'), have = new Set(mt.map(p => p.pid)), best = new Map(); sl.plays.filter(p => p.kind && p.big && p.rank >= SOFT && !have.has(p.pid) && (sl.players.get(p.pid).pl.u?.[0] ?? 0) >= 16).forEach(p => { const h = best.get(p.pid); if (!h || scoreOf(p) > scoreOf(h)) best.set(p.pid, p); }); return (sl._lists = { mt, more: [...best.values()].sort((a, b) => b.rank - a.rank || scoreOf(b) - scoreOf(a)), lk: fix(likely(sl), 'likely') }); }
 function forGame(gid) { const best = new Map(); S.slate.plays.filter(p => p.gid === gid && p.kind && p.big && (S.slate.players.get(p.pid).pl.u?.[0] ?? 0) >= 16).forEach(p => { const h = best.get(p.pid); if (!h || scoreOf(p) > scoreOf(h)) best.set(p.pid, p); }); return [...best.values()].sort((a, b) => scoreOf(b) - scoreOf(a)); }
 
 function Matchups() {

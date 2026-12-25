@@ -1,6 +1,7 @@
 // Loading and refreshing. The heavy work is done by jobs on GitHub; if one of them is late, the site reads the free ESPN pages itself.
 import { SITE, oddsUrl, parseInjuries, parseProps, parseScoreboard, parseSummary, statOf, B } from '../../engine/core/espn.mjs';
 import { buildLive, pickDay, started } from '../../engine/core/feed.mjs';
+import { savedPicks } from '../../engine/core/night.mjs';
 import { buildSlate } from '../../engine/core/slate.mjs';
 import { kalshiAt } from '../../engine/core/price.mjs';
 import { addDays, etDay } from '../../engine/core/util.mjs';
@@ -36,7 +37,7 @@ export const minutesOld = (iso) => { const t = Date.parse(iso || ''); return Num
 // Novig's prices come from the job, or from this browser when that is newer. An old one is worse than none.
 function fresh(g, now) { const mine = S.novig?.by[g.id], t = Date.parse(g.novAt) || 0, m = Date.parse(S.novig?.at) || 0; if (mine && m > t && now - m < 45 * MIN) return { nov: mine, novAt: S.novig.at }; return now - t < 45 * MIN ? {} : { nov: {} }; }
 export function rebuild() {
-  if (!okBase(S.base) || !okLive(S.live)) return; const now = Date.now();
+  if (!okBase(S.base) || !okLive(S.live)) return; const now = Date.now(); if (S.saved?.day !== S.live.day) S.saved = { day: S.live.day, by: {}, tries: {} }; Object.assign(S.saved.by, S.live.picks);
   const live = { ...S.live, games: S.live.games.map(g => (!started({ state: 'pre', ...g }, now) && g.kalAt && now - Date.parse(g.kalAt) > 45 * MIN ? { ...g, kal: {} } : g)).map(g => ({ ...g, ...fresh(g, now) })) };   // an old Kalshi price is worse than none
   S.slate = buildSlate(S.base, live); S.note = ''; if (S.view.game && !S.slate.games.some(g => g.id === S.view.game)) S.view = { ...S.view, game: null }; ping();
 }
@@ -48,6 +49,11 @@ async function selfRefresh() {
   let injuries = null; try { injuries = parseInjuries(await getJson(`${SITE}/injuries`, { tries: 3 })); } catch { /* keep */ }
   return { ...buildLive({ base: S.base, boards, props, injuries: injuries?.length ? injuries : null, prev: S.live, now }), self: true };
 }
+// From tip-off on, a game keeps the picks that were saved for it. They come with the live file. If one is missing, the night's own file has it.
+async function fillPicks() {
+  const { day, by, tries } = S.saved || {}, need = (S.live?.day === day ? S.live.games : []).filter(g => started({ state: 'pre', ...g }, Date.now()) && !by[g.id] && (tries[g.id] || 0) < 4); if (!need.length) return; need.forEach(g => { tries[g.id] = (tries[g.id] || 0) + 1; });
+  try { const got = savedPicks(await getJson(`${RAW}nights/${day}.json?t=${Math.floor(Date.now() / MIN)}`, { tries: 1 }), need); if (Object.keys(got).length && S.saved.day === day) { Object.assign(by, got); rebuild(); } } catch { /* the lists stay as they are now */ }
+}
 let loading = null;
 export function refresh(force = false) { if (loading) return loading; set({ busy: true }); loading = doRefresh(force).finally(() => { loading = null; set({ busy: false, now: Date.now() }); }); return loading; }
 async function doRefresh(force) {
@@ -55,7 +61,7 @@ async function doRefresh(force) {
   const cur = S.live, better = got && (!cur || got.day > cur.day || (got.day === cur.day && got.at >= cur.at)); if (better) S.live = got;
   const l = S.live, today = etDay(Date.now()), soon = l && l.games.some(g => { const t = Date.parse(g.start) - Date.now(); return t > 0 && t < 4 * 60 * MIN; }), over = l && l.games.every(g => Date.parse(g.start) < Date.now() - 3.2 * 60 * MIN), age = minutesOld(l?.at);
   if (!l || l.day < today || over || age > (force ? 6 : soon ? 40 : 100)) { try { const mine = await selfRefresh(); if (mine && okLive(mine) && (!S.live || mine.day >= S.live.day)) S.live = mine; } catch (e) { err = e; } }
-  if (force) direct(true); if (S.live) { rebuild(); keep('live', S.live); } set({ phase: S.slate ? 'ok' : okBase(S.base) ? (S.live ? 'ok' : 'nolive') : 'error', note: S.slate ? '' : String(err?.message || '') });
+  if (force) direct(true); if (S.live) { rebuild(); keep('live', S.live); fillPicks(); } set({ phase: S.slate ? 'ok' : okBase(S.base) ? (S.live ? 'ok' : 'nolive') : 'error', note: S.slate ? '' : String(err?.message || '') });
 }
 async function loadBase() {
   try { const b = await getFile('base', okBase); if (okBase(b) && (!S.base || b.at >= S.base.at)) { S.base = b; S.baseLoaded = Date.now(); keep('base', b); rebuild(); } } catch (e) { if (!S.base) throw e; }
