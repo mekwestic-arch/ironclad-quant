@@ -1,0 +1,6 @@
+kalshi-live.yml: 1 running or waiting, last started 25 minutes ago
+nfl-live.yml: 0 running or waiting, last started 1 minutes ago
+https://github.com/mekwestic-arch/ironclad-quant/actions/runs/51723716813
+  started it
+nightly.yml: 0 running or waiting, last started 229 minutes ago
+nfl-nightly.yml: 0 running or waiting, last started 56 minutes ago
