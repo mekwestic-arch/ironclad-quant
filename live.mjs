@@ -1,6 +1,7 @@
 // Test data only (side branch): what the free feeds look like before, during and after a real NFL game.
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process';
 const K = 'https://external-api.kalshi.com/trade-api/v2', SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl', CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events';
+fs.mkdirSync('out', { recursive: true });
 const LIVE = '401873140', sleep = (ms) => new Promise(r => setTimeout(r, ms));
 async function get(url, tries = 5) { let last; for (let i = 0; i < tries; i++) { try { const r = await fetch(url, { signal: AbortSignal.timeout(30000), headers: { accept: 'application/json', 'user-agent': 'ironclad-quant' } }); if (r.ok) return await r.json(); last = r.status; if (r.status === 404 || r.status === 400) return { _err: r.status, _txt: (await r.text()).slice(0, 200) }; if (r.status === 429) await sleep(2000 * (i + 1)); } catch (e) { last = e.message; } await sleep(700 * (i + 1)); } return { _err: last }; }
 const save = (n, v) => { fs.writeFileSync(`out/${n}.json.gz`, zlib.gzipSync(JSON.stringify(v))); console.log(n, fs.statSync(`out/${n}.json.gz`).size); };
