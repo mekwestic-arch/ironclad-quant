@@ -1,0 +1,24 @@
+name: Tennis price history
+on:
+  push:
+    branches: [research-tennis]
+    paths: ['b.mjs', 'want.json.gz', '.github/workflows/b.yml']
+permissions:
+  contents: write
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { sh: [0, 1, 2, 3, 4, 5] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: node b.mjs ${{ matrix.sh }} 6 2>&1 | tee log_b${{ matrix.sh }}.txt
+      - if: always()
+        run: |
+          git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
+          git add -A && git commit -q -m "Price history, part ${{ matrix.sh }}"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase origin research-tennis && git push -q origin HEAD:research-tennis && exit 0; sleep $((RANDOM % 12 + 3)); done; exit 1
