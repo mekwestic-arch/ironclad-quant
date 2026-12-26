@@ -1,0 +1,16 @@
+error: The destination you provided is not a full refname (i.e.,
+starting with "refs/"). We tried to guess what you meant by:
+
+- Looking for a ref that matches 'minutes-try-live' on the remote side.
+- Checking if the <src> being pushed ('HEAD')
+  is a ref in "refs/{heads,tags}/". If so we add a corresponding
+  refs/{heads,tags}/ prefix on the remote side.
+
+Neither worked, so we gave up. You must fully qualify the ref.
+hint: The <src> part of the refspec is a commit object.
+hint: Did you mean to create a new branch by pushing to
+hint: 'HEAD:refs/heads/minutes-try-live'?
+error: failed to push some refs to 'https://github.com/mekwestic-arch/ironclad-quant'
+failed: Command failed: git push -q origin HEAD:minutes-try-live
+20261223.json
+20261225.json

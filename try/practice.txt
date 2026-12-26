@@ -1,0 +1,10 @@
+2021: 33191 player games (1s)
+2022: 33469 player games (2s)
+2023: 33912 player games (2s)
+2024: 33684 player games (3s)
+2025: 33542 player games (3s)
+{"at":"2026-12-26T19:23:18.701Z","from":"20261219","to":"20261225","n":751,"now":4.048,"was":4.048,"usual":4.422,"inside":0.832,"took":false,"rows":178425}
+
+real	0m30.305s
+user	0m31.198s
+sys	0m1.029s

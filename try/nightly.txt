@@ -1,0 +1,8 @@
+{"year":2026,"today":"20261226","added":0,"failed":0}
+rosters: 30 teams, 0 not refreshed
+compiled through 20261225: 499 players, 51 nights, 31058 lines; sizes {"base":728409,"logs":606444,"record":119612,"lab":1047544}
+
+real	0m4.343s
+user	0m4.890s
+sys	0m0.179s
+{"nights":0,"n":0,"miss":null,"usual":null,"inside":null,"starts":[0,0],"last":null,"practice":{"at":"2026-12-26T19:23:18.701Z","from":"20261219","to":"20261225","n":751,"now":4.048,"was":4.048,"usual":4.422,"inside":0.832,"took":false,"rows":178425}} {"state":"open","past":[3255,3,3],"now":[0,null,null]} 51
