@@ -1,0 +1,8 @@
+4s s2025 days 248 games 1322 bad days 
+12s s2025 200 games 200 with lines
+18s s2025 400 games 308 with lines
+22s s2025 600 games 310 with lines
+26s s2025 800 games 319 with lines
+30s s2025 1000 games 321 with lines
+34s s2025 1200 games 321 with lines
+37s s2025 saved 1321 games 408 with lines 1431769 bytes; bad: 1 401811036
