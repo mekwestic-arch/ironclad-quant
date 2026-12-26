@@ -1,0 +1,50 @@
+# Every Wednesday: the trained version of each site's numbers practices again, on past seasons (training-data branch) and on this season so
+# far. It is tested on the last week of games, which it hasn't seen, and kept only if it did better than the one in use. No keys.
+# Three tries, because GitHub sometimes skips a scheduled run. Once a week is enough: the later tries see that and stop.
+name: Practice try
+
+on:
+  push:
+    branches: [practice-try]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: practice-try
+  cancel-in-progress: false
+
+jobs:
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: practice-try
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Get the past seasons
+        run: |
+          mkdir -p /tmp/past && git fetch -q --depth 1 origin +refs/heads/training-data:refs/remotes/origin/training-data
+          git archive origin/training-data | tar -x -C /tmp/past && ls -R /tmp/past | head -40
+      - name: Basketball
+        if: hashFiles('engine/jobs/train.mjs') != ''
+        run: /usr/bin/time -v node --max-old-space-size=6000 engine/jobs/train.mjs > /tmp/nba.txt 2>&1
+        env:
+          PAST_DIR: /tmp/past/nba
+          FORCE: '1'
+      - name: Football
+        if: always() && hashFiles('nfl/engine/jobs/train.mjs') != ''
+        run: /usr/bin/time -v node --max-old-space-size=6000 nfl/engine/jobs/train.mjs > /tmp/nfl.txt 2>&1
+        env:
+          PAST_DIR: /tmp/past/nfl
+          FORCE: '1'
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "ironclad-snapshots"
+          git config user.email "ironclad-snapshots@users.noreply.github.com"
+          for d in data/train nfl/data/train; do if [ -d $d ]; then git add $d; fi; done
+          git diff --cached --stat > /tmp/stat.txt; git checkout -q --orphan out && git rm -rfq --cached . && mkdir -p try && cp /tmp/nba.txt /tmp/nfl.txt /tmp/stat.txt data/train/log.json try/ && cp nfl/data/train/log.json try/nfl_log.json && git add -f try && git commit -q -m 'practice try' && git push -q -f origin HEAD:practice-try-out

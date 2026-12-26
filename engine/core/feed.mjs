@@ -21,7 +21,7 @@ export function buildLive({ base, boards, props = {}, injuries = null, kal = nul
   const onNovig = nov ? novigByGame(nov, base, boards[day]) : null;   // nov: Novig's markets as they come
   const games = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]).sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id).map(g => {
     const was = old.get(g.id), live = started(g, now), o = { id: g.id, start: g.start, home: g.home, away: g.away, neutral: g.neutral, tv: g.tv, rec: g.rec, spread: g.spread ?? was?.spread ?? null, total: g.total ?? was?.total ?? null };
-    if (live && was) return { ...o, spread: was.spread ?? o.spread, total: was.total ?? o.total, main: was.main, miles: was.miles, kal: was.kal, nov: was.nov, linesAt: was.linesAt, kalAt: was.kalAt, novAt: was.novAt, outs: was.outs || outNow([g.home, g.away]), lock: 1 };   // after tip the pregame lines stay as they were
+    if (live && was) return { ...o, spread: was.spread ?? o.spread, total: was.total ?? o.total, main: was.main, miles: was.miles, kal: was.kal, nov: was.nov, linesAt: was.linesAt, kalAt: was.kalAt, novAt: was.novAt, outs: was.outs || outNow([g.home, g.away]), ...(was.tr ? { tr: was.tr } : {}), lock: 1 };   // after tip the pregame lines stay as they were
     o.outs = outNow([g.home, g.away]); const f = props[g.id];
     if (f) { const miles = {}; f.miles.forEach(([pid, s, k, am]) => { const p = implied(am); if (KEEP_MILES.has(s) && p >= 0.045 && p <= 0.965) (miles[`${pid}|${s}`] = miles[`${pid}|${s}`] || []).push([k, am]); }); o.main = f.main.slice().sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])); o.miles = Object.fromEntries(Object.keys(miles).sort().map(k => [k, miles[k].sort((a, b) => a[0] - b[0])])); o.linesAt = iso; }
     else { o.main = was?.main || []; o.miles = was?.miles || {}; o.linesAt = was?.linesAt || null; }
@@ -29,6 +29,7 @@ export function buildLive({ base, boards, props = {}, injuries = null, kal = nul
     if (q) { const ids = pidByName(base, [g.home, g.away]), out = {}; Object.entries(q).forEach(([key, rows]) => { const [n, s] = key.split('|'), pid = ids.get(n); if (pid) out[`${pid}|${s}`] = rows; }); o.kal = Object.fromEntries(Object.keys(out).sort().map(k => [k, out[k]])); o.kalAt = kalAt || iso; }
     else { o.kal = was?.kal || {}; o.kalAt = was?.kalAt || null; }
     if (onNovig) { o.nov = onNovig[g.id] || {}; o.novAt = novAt || iso; } else { o.nov = was?.nov || {}; o.novAt = was?.novAt || null; }
+    if (was?.tr) o.tr = was.tr;                       // the trained numbers; the job works them out again right after this
     return o;
   });
   const teams = new Set(games.flatMap(g => [g.home, g.away])), inj = injuries ? injuries.map(x => ({ ...x, team: base?.players?.[x.pid]?.t || x.team })).filter(x => teams.has(x.team)).map(({ pid, name, team, status, note, what, back, at }) => ({ pid, name, team, status, note, what, back, at })).sort((a, b) => a.pid - b.pid) : prev?.inj || [];

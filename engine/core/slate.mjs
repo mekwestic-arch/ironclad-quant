@@ -29,8 +29,8 @@ export function buildSlate(base, live) {
       list.forEach(([, s, line, over, under, ol, oo, ou]) => {
         const rungs = ladder(s, { main: [line, over, under], miles: g.miles?.[`${pid}|${s}`] || [], kal: g.kal?.[`${pid}|${s}`] || null }), k = Math.floor(line) + 1, me = rungs.find(r => r.k === k); if (!me) return;
         const u = usual(pl, s), li = lift(base, pl, s, opp), o = outLift(base, pid, pl, s, outs), pts = (PARTS[s] || []).includes('PTS');
-        const z = u && li != null ? (li + o.v) * Math.sqrt(u) - (who.def?.tough && pts ? TOUGH_COST / Math.sqrt(u) : 0) : null;
-        const p = { id: `${g.id}|${pid}|${s}`, pid, gid: g.id, s, line, k, over, under, open: [ol, oo, ou], p: me.p, src: me.src, max: me.max, bid: me.bid, ask: me.ask, rungs, u, lift: li, out: o, z, rank: matchRank(base, pl, s, opp), kind: KINDS[pl.p].includes(s), big: line >= (FLOOR[s] ?? 0), ...hitsOf(pl, s, k) };
+        const cost = who.def?.tough && pts ? TOUGH_COST / Math.sqrt(u) : 0, zf = u && li != null ? (li + o.v) * Math.sqrt(u) - cost : null, tr = g.tr?.[`${pid}|${s}`] ?? null, zt = zf != null && tr != null ? (tr / u - 1) * Math.sqrt(u) - cost : null, z = base.use?.picks && zt != null ? zt : zf;   // by the formula, or by the trained version once it has earned it
+        const p = { id: `${g.id}|${pid}|${s}`, pid, gid: g.id, s, line, k, over, under, open: [ol, oo, ou], p: me.p, src: me.src, max: me.max, bid: me.bid, ask: me.ask, rungs, u, lift: li, out: o, z, zf, zt, tr, rank: matchRank(base, pl, s, opp), kind: KINDS[pl.p].includes(s), big: line >= (FLOOR[s] ?? 0), ...hitsOf(pl, s, k) };
         who.plays.push(p); plays.push(p);
       });
       if (who.plays.length) players.set(pid, who);

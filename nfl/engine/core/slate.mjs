@@ -2,7 +2,7 @@
 // live = { at, wk, games: [{ id, d, start, home, away, spread, total, roof, wind, temp, sky, tv, rec, main: [[pid, stat, line, openLine]],
 //          kal: { 'pid|RECY': [[k, bid, ask]] } }], inj: [{ pid, status, ... }] }
 import { isOut, isQuestionable } from './espn.mjs';
-import { attach, logStat } from './base.mjs';
+import { L, attach, logStat } from './base.mjs';
 import { PARTS, envLift, lift, matchRank, outLift, qbChange, usual } from './matchup.mjs';
 import { ladder } from './price.mjs';
 import { clamp } from './util.mjs';
@@ -13,7 +13,8 @@ export const LADDER_MIN = { PASS: 175, PTD: 2, CMP: 15, ATT: 20, RUSH: 30, CAR: 
 export const STAT_NAME = { PASS: 'passing yards', PTD: 'passing touchdowns', CMP: 'completions', ATT: 'pass attempts', INT: 'interceptions thrown', 'P+R': 'passing + rushing yards', RUSH: 'rushing yards', CAR: 'carries', 'R+R': 'rushing + receiving yards', RECY: 'receiving yards', REC: 'catches', TD: 'touchdowns', LREC: 'yards on his longest catch', LRSH: 'yards on his longest run', KP: 'kicking points' };
 // How far a result usually lands from the average, so a yard and a catch can be compared.
 export const spreadOf = (s, pos, u) => { const v = Math.max(u, .05); switch (s) { case 'PASS': return 78; case 'P+R': return 82; case 'PTD': return 1.02 * v ** .29; case 'CMP': return 6.5; case 'ATT': return 9; case 'INT': return .88; case 'RUSH': return pos === 'Q' ? 4.71 * v ** .46 : 8.05 * v ** .36; case 'CAR': return 3.2 * v ** .22; case 'R+R': return 10.2 * v ** .31; case 'RECY': return pos === 'T' ? 4.61 * v ** .49 : pos === 'R' ? 5.49 * v ** .42 : 7.09 * v ** .41; case 'REC': return pos === 'T' ? 1.07 * v ** .54 : 1.27 * v ** .43; case 'TD': return Math.sqrt(v); case 'LREC': return 11; case 'LRSH': return 10; case 'KP': return 3.6; default: return Math.sqrt(v); } };
-export function hitsOf(pl, s, k, n = 10) { const l = (pl?.log || []).slice(0, n); return { hits: l.filter(r => logStat(r, s) >= k).length, n: l.length }; }
+// For a quarterback only games he played at least half of.
+export function hitsOf(pl, s, k, n = 10) { const l = (pl?.log || []).filter(r => pl.p !== 'Q' || r[L.snap] >= 50).slice(0, n); return { hits: l.filter(r => logStat(r, s) >= k).length, n: l.length }; }
 // Somebody who really plays: enough throws, carries or targets to count on.
 export const regular = (pl) => { const u = pl?.u; if (!u) return false; return pl.p === 'Q' ? u.ATT >= 16 : pl.p === 'R' ? u.CAR + u.TGT >= 8 : pl.p === 'K' ? true : u.TGT >= 4 || (u.TGT >= 3 && pl.snap?.[0] >= 60); };
 
@@ -31,8 +32,8 @@ export function buildSlate(base, live) {
       const fav = g.spread == null ? 0 : team === g.home ? -g.spread : g.spread, who = { pid, pl, team, opp, gid: g.id, game: g, home: team === g.home, status: !g.lock && x && isQuestionable(x.status) ? x.status : null, outs, oppOuts, qb: pl.p === 'Q' ? null : change[team], fav, plays: [] };
       stats.forEach(([line, open], s) => {
         if (!PARTS[s]) return; const kal = g.kal?.[`${pid}|${s}`] || null, rungs = ladder(s, { line, kal }); if (!rungs.length) return; let k = line != null ? Math.floor(line) + 1 : s === 'TD' ? 1 : [...rungs].sort((a, b) => Math.abs(a.p - .5) - Math.abs(b.p - .5))[0].k, me = rungs.find(r => r.k === k), own = line == null; if (!me) { me = [...rungs].sort((a, b) => Math.abs(a.p - .5) - Math.abs(b.p - .5))[0]; k = me.k; own = true; }   // DraftKings' number is off Kalshi's ladder: use the closest one it sells
-        const u = usual(pl, s), li = lift(base, pl, s, opp), o = outLift(base, pid, pl, s, outs), e = envLift(pl, s, { game: g, fav, qb: who.qb }), sd = u ? spreadOf(s, pl.p, u) : 1, z = u && li != null ? (li + o.v + e) * u / sd : null;
-        const p = { id: `${g.id}|${pid}|${s}`, pid, gid: g.id, s, line: k - 0.5, k, dk: line, own, open, p: me.p, src: me.src, max: me.max, bid: me.bid, ask: me.ask, rungs, u, lift: li, out: o, env: e, z, rank: matchRank(base, pl, s, opp), kind: KINDS[pl.p].includes(s), big: k - 0.5 >= (FLOOR[s] ?? 0), ...hitsOf(pl, s, k) };
+        const u = usual(pl, s), li = lift(base, pl, s, opp), o = outLift(base, pid, pl, s, outs), e = envLift(pl, s, { game: g, fav, qb: who.qb }), sd = u ? spreadOf(s, pl.p, u) : 1, zf = u && li != null ? (li + o.v + e) * u / sd : null, tr = g.tr?.[`${pid}|${s}`] ?? null, zt = zf != null && tr != null ? (tr - u) / sd : null, z = base.use?.picks && zt != null ? zt : zf;   // by the formula, or by the trained version once it has earned it
+        const p = { id: `${g.id}|${pid}|${s}`, pid, gid: g.id, s, line: k - 0.5, k, dk: line, own, open, p: me.p, src: me.src, max: me.max, bid: me.bid, ask: me.ask, rungs, u, lift: li, out: o, env: e, z, zf, zt, tr, rank: matchRank(base, pl, s, opp), kind: KINDS[pl.p].includes(s), big: k - 0.5 >= (FLOOR[s] ?? 0), ...hitsOf(pl, s, k) };
         who.plays.push(p); plays.push(p);
       });
       if (who.plays.length) players.set(pid, who);

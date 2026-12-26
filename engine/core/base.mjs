@@ -1,7 +1,7 @@
 // Everything the website needs to know about teams and players before tonight's lines arrive, as one compact file.
 // Built nightly by a GitHub job, and rebuilt for every past date by the season replay (same code, only earlier games).
 import { B, STATS, statOf } from './espn.mjs';
-import { CORE_STATS, before, playerState, posGroup, posOf, possOf, shapeOf, usualOf } from './season.mjs';
+import { CORE_STATS, DECAY_USUAL, MIN_MIN, before, playerState, posGroup, posOf, possOf, shapeOf, usualOf } from './season.mjs';
 import { ratings, POS } from './ratings.mjs';
 import { similarFaced, styleModel, styleScore } from './style.mjs';
 import { ABBRS } from './teams.mjs';
@@ -25,6 +25,7 @@ export function hustle(rows, D, pos) {
 }
 
 // ---------------------------------------------------------------- the file
+const LEFT = 0.45;                                  // how much a traded teammate counts as missing
 export function buildBase(S, D, { defenders = null, upcoming = [], logN = 10, only = null, at = null } = {}) {
   const R = ratings(S, D); if (!R) return null;
   const M = styleModel(S, D), hold = new Map(Object.entries(defenders?.players || {}).map(([n, v]) => [nameKey(n), v])), teams = {}, players = {};
@@ -56,6 +57,17 @@ export function buildBase(S, D, { defenders = null, upcoming = [], logN = 10, on
     const h = hold.get(nameKey(nm.name)); if (h) o.dfn = h;
     if (D) { const g = hustle(rows, D, p); if (g && g.score >= 45) o.hus = [g.score, g.gold ? 1 : 0, ...g.v]; }
     players[pid] = o; const a = recentTeams.get(team) || []; a.push(pid); recentTeams.set(team, a);
+  });
+  // Whose company his usual numbers were made in. For every rotation teammate: how much of his own recent games (counted with the same fading
+  // memory) that teammate played in, in percent. 100 = always there, 0 = never. Someone who was traded away counts about half as missing,
+  // because the team got somebody back for him.
+  const been = new Map(); S.byPlayer.forEach((all, pid) => { for (const r of all) { if (D && r.d >= D) break; const m = been.get(r.t) || new Map(), g = m.get(pid) || new Set(); g.add(r.gid); m.set(pid, g); been.set(r.t, m); } });
+  recentTeams.forEach((ids, t) => {
+    const here = been.get(t) || new Map(), big = (u) => u && u.min >= 15, rot = ids.filter(id => players[id].u?.[0] >= 15).sort((a, b) => players[b].u[0] - players[a].u[0] || a - b), on = new Set(ids), gone = [...here.keys()].filter(q => !on.has(q)).map(q => [q, usualOf(playerState(S, q, D))]).filter(([, u]) => big(u)); teams[t].rot = rot;
+    ids.filter(id => players[id].u).forEach(id => {
+      const mine = before(S.byPlayer.get(id), D).filter(r => r.x[B.min] >= MIN_MIN).reverse(), w = mine.map((_, i) => DECAY_USUAL ** i), tot = sum(w), share = (q) => { const g = here.get(q); return g ? sum(mine.map((r, i) => (r.t === t && g.has(r.gid) ? w[i] : 0))) / tot : 0; };
+      players[id].mates = rot.map(q => (q === id ? 100 : Math.round(100 * share(q)))); const left = [0, 0, 0]; gone.forEach(([q, u]) => { const s = LEFT * share(q); if (s > 0.02) ['PTS', 'REB', 'AST'].forEach((k, i) => { left[i] += s * u[k]; }); }); if (left[0] >= 0.5) players[id].left = left.map(v => round(v, 1));
+    });
   });
   // With and without: what he did in games a big-minutes teammate missed.
   recentTeams.forEach((ids, t) => {
