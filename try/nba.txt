@@ -1,0 +1,28 @@
+2023: 47891 lines (22s)
+2024: 86605 lines (47s)
+2025: 17049 lines (48s)
+2026: 35648 lines, 5531 of them in the test week 20261217 to 20261223
+{"at":"2026-12-26T01:13:06.289Z","from":"20261217","to":"20261223","n":5531,"now":47,"was":47,"formula":19,"took":false,"lines":181662} {"now":{"miss":2.1047,"way":47},"was":{"miss":2.1047,"way":47},"formula":{"miss":2.1555,"way":19}}
+	Command being timed: "node --max-old-space-size=6000 engine/jobs/train.mjs"
+	User time (seconds): 76.13
+	System time (seconds): 1.04
+	Percent of CPU this job got: 108%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:10.91
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1023920
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 111
+	Minor (reclaiming a frame) page faults: 460122
+	Voluntary context switches: 49195
+	Involuntary context switches: 1255
+	Swaps: 0
+	File system inputs: 18344
+	File system outputs: 24
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
