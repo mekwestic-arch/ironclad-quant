@@ -18,3 +18,11 @@
 22s s2022 1000 games 0 with lines
 25s s2022 1200 games 0 with lines
 28s s2022 saved 1319 games 0 with lines 1076954 bytes; bad: 1 401469381
+8s s2021 days 243 games 1323 bad days 
+12s s2021 200 games 0 with lines
+15s s2021 400 games 0 with lines
+19s s2021 600 games 0 with lines
+22s s2021 800 games 0 with lines
+26s s2021 1000 games 0 with lines
+29s s2021 1200 games 0 with lines
+32s s2021 saved 1323 games 0 with lines 1072282 bytes; bad: 0 
