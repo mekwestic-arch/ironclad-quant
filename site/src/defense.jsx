@@ -4,6 +4,7 @@ import { S, view } from './store.js';
 import { Chip, Empty, Jersey, Rank, Section, Seg, Sheet, openPlayer, openTeam } from './ui.jsx';
 import { Court } from './charts.jsx';
 import { Fresh, Row, Top } from './tonight.jsx';
+import { isStart, teamRoles } from './roles.jsx';
 import { POSS, STAT_TAB, dayTitle, ordinal, plural, shortDate, signed, teamName } from './fmt.js';
 
 const STATS = ['PTS', 'REB', 'AST', '3PM'], I = { PTS: 1, REB: 2, AST: 3, '3PM': 4 };
@@ -21,7 +22,7 @@ export function Defense() {
 export function TeamSheet({ id }) {
   const base = S.base, T = base?.teams[id]; if (!T) return <Sheet title="Team"><p class="note">That team isn't in the data.</p></Sheet>; const foe = foeOf(id), rec = S.live?.games.find(g => g.home === id || g.away === id), r = rec ? rec.rec[rec.home === id ? 0 : 1] : `${T.w}-${T.l}`;
   const facing = foe ? S.slate.plays.filter(p => p.kind && p.big && S.slate.players.get(p.pid).opp === id).sort((a, b) => b.rank - a.rank).filter((p, i, a) => a.findIndex(q => q.pid === p.pid) === i).slice(0, 8) : [], hold = Object.entries(base.players).filter(([, p]) => p.t === id && p.dfn && p.u?.[0] >= 15).sort((a, b) => a[1].dfn[0] - b[1].dfn[0]);
-  const roster = Object.entries(base.players).filter(([, p]) => p.t === id && p.u?.[0] >= 12).sort((a, b) => b[1].avg[1] - a[1].avg[1]).slice(0, 10);
+  const { by, sure } = teamRoles(id), five = [...by].filter(([, k]) => isStart(k)), first = five.map(([pid]) => [pid, base.players[pid]]).sort((a, b) => 'GFC'.indexOf(a[1].p) - 'GFC'.indexOf(b[1].p) || b[1].avg[1] - a[1].avg[1]), second = [...by].filter(([pid, k]) => !isStart(k) && by.mins.get(pid) >= 6).slice(0, 7).map(([pid]) => [pid, base.players[pid]]);
   return <Sheet title={teamName(id)} head={<div class="sheet-head"><Jersey t={id} size={56} /><div><h2>{teamName(id)}</h2><p>{r}{foe ? `. Next: the ${teamName(foe)}` : ''}</p></div></div>}>
     <Section title="At a glance"><dl class="tiles"><div><dt>Defense</dt><dd>{ordinal(T.def[1])}<em>best is 1st</em></dd></div><div><dt>Offense</dt><dd>{ordinal(T.off[1])}<em>best is 1st</em></dd></div><div><dt>Pace</dt><dd>{ordinal(T.pace[1])}<em>fastest is 1st</em></dd></div><div><dt>Allows</dt><dd>{T.pa}<em>points a game</em></dd></div></dl></Section>
     <Section title="By position" note="What each position gets against them, next to its usual. 30th is the softest."><table class="heat"><thead><tr><th /><th scope="col">Points</th><th scope="col">Reb</th><th scope="col">Assists</th><th scope="col">Threes</th></tr></thead><tbody>{['G', 'F', 'C'].map(p => <tr key={p}><th scope="row">{POSS[p]}</th>{STATS.map(s => { const [, rk, raw] = T.pos[p][s]; return <td key={s} class={rk >= 28 ? 'soft2' : rk >= 22 ? 'soft1' : rk <= 3 ? 'tough2' : rk <= 9 ? 'tough1' : ''}><strong>{signed(100 * (raw - 1), 0)}%</strong><em>{ordinal(rk)}</em></td>; })}</tr>)}</tbody></table></Section>
@@ -29,7 +30,7 @@ export function TeamSheet({ id }) {
     {facing.length > 0 && <Section title={`${teamName(foe)} with the best matchups`}><div class="group flat">{facing.map(p => <Row key={p.id} p={p} />)}</div></Section>}
     {hold.length > 0 && <Section title="Their defenders" note="How scorers finished against them the last two seasons, next to their usual points."><ul class="holds">{[...hold.slice(0, 4), ...hold.slice(-2)].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i).map(([pid, p]) => <li key={pid}><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><strong class={p.dfn[0] <= base.tough ? 'tough' : p.dfn[0] >= 4 ? 'soft' : ''}>{signed(p.dfn[0])}</strong></li>)}</ul></Section>}
     <Section title="Last games"><ul class="form">{[...T.form].reverse().map(([d, o, h, pf, pa]) => <li key={d + o}><span>{shortDate(d)}</span><span>{h ? 'vs' : 'at'} {teamName(o)}</span><strong class={pf > pa ? 'soft' : 'tough'}>{pf > pa ? 'Won' : 'Lost'} {pf} to {pa}</strong></li>)}</ul></Section>
-    <Section title="Players" note={plural(roster.length, 'regular')}><ul class="holds">{roster.map(([pid, p]) => <li key={pid}><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><span>{p.avg[1]} pts, {p.avg[2]} reb, {p.avg[3]} ast</span></li>)}</ul></Section>
+    {[['Starters', first, sure ? 'Who started this one.' : 'The five expected to start, from recent games and who is out.'], ['Off the bench', second, 'Most minutes first.']].map(([title, who, note]) => who.length > 0 && <Section key={title} title={title} note={note}><ul class="holds">{who.map(([pid, p]) => <li key={pid}><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><span>{p.avg[1]} pts, {p.avg[2]} reb, {p.avg[3]} ast</span></li>)}</ul></Section>)}
   </Sheet>;
 }
 export { matchRank };

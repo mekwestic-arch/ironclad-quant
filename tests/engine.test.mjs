@@ -238,3 +238,17 @@ test('the weekly practice: honest rows, a fair test, the better one stays', () =
   const r = rowsOf(days.slice(0, 40), { rosters, defenders }), last = r.M.at(-1).d, exam = only(r, m => m.d >= U.addDays(last, -6)), study = only(r, m => m.d < U.addDays(last, -6)); assert.equal(exam.X.length + study.X.length, r.X.length); assert.equal(joinRows([exam, study]).X.length, r.X.length); assert.ok(exam.X.length > 600 && study.X.length > 8000); assert.ok(Math.max(...study.M.map(m => +m.d)) < Math.min(...exam.M.map(m => +m.d)));
   const small = practice(study, { rate: 0.1, leaves: 15, least: 200, calm: 20, facts: 0.6, rows: 0.7, bins: 32 }, { line: 60, stat: 30 }), t = weekTest(exam, { small: (m, x) => numberFrom(small, x), formula: (m) => m.f, usual: (m) => m.u, line: (m) => m.l }); assert.equal(t.usual.way, 0); assert.equal(t.line.way, 100); assert.ok(t.small.way > 0 && t.small.miss < t.usual.miss, JSON.stringify(t)); assert.ok(JSON.stringify(small).length < 1e6);
 });
+
+// ---------------------------------------------------------------- starters and the bench
+import { ROLE, isStart, lately, lineup } from '../engine/core/roles.mjs';
+test('who starts: five a team, right about nine times in ten, and the real five once a game is on', () => {
+  let n = 0, ok = 0, sure = [0, 0]; for (const D of days.map(d => d.date).filter(d => d > '20261125').filter((_, i) => i % 4 === 0)) {
+    const s = nightSlate(S, D, defenders); S.games.filter(g => g.d === D).forEach(g => [0, 1].forEach(side => {
+      const t = side ? g.away : g.home, real = new Set(g.box.filter(r => r[E.B.side] === side && r[E.B.start]).map(r => r[E.B.pid])); if (real.size !== 5) return; const outs = s.slate.games.find(x => x.id === g.id).out[t], here = new Set([...s.slate.players.values()].filter(w => w.team === t).map(w => w.pid));
+      const r = lineup(s.base, t, { outs, here }), five = [...r].filter(([, k]) => isStart(k)); assert.equal(five.length, 5, `${D} ${t}`); assert.ok(outs.every(p => !r.has(p)), 'nobody who is out'); assert.ok([...r.values()].filter(k => k === 'six').length <= 1); assert.ok([...r.values()].every(k => ROLE[k]));
+      five.forEach(([p, k]) => { n++; ok += real.has(p); if (k === 'start') { sure[0] += real.has(p); sure[1]++; } });
+      const on = lineup(s.base, t, { outs, here, real }), got = [...on].filter(([, k]) => isStart(k)); assert.ok(got.every(([p, k]) => real.has(p) && k === 'start'), 'the box score settles it'); assert.ok(got.length >= 4 || [...real].some(p => !s.base.players[p]), `${D} ${t} ${got.length}`);
+    })); }
+  assert.ok(n > 400 && ok / n > 0.89 && ok / n < 0.97, `${ok} of ${n}`); assert.ok(sure[0] / sure[1] > 0.96, sure.join()); assert.equal(lately(null), null); assert.equal(lineup(base, 'XXX').size, 0);
+  const t = 'NYK', whole = lineup(base, t), star = [...whole].find(([, k]) => k === 'start')[0], cut = lineup(base, t, { outs: [star] }); assert.ok(!cut.has(star) && [...cut.values()].filter(isStart).length === 5, 'someone steps in');
+});

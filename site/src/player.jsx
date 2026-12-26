@@ -12,6 +12,7 @@ import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Seg, Sheet, Team
 import { PracticeBet } from './practice.jsx';
 import { Bars, Court } from './charts.jsx';
 import { Prog, Why, isOn, stateOf, whyFor } from './tonight.jsx';
+import { Role, roleText } from './roles.jsx';
 import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, legText, ordinal, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
 
 export const WHY = [['matchup', 'The matchup'], ['defender', 'A weak defender'], ['minutes', 'More minutes'], ['revenge', 'Extra motivation'], ['other', 'Something else']];
@@ -23,8 +24,9 @@ export function PlayerSheet({ id }) {
   if (!pl) return <Sheet title="Player"><p class="note">He isn't in this season's data yet.</p></Sheet>;
   const kinds = KINDS[pl.p], mineFirst = [...kinds, ...ORDER.filter(s => !kinds.includes(s))], stats = w ? mineFirst.filter(s => w.plays.some(p => p.s === s)) : ['PTS', 'REB', 'AST', '3PM'], s = stats.includes(pick) ? pick : stats.find(k => kinds.includes(k)) || stats[0], play = w?.plays.find(p => p.s === s) || null, inj = statusOf(pid), hw = [height(pl.ht), pl.wt ? `${pl.wt} lb` : ''].filter(Boolean).join(', ');
   const next = w ? null : (S.base.sched || []).find(g => g.home === pl.t || g.away === pl.t), opp = w?.opp || (next ? (next.home === pl.t ? next.away : next.home) : null);
-  return <Sheet title={pl.n} head={<div class="sheet-head"><Jersey t={pl.t} num={pl.num} size={56} /><div><h2>{pl.n}</h2><p>{POS[pl.p]}, <TeamLink t={pl.t} />{hw ? `. ${hw}` : ''}</p>{w && <p>{w.home ? 'Home against' : 'Away at'} the <TeamLink t={w.opp} />, {isOn(w.game) ? stateOf(w.game)?.detail || 'on now' : time(w.game.start)}</p>}</div></div>}>
+  return <Sheet title={pl.n} head={<div class="sheet-head"><Jersey t={pl.t} num={pl.num} size={56} /><div><h2>{pl.n}</h2><p><Role pid={pid} />{POS[pl.p]}, <TeamLink t={pl.t} />{hw ? `. ${hw}` : ''}</p>{w && <p>{w.home ? 'Home against' : 'Away at'} the <TeamLink t={w.opp} />, {isOn(w.game) ? stateOf(w.game)?.detail || 'on now' : time(w.game.start)}</p>}</div></div>}>
     {inj && <p class={`banner ${isOut(inj.status) ? 'bad' : 'warn'}`}><strong>{inj.status}{inj.what ? `, ${inj.what.toLowerCase()}` : ''}.</strong> {inj.note}</p>}
+    <p class="note role-text">{roleText(pid)}</p>
     <div class="chips tight" role="group" aria-label="Stat">{stats.map(k => <Chip key={k} on={k === s} onClick={() => setPick(k)}>{STAT_TAB[k]}</Chip>)}</div>
     {opp && pl.u && <Matchup pid={pid} pl={pl} s={s} opp={opp} w={w} play={play} next={next} />}
     {play && <Lines p={play} w={w} />}

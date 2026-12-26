@@ -26,6 +26,7 @@ const WORDS = [
   ['Likely', 'The biggest number he still has a 72 to 90% chance to reach, in a decent matchup.'],
   ['Players with his style', 'Players whose shots come from the same spots in the same ways, with similar volume, passing and rebounding. The rank is how they did against that team, next to their usual.'],
   ['Likely defenders', 'Who took that kind of assignment the last two seasons. The first name is right about 4 times in 10, so use a tough one as a reason to pass, not a weak one as a reason to bet.'],
+  ['Starter, bench', 'The five on the floor at tip-off are the starters; everyone else comes off the bench. Teams name them about 30 minutes before a game, so until then the site goes by recent games and who is out. “Starter” is right 98 times in 100, “Likely starter” about 6 in 10. Sixth man: the bench player with the most minutes.'],
   ['Hustle', 'A score from 0 to 100 for the last week: steals and blocks, rebounds, free throws and scoring per minute.'],
   ['The trained version', 'A second version of every number, learned from past seasons. It runs in the background until it proves itself. The Idea Lab shows how it is doing.'],
   ['On trial', 'The idea was written down first, and only games after that day count for or against it.'],
