@@ -10,3 +10,11 @@
 7s p2024 saved 90 games 90 with lines 110521 bytes; bad: 0 
 1s p2023 days 67 games 88 bad days 
 4s p2023 saved 88 games 88 with lines 135234 bytes; bad: 0 
+4s s2022 days 241 games 1320 bad days 
+7s s2022 200 games 0 with lines
+11s s2022 400 games 0 with lines
+15s s2022 600 games 0 with lines
+18s s2022 800 games 0 with lines
+22s s2022 1000 games 0 with lines
+25s s2022 1200 games 0 with lines
+28s s2022 saved 1319 games 0 with lines 1076954 bytes; bad: 1 401469381
