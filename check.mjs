@@ -1,6 +1,6 @@
 // The live sites in Safari's engine, as an iPhone, over the real internet: usual numbers and the trained version's card.
 import fs from 'node:fs'; import { webkit, devices } from 'playwright';
-const SITES = [{ id: 'nba', url: 'https://mekwestic-arch.github.io/ironclad-quant/', v: '4.3.0', first: 'tonight', card: '#ideas' }], b = await webkit.launch(); console.log('webkit', b.version()); fs.mkdirSync('out', { recursive: true });
+const SITES = [{ id: 'nba', url: 'https://mekwestic-arch.github.io/ironclad-quant/', v: '4.3.1', first: 'tonight', card: '#ideas' }, { id: 'nfl', url: 'https://mekwestic-arch.github.io/ironclad-quant/nfl/', v: '4.2.2', first: 'week', card: '#record' }], b = await webkit.launch(); console.log('webkit', b.version()); fs.mkdirSync('out', { recursive: true });
 const wide = async (p, t) => { const w = await p.evaluate(() => { const s = document.querySelector('.sheet') || document.documentElement; return [s.scrollWidth, s.clientWidth]; }); if (w[0] > w[1]) console.log('  WIDE', t, w); };
 for (const site of SITES) for (const [name, dev, dark] of [['iphone15', 'iPhone 15', false], ['iphoneSE', 'iPhone SE', true]]) {
   const c = await b.newContext({ ...devices[dev], colorScheme: dark ? 'dark' : 'light', timezoneId: 'America/Los_Angeles', locale: 'en-US' }), p = await c.newPage(), errs = [], bad = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); }); p.on('requestfailed', r => bad.push(r.url().slice(0, 120) + ' ' + r.failure()?.errorText));
