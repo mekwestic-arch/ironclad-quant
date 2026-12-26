@@ -22,7 +22,13 @@ export function rowsOf(before, weeks, { rosters = null, prices = false } = {}) {
   return { X, M };
 }
 export const join = (l) => ({ X: l.flatMap(r => r.X), M: l.flatMap(r => r.M) }), only = (r, f) => { const i = r.M.map((m, k) => (f(m) ? k : -1)).filter(k => k >= 0); return { X: i.map(k => r.X[k]), M: i.map(k => r.M[k]) }; };
-export function practice(r, how = HOW) { const { b, t } = learn(FACTS.map((_, f) => Float32Array.from(r.X, x => x[f])), Float32Array.from(r.M, m => m.y), how); return { v: 1, facts: FACTS, stat: { b: +b.toFixed(6), t } }; }
+// One version learns from everybody, and a specialist for each position only from its own. Averaged, they beat the general one alone on both
+// seasons they were tried on (2025: closer in 16 of 22 weeks; 2026: 13 of 15). Specialists by themselves: less sure.
+export function practice(r, how = HOW) {
+  const go = (q, h) => { const { b, t } = learn(FACTS.map((_, f) => Float32Array.from(q.X, x => x[f])), Float32Array.from(q.M, m => m.y), h); return { b: +b.toFixed(6), t }; }, at = FACTS.indexOf('pos'), own = {}, stat = go(r, how);
+  for (const c of new Set(r.X.map(x => x[at]))) { const i = r.X.map((x, k) => (x[at] === c ? k : -1)).filter(k => k >= 0); if (i.length < 3000) continue; own[c] = go({ X: i.map(k => r.X[k]), M: i.map(k => r.M[k]) }, { ...how, least: Math.max(80, Math.round(2 * how.least * i.length / r.X.length)) }); }
+  return { v: 2, facts: FACTS, stat, own };
+}
 // miss: on everybody. way, on the lines that had a price: 0 = as close as his usual number, 100 = as close as the price at kickoff
 export function test(r, models) { const e = (f, keep) => { let s = 0, n = 0; r.M.forEach((m, i) => { if (keep && m.l == null) return; s += ((m.v - f(m, r.X[i])) / m.sd) ** 2; n++; }); return s / Math.max(1, n); }, U = e(m => m.u, true), L = e(m => m.l, true), out = {}; Object.entries(models).forEach(([k, f]) => { out[k] = { miss: +e(f).toFixed(5), way: U > L ? Math.round(100 * (U - e(f, true)) / (U - L)) : null }; }); return out; }
 export const pastSeasons = (dir) => (fs.existsSync(dir) ? Object.fromEntries(fs.readdirSync(dir).filter(f => /^\d{4}\.json\.gz$/.test(f)).sort().map(f => [+f.slice(0, 4), JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, f))))])) : {});

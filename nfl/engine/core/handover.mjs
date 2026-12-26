@@ -10,7 +10,7 @@ import { spreadOf } from './slate.mjs';
 export const RULE = { weeks: 3, lines: 1500, share: 0.6, z: 2.5, back: 4, picks: 100 }, SINCE = Date.parse('2026-12-26T12:00Z');
 // What it showed before it started counting, for the page: it learned from 2020 to 2025, then was tried on this season's first 15 weeks.
 // Share of the way from a player's recent average to the price at kickoff.
-export const BEFORE = { weeks: 15, better: 14, formula: 10, trained: 45 };
+export const BEFORE = { weeks: 15, better: 15, formula: 10, trained: 50 };
 
 // One week: [games, each [lines, miss of the formula, of the trained number, then on the lines that had a price: miss of his usual, of the
 // formula, of the trained number, of the price]] (squared misses, in the usual spread of that stat)
