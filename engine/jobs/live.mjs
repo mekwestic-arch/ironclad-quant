@@ -6,15 +6,17 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { SITE, parseInjuries, parseProps, parseScoreboard } from '../core/espn.mjs';
-import { addDays, etDay } from '../core/util.mjs';
+import { SITE, isOut, isQuestionable, parseInjuries, parseProps, parseScoreboard } from '../core/espn.mjs';
+import { addDays, etDay, seasonOf } from '../core/util.mjs';
 import { TEAMS } from '../core/teams.mjs';
 import { buildLive, kalshiCode, pickDay, started } from '../core/feed.mjs';
 import { buildSlate } from '../core/slate.mjs';
 import { savedPicks, updateNight } from '../core/night.mjs';
 import { trainedNumbers } from '../core/trained.mjs';
+import { bookOf, gameMinutes, lastSeason, usable } from '../core/minutes.mjs';
+import { buildSeason } from '../core/season.mjs';
 import { fetchProps } from './fetch_season.mjs';
-import { getJson, pool, readJson, sleep, writeJson } from './net.mjs';
+import { getJson, listDays, pool, readJson, sleep, writeJson } from './net.mjs';
 import { NOVIG_STAT, NOVIG_URL } from '../core/novig.mjs';
 import { SERIES, buildDoc } from '../../scripts/kalshi_live.mjs';
 
@@ -31,14 +33,28 @@ export function addTrained(model, base, live, log = console.log) {
     live.games.forEach(g => { if (g.lock) return; if (by[g.id]) g.tr = by[g.id]; else delete g.tr; }); return buildSlate(base, live);
   } catch (e) { log('  note: trained numbers', e.message); live.games.forEach(g => { if (!g.lock) delete g.tr; }); return buildSlate(base, live); }
 }
-export async function reading({ base, prev, prevNight, model = null, now = Date.now(), log = console.log }) {
+// Predicted minutes for everybody on both teams of every game still to come. In the background too: if it fails, the rest still saves.
+export function addMinutes(kit, base, live, log = console.log) {
+  if (!kit) return; try {
+    const rosters = {}, team = (pid, t) => base.players[pid]?.t || t; Object.entries(base.players).forEach(([pid, p]) => { (rosters[p.t] = rosters[p.t] || []).push(+pid); });
+    const outs = {}, maybe = []; live.inj.forEach(x => { if (isOut(x.status)) (outs[team(x.pid, x.team)] = outs[team(x.pid, x.team)] || []).push(x.pid); else if (isQuestionable(x.status)) maybe.push(x.pid); });
+    live.games.forEach(g => { if (g.lock) return; const r = gameMinutes(kit.model, kit.book, g, live.day, rosters, outs, maybe); if (Object.keys(r.p).length) g.mn = r; else delete g.mn; });
+  } catch (e) { log('  note: minutes', e.message); live.games.forEach(g => { if (!g.lock) delete g.mn; }); }
+}
+// The season so far, for the minutes: the files that came with this run, plus the days the nightly job has saved since.
+export async function minutesKit(root, now, { get = getJson, log = console.log } = {}) {
+  const model = readJson(path.join(root, 'data/train/minutes.json')); if (!usable(model)) return null; const year = seasonOf(etDay(now)), dir = path.join(root, 'data/season', String(year)), repo = process.env.GITHUB_REPOSITORY, have = listDays(dir);
+  try { if (repo) for (let d = have.at(-1) || addDays(etDay(now), -3), n = 0; d < etDay(now) && n < 12; d = addDays(d, 1), n++) { const j = await get(`https://raw.githubusercontent.com/${repo}/main/data/season/${year}/${d}.json?t=${Math.floor(now / (10 * MIN))}`, { optional: true, tries: 2 }); if (j?.games?.length) writeJson(path.join(dir, `${d}.json`), j); } } catch (e) { log('  note: newer days', e.message); }
+  const read = (y) => listDays(path.join(root, 'data/season', String(y))).map(d => readJson(path.join(root, 'data/season', String(y), `${d}.json`))), before = read(year - 1), S = buildSeason(read(year)); return { model, book: bookOf(S, null, before.length ? lastSeason(bookOf(buildSeason(before))) : model.last), through: S.through };
+}
+export async function reading({ base, prev, prevNight, model = null, kit = null, now = Date.now(), log = console.log }) {
   const boards = await schedule(now), day = pickDay(boards); if (!day) return { none: true };
   const list = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
   const props = {}; await pool(pre, 4, async (g) => { const items = await fetchProps(g.id); if (items) props[g.id] = parseProps(items); else warn.push(`no props page ${g.id}`); });
   const injuries = parseInjuries(await getJson(`${SITE}/injuries`, { optional: true }) || { injuries: null }), markets = await kalshiMarkets().catch(e => { warn.push(`kalshi ${e.message}`); return null; });
   const novig = await novigMarkets(now).catch(e => { warn.push(`novig ${e.message}`); return null; });   // if Novig is down, everything else still saves
   const soon = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => !started(g, now) && Date.parse(g.start) - now < 30 * H && TEAMS[g.home] && TEAMS[g.away]).map(g => ({ code: kalshiCode(d, g.away, g.home), start: g.start }))), kal = markets ? buildDoc(markets, soon, now) : null;
-  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, nov: novig, prev, now }), slate = addTrained(model, base, live, log), night = updateNight(prevNight, slate, now, base.use), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
+  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, nov: novig, prev, now }); addMinutes(kit, base, live, log); const slate = addTrained(model, base, live, log), night = updateNight(prevNight, slate, now, base.use), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
   live.picks = savedPicks(night, live.games.filter(g => g.lock));   // from tip-off on, the site shows the picks as they were saved
   live.sched = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => d > live.day && TEAMS[g.home] && TEAMS[g.away]).map(g => [d, g.start, g.away, g.home]));
   warn.forEach(w => log('  note:', w)); return { live, night, kal, next, plays: slate.plays.length, pre: pre.length };
@@ -49,12 +65,12 @@ async function freshBase(root, have) {                       // the nightly job 
 }
 async function main() {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), dir = path.resolve(process.env.LIVE_DIR || 'live'), at = (f) => path.join(dir, f), git = (...a) => execFileSync('git', a, { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] }).toString(), t0 = Date.now(), branch = process.env.LIVE_BRANCH || 'kalshi-live';
-  let base = null, baseAt = 0, saved = 0, sig = '', fails = 0; const model = readJson(path.join(root, 'data/train/model.json'));
+  let base = null, kit = null, baseAt = 0, saved = 0, sig = '', fails = 0; const model = readJson(path.join(root, 'data/train/model.json'));
   while (Date.now() - t0 < MAX_RUN) {
     let wait = 15 * MIN;
     try {
-      const now = Date.now(); if (now - baseAt > 50 * MIN) { base = await freshBase(root, base); baseAt = now; }
-      const prev = readJson(at('live.json')), r = await reading({ base, prev, prevNight: prev?.day ? readJson(at(`nights/${prev.day}.json`)) : null, model, now });
+      const now = Date.now(); if (now - baseAt > 50 * MIN) { base = await freshBase(root, base); kit = await minutesKit(root, now).catch(e => { console.log('  note: minutes', e.message); return kit; }); baseAt = now; }
+      const prev = readJson(at('live.json')), r = await reading({ base, prev, prevNight: prev?.day ? readJson(at(`nights/${prev.day}.json`)) : null, model, kit, now });
       if (r.none) { console.log('no games in the next few days; stopping'); break; }
       const s = JSON.stringify([r.live.games, r.live.inj, r.live.day]);
       if (s !== sig || now - saved > HEARTBEAT) {
@@ -62,7 +78,7 @@ async function main() {
         const old = fs.existsSync(at('nights')) ? fs.readdirSync(at('nights')).filter(f => f < `${addDays(r.live.day, -40)}.json`) : []; old.forEach(f => fs.rmSync(at(`nights/${f}`)));
         git('add', '-A'); if (git('status', '--porcelain').trim()) { git('commit', '-q', '-m', `Tonight's lines ${r.live.at}`); git('push', '-q', 'origin', `HEAD:${branch}`); } sig = s; saved = now;
       }
-      fails = 0; const gap = r.next - now; console.log(`${r.live.at} ${r.live.day}: ${r.live.games.length} games (${r.pre} to come), ${r.plays} lines, ${r.live.inj.length} injuries, Novig ${r.live.games.reduce((a, g) => a + Object.values(g.nov || {}).reduce((b, x) => b + x.length, 0), 0)}, Kalshi ${r.kal ? Object.values(r.kal.games).reduce((a, g) => a + Object.keys(g.q).length, 0) : 'failed'}, next tip in ${(gap / H).toFixed(1)} h`);
+      fails = 0; const gap = r.next - now; console.log(`${r.live.at} ${r.live.day}: ${r.live.games.length} games (${r.pre} to come), ${r.plays} lines, ${r.live.inj.length} injuries, minutes for ${r.live.games.reduce((a, g) => a + Object.keys(g.mn?.p || {}).length, 0)}${kit ? ` (games through ${kit.through})` : ''}, Novig ${r.live.games.reduce((a, g) => a + Object.values(g.nov || {}).reduce((b, x) => b + x.length, 0), 0)}, Kalshi ${r.kal ? Object.values(r.kal.games).reduce((a, g) => a + Object.keys(g.q).length, 0) : 'failed'}, next tip in ${(gap / H).toFixed(1)} h`);
       if (!(gap < AHEAD)) { console.log('next game is more than 14 hours away; one reading is enough'); break; }
       wait = gap < 3 * H ? 5 * MIN : 15 * MIN;
     } catch (e) { fails++; console.log('failed:', e.message); if (fails >= 6) throw e; wait = 2 * MIN; }

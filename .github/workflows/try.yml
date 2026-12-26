@@ -1,0 +1,38 @@
+name: Minutes rehearsal
+on:
+  push:
+    branches: [minutes-try]
+permissions:
+  contents: write
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Live job, one reading
+        run: |
+          git config --global user.name "ironclad-snapshots"; git config --global user.email "ironclad-snapshots@users.noreply.github.com"
+          git fetch -q --depth 1 origin +refs/heads/kalshi-live:refs/remotes/origin/kalshi-live && git worktree add -q --detach live origin/kalshi-live
+          mkdir -p /tmp/out && cp live/live.json /tmp/out/before.json
+          rm data/season/2026/$(ls data/season/2026 | tail -1)
+          node engine/jobs/live.mjs 2>&1 | tee /tmp/out/live.txt
+          cp live/live.json /tmp/out/live.json; cp live/nights/$(ls live/nights | tail -1) /tmp/out/night.json; ls data/season/2026 | tail -2 >> /tmp/out/live.txt
+        env: { LIVE_DIR: live, LIVE_BRANCH: minutes-try-live, ONCE: '1' }
+      - name: Weekly practice for minutes
+        if: always()
+        run: |
+          mkdir -p /tmp/past && git fetch -q --depth 1 origin +refs/heads/training-data:refs/remotes/origin/training-data && git archive origin/training-data | tar -x -C /tmp/past
+          cp data/train/minutes.json /tmp/keep.json; (time node --max-old-space-size=6000 engine/jobs/minutes.mjs) 2>&1 | tee /tmp/out/practice.txt; cp data/train/minutes_log.json /tmp/out/; cp /tmp/keep.json data/train/minutes.json
+        env: { PAST_DIR: /tmp/past/nba, FORCE: '1' }
+      - name: Nightly job, nothing pushed
+        if: always()
+        run: |
+          mkdir -p /tmp/live2 && git archive origin/kalshi-live | tar -x -C /tmp/live2; (time node engine/jobs/nightly.mjs) 2>&1 | tee /tmp/out/nightly.txt; node -e "const r=JSON.parse(require('fs').readFileSync('data/site/record.json'));console.log(JSON.stringify(r.minutes),JSON.stringify(r.trials['more-min']),r.nights.length)" | tee -a /tmp/out/nightly.txt
+        env: { LIVE_DIR: /tmp/live2 }
+      - name: Keep the results
+        if: always()
+        run: |
+          git checkout -q --orphan minutes-try-out && git rm -rfq --cached . && rm -rf live && mkdir -p try && cp /tmp/out/* try/ && git add -f try && git commit -q -m "minutes rehearsal" && git push -q -f origin HEAD:minutes-try-out

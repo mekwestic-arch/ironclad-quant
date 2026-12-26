@@ -1,6 +1,6 @@
 // Tonight, put together: what we know about every player (base) plus tonight's lines, prices and absences (live).
 // live = { at, day, games: [{ id, start, home, away, spread, total, tv, rec, main: [[pid, stat, line, over, under, openLine, openOver, openUnder]],
-//          miles: { 'pid|PTS': [[k, price]] }, kal: { 'pid|PTS': [[k, bid, ask]] } }], inj: [{ pid, status, ... }] }
+//          miles: { 'pid|PTS': [[k, price]] }, kal: { 'pid|PTS': [[k, bid, ask]] }, mn: predicted minutes (minutes.mjs) }], inj: [{ pid, status, ... }] }
 import { isOut, isQuestionable } from './espn.mjs';
 import { logStat } from './base.mjs';
 import { PARTS, defenders, lift, matchRank, outLift, usual } from './matchup.mjs';
@@ -25,7 +25,7 @@ export function buildSlate(base, live) {
     lines.forEach((list, pid) => {
       const pl = base.players[pid]; if (!pl) return; const team = pl.t === g.home || pl.t === g.away ? pl.t : null; if (!team) return;
       const opp = team === g.home ? g.away : g.home, x = inj.get(pid), status = !g.lock && x && isQuestionable(x.status) ? x.status : null, outs = g.out[team], oppOuts = g.out[opp]; if (g.lock ? outs.includes(pid) : x && isOut(x.status)) return;
-      const who = { pid, pl, team, opp, gid: g.id, game: g, home: team === g.home, status, outs, oppOuts, def: defenders(base, pid, pl, opp, oppOuts), plays: [] };
+      const who = { pid, pl, team, opp, gid: g.id, game: g, home: team === g.home, status, outs, oppOuts, def: defenders(base, pid, pl, opp, oppOuts), mn: g.mn?.p?.[pid] || null, plays: [] };
       list.forEach(([, s, line, over, under, ol, oo, ou]) => {
         const rungs = ladder(s, { main: [line, over, under], miles: g.miles?.[`${pid}|${s}`] || [], kal: g.kal?.[`${pid}|${s}`] || null }), k = Math.floor(line) + 1, me = rungs.find(r => r.k === k); if (!me) return;
         const u = usual(pl, s), li = lift(base, pl, s, opp), o = outLift(base, pid, pl, s, outs), pts = (PARTS[s] || []).includes('PTS');
