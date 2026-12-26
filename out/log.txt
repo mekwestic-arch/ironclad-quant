@@ -1,25 +1,17 @@
 webkit 27.2
-iphone15 version 4.1.0 | page 10 route kinds, live 2026-12-25T19:55:24Z
-  cards 20 with labels 8 | Most often he'll see Malik Muhammad or Jaylon Johnson outside.
-   Ja'Marr Chase opened in 108 ms | 20% slot 80% outside | Charvarius Ward outside right 45% 51 7.3; Cam Taylor-Britt outside left 35% 12 4.3; Kapena Gushiken in the slot 20% 13 4.3
-   Justin Jefferson opened in 53 ms | 20% slot 80% outside | Trey Amos both sides 40% 50 6.9; Rasul Douglas both sides 40% 64 6.0; Amik Robertson in the slot 20% 88 6.7
-   Chris Olave opened in 62 ms | 25% slot 75% outside | Denzel Burke both sides 40% 64 6.5; Kalen King both sides 40% 27 8.5; Kei'Trel Clark in the slot 25% 38 6.4
-   Slot 9 men, first 14 Kalif Raymond WR, about 45% in the slot 32nd vs GB
-   Short routes 15 men, first 4 Rashee Rice WR, 72% of his throws under 10 yards 29th vs SF
-   Out routes 5 men, first 12 Josh Downs WR, 28% of his throws, usual 22% 31st vs SF
-   Catch magnet 18 men, first 11 Jaxon Smith-Njigba WR, caught 100 where 86 is average +14 vs LAR
-   Defense opens on Rush TDs
-  asked: Slot receivers, softest opponent first: Kalif Raymond (about 45% in the slot; vs the Packers, 32nd), Jordyn Tyson (about 45% in the slot; vs || Softest against slants: Chargers (+17%, 32nd); Titans (+14%, 31st); Commanders (+8%, 30th); Lions (+7%, 29th); Packers (+6%, 28th).
+nfl iphone15 version 4.2.0 | cards 17 | base 2026-12-26T01:16:18.468Z {"num":false,"picks":false} | live 2026-12-26T01:16:19Z
+   Jordan Love | He usually gets 34 pass attempts. This defense is worth about +0.1.
+   Caleb Williams | He usually gets 32 pass attempts. This defense is worth about −0.3, and D'Andre Swift and Colston Loveland being back about +1.4.
+   Josh Allen | He usually gets 31 pass attempts. This defense is worth about +0.3.
+   Bo Nix | He usually gets 37 pass attempts. This defense is worth about +0.3.
+   Matthew Stafford | He usually gets 32 pass attempts. This defense is worth about +0.1.
+   card: The trained version A second version of every player's number, learned from the seasons since 2020. It runs in the background and takes over only if it keeps winning. It starts counting with the next games and needs 3 weeks before it can take over. How close it gets Formula Trained Tried on 15 weeks before it started 10% 45% 0% is his recent average, 100% is as close as the price at kickoff. How it takes over The expected number: after 3 weeks it has to be closer in at least 6 weeks out of 10, by 2.5 times normal luck. If it falls behind over 4 weeks, it steps back. The lists: checked once every 100 graded picks. Its own Matchups list has to beat the one you see by 2.5 times normal luck. Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last week, which it hasn't seen. Last test, Week 15: 51% of the way, the formula 26%.
   errors [] failed []
-iphoneSE version 4.1.0 | page 10 route kinds, live 2026-12-25T19:55:24Z
-  cards 20 with labels 8 | Most often he'll see Malik Muhammad or Jaylon Johnson outside.
-   Ja'Marr Chase opened in 97 ms | 20% slot 80% outside | Charvarius Ward outside right 45% 51 7.3; Cam Taylor-Britt outside left 35% 12 4.3; Kapena Gushiken in the slot 20% 13 4.3
-   Justin Jefferson opened in 38 ms | 20% slot 80% outside | Trey Amos both sides 40% 50 6.9; Rasul Douglas both sides 40% 64 6.0; Amik Robertson in the slot 20% 88 6.7
-   Chris Olave opened in 47 ms | 25% slot 75% outside | Denzel Burke both sides 40% 64 6.5; Kalen King both sides 40% 27 8.5; Kei'Trel Clark in the slot 25% 38 6.4
-   Slot 9 men, first 14 Kalif Raymond WR, about 45% in the slot 32nd vs GB
-   Short routes 15 men, first 4 Rashee Rice WR, 72% of his throws under 10 yards 29th vs SF
-   Out routes 5 men, first 12 Josh Downs WR, 28% of his throws, usual 22% 31st vs SF
-   Catch magnet 18 men, first 11 Jaxon Smith-Njigba WR, caught 100 where 86 is average +14 vs LAR
-   Defense opens on Rush TDs
-  asked: Slot receivers, softest opponent first: Kalif Raymond (about 45% in the slot; vs the Packers, 32nd), Jordyn Tyson (about 45% in the slot; vs || Softest against slants: Chargers (+17%, 32nd); Titans (+14%, 31st); Commanders (+8%, 30th); Lions (+7%, 29th); Packers (+6%, 28th).
+nfl iphoneSE version 4.2.0 | cards 17 | base 2026-12-26T01:16:18.468Z {"num":false,"picks":false} | live 2026-12-26T01:16:19Z
+   Jordan Love | He usually gets 34 pass attempts. This defense is worth about +0.1.
+   Caleb Williams | He usually gets 32 pass attempts. This defense is worth about −0.3, and D'Andre Swift and Colston Loveland being back about +1.4.
+   Josh Allen | He usually gets 31 pass attempts. This defense is worth about +0.3.
+   Bo Nix | He usually gets 37 pass attempts. This defense is worth about +0.3.
+   Matthew Stafford | He usually gets 32 pass attempts. This defense is worth about +0.1.
+   card: The trained version A second version of every player's number, learned from the seasons since 2020. It runs in the background and takes over only if it keeps winning. It starts counting with the next games and needs 3 weeks before it can take over. How close it gets Formula Trained Tried on 15 weeks before it started 10% 45% 0% is his recent average, 100% is as close as the price at kickoff. How it takes over The expected number: after 3 weeks it has to be closer in at least 6 weeks out of 10, by 2.5 times normal luck. If it falls behind over 4 weeks, it steps back. The lists: checked once every 100 graded picks. Its own Matchups list has to beat the one you see by 2.5 times normal luck. Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last week, which it hasn't seen. Last test, Week 15: 51% of the way, the formula 26%.
   errors [] failed []
