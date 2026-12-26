@@ -32,6 +32,7 @@ const WORDS = [
   ['Catch magnet', 'Catches clearly more than an average receiver would on the same throws, counting how deep and how hard they were. This season, plus last season at half weight.'],
   ['First look', 'The receiver the quarterback looks at first on almost four of every five throws he gets.'],
   ['Motor', 'A score from 0 to 100 for the last five games: tackles broken, yards after the catch and touches.'],
+  ['The trained version', 'A second version of every number, learned from past seasons. It runs in the background until it proves itself. The Record tab shows how it is doing.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],
   ['Does this beat the books?', 'Not yet. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and the Novig check are for.']
 ];

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { unpackLeg } from '../../engine/core/record.mjs';
 import { openLab, runIdea, verdict } from '../../engine/core/lab.mjs';
+import { BEFORE, RULE } from '../../engine/core/handover.mjs';
 import { lazy } from './data.js';
 import { S, view } from './store.js';
 import { Btn, Chip, Empty, Fold, Icon, Seg, Section, openPlayer } from './ui.jsx';
@@ -33,6 +34,15 @@ function SeasonRecord({ rec }) {
 }
 const NOTE = { match: "A soft matchup really does add 3 to 7% to a player's numbers. The prices already include it, so treat extra hits as luck until they keep coming.", likely: 'Likelier legs are the cheapest to bet: crossing the spread costs about 1% of the stake, against 5% or more on long shots.', td: 'Touchdowns are the luckiest stat in football. Expect big swings from week to week.', long: 'Long shots swing hard. A few extra hits change everything, which is why the band is wide.' };
 
+// The second version of every number: how it is doing, and what it takes to take over.
+function Rival({ rec }) {
+  const r = rec.rival; if (!r) return null; const k = r.picks, t = r.practice, left = RULE.weeks - r.weeks, pct = (v) => (v == null ? '' : `${v}%`), of = (x) => `${x.hits} of ${x.n} (${x.exp.toFixed(1)} implied)`;
+  const say = !r.total ? `It starts counting with the next games and needs ${RULE.weeks} weeks before it can take over.` : r.on ? `It has worked out the expected numbers since ${weekName(r.since)}. Closer than the formula in ${r.better} of ${plural(r.weeks, 'week')}.` : `Closer than the formula in ${r.better} of ${plural(r.weeks, 'week')}. ${left > 0 ? `${plural(left, 'more week')} before it can take over.` : "The lead isn't clear enough yet."}`;
+  return <Section title="The trained version" note="A second version of every player's number, learned from the seasons since 2020. It runs in the background and takes over only if it keeps winning."><p class={`verdict ${r.on ? 'good' : ''}`}>{say}</p>
+    <div class="scroll"><table class="data"><thead><tr><th scope="col">How close it gets</th><th scope="col">Formula</th><th scope="col">Trained</th></tr></thead><tbody>{r.total > 0 && r.way.trained != null && <tr><td class="wrap">{plural(r.total, 'week')} so far</td><td>{pct(r.way.formula)}</td><td>{pct(r.way.trained)}</td></tr>}<tr><td class="wrap">Tried on {BEFORE.weeks} weeks before it started</td><td>{BEFORE.formula}%</td><td>{BEFORE.trained}%</td></tr></tbody></table></div><p class="note">0% is his recent average, 100% is as close as the price at kickoff.</p>
+    <div class="group folds"><Fold title="How it takes over"><p>The expected number: after {RULE.weeks} weeks it has to be closer in at least 6 weeks out of 10, by {RULE.z} times normal luck. If it falls behind over {RULE.back} weeks, it steps back.</p><p>The lists: checked once every {RULE.picks} graded picks. Its own Matchups list has to beat the one you see by {RULE.z} times normal luck.{k.site.n > 0 ? ` So far it hit ${of(k.trained)}, against ${of(k.site)}.` : ''}</p><p>Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last week, which it hasn't seen.{t && t.now != null ? ` Last test, ${weekName(t.from)}: ${t.was == null ? `${t.now}% of the way, the formula ${t.formula}%` : `${t.took ? 'passed' : 'kept the old one'}, ${t.now}% against ${t.was}%`}.` : ''}</p></Fold></div></Section>;
+}
+
 // ---------------------------------------------------------------- test an idea
 const OPT = {
   pos: [['', 'Any position'], ['Q', 'Quarterbacks'], ['R', 'Running backs'], ['W', 'Receivers'], ['T', 'Tight ends']], rank: [['', 'Any matchup'], ['25,32', 'Soft (25 to 32)'], ['30,32', 'Very soft (30 to 32)'], ['1,8', 'Tough (1 to 8)']],
@@ -58,7 +68,7 @@ function Idea() {
 const wk = (r) => (r.wk ? weekName(r.wk) : 'Earlier'), item = (r, tail) => <li key={r.id} class={r.hit == null ? 'na' : r.hit ? 'yes' : 'no'}><Icon n={r.hit == null ? 'flat' : r.hit ? 'check' : 'close'} size={15} w={2.4} /><strong>{r.n}</strong><span>{wk(r)}, {legText(r)}{tail}</span><strong>{r.void ? "didn't play" : r.v ?? 'waiting'}</strong></li>;
 function Reads() {
   const all = S.user?.reads || []; if (!all.length) return <Section title="Your reads"><Empty title="Nothing yet">Open a player and tap “I like…” when you see something. This shows which kinds of reads you win.</Empty></Section>; const st = (l) => { const g = l.filter(r => r.hit != null); return { n: g.length, w: g.filter(r => r.hit).length, e: g.reduce((s, r) => s + (r.p ?? 0.5), 0) }; }, t = st(all), left = 100 - t.n;
-  return <Section title="Your reads" note={left > 0 ? `${left} more graded before this means much. Until then it's mostly luck.` : 'Enough to take seriously. Trust a reason whose hit rate stays above what prices implied.'}><table class="data"><thead><tr><th scope="col">Reason</th><th scope="col">Won</th><th scope="col">Rate</th><th scope="col">Implied</th></tr></thead><tbody>{[['All of them', all], ...WHY.map(([k, n]) => [n, all.filter(r => r.why === k || (k === 'other' && !WHY.some(x => x[0] === r.why)))])].filter(x => x[1].length).map(([n, l]) => { const s = st(l); return <tr key={n}><td>{n}</td><td>{s.w} of {s.n}</td><td>{s.n ? pc(s.w / s.n) : ''}</td><td>{s.n ? pc(s.e / s.n) : ''}</td></tr>; })}</tbody></table>
+  return <Section title="Your reads" note={left > 0 ? `${left} more graded before this means much. Until then it's mostly luck.` : 'Enough to take seriously. Trust a reason whose hit rate stays above what prices implied.'}><div class="scroll"><table class="data"><thead><tr><th scope="col">Reason</th><th scope="col">Won</th><th scope="col">Rate</th><th scope="col">Implied</th></tr></thead><tbody>{[['All of them', all], ...WHY.map(([k, n]) => [n, all.filter(r => r.why === k || (k === 'other' && !WHY.some(x => x[0] === r.why)))])].filter(x => x[1].length).map(([n, l]) => { const s = st(l); return <tr key={n}><td>{n}</td><td>{s.w} of {s.n}</td><td>{s.n ? pc(s.w / s.n) : ''}</td><td>{s.n ? pc(s.e / s.n) : ''}</td></tr>; })}</tbody></table></div>
     <Fold title="Each read"><ul class="results">{all.slice(0, 40).map(r => item(r, ''))}</ul></Fold></Section>;
 }
 export function checkStats(all) { const by = new Map(); [...all].reverse().forEach(c => { const k = `${c.gid}|${c.pid}|${c.s}|${c.k}`; if (!by.has(k)) by.set(k, []); by.get(k).push(c); }); const first = [...by.values()].map(l => l[0]), good = [...by.values()].map(l => l.find(c => c.good)).filter(Boolean), g = good.filter(c => c.hit != null), cl = good.filter(c => c.close != null); return { props: by.size, cheap: first.filter(c => c.good).length, gap: first.length ? first.reduce((s, c) => s + 100 * c.p - c.cents, 0) / first.length : 0, good: good.length, n: g.length, w: g.filter(c => c.hit).length, paid: g.length ? g.reduce((s, c) => s + c.cents, 0) / g.length : 0, cn: cl.length, beat: cl.filter(c => 100 * c.close > c.cents).length }; }
@@ -69,5 +79,5 @@ function Checks() {
 }
 export function Record() {
   useEffect(() => { lazy('record'); }, []); const rec = S.record, bins = rec ? rec.cal.filter(c => c[1] >= 50).map(c => ({ n: c[1], said: c[2], hit: c[3] })) : [];
-  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><OneWeek rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section></>}<Idea /><Reads /><Checks /></>;
+  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><OneWeek rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section><Rival rec={rec} /></>}<Idea /><Reads /><Checks /></>;
 }
