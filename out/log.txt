@@ -1,5 +1,5 @@
 webkit 27.2
-nba iphone15 version 4.3.0 | cards 7 | base 2026-12-26T03:36:16.414Z {"num":false,"picks":false} | live 2026-12-26T03:36:14Z
+nba iphone15 version 4.3.1 | cards 7 | base 2026-12-26T03:36:16.414Z {"num":false,"picks":false} | live 2026-12-26T03:36:14Z
    Tobias Harris | He usually gets 9.3 points. This defense is worth about −0.3, and sharing the floor with Dylan Harper about −0.9.
    Julian Champagnie | He usually gets 10.2 points. This defense is worth about −0.5, De'Aaron Fox and Keldon Johnson being out about +0.6, and sharing the floor with Tobias Harris and Dylan Harper about −1.1.
    Stephon Castle | He usually gets 17.4 points. This defense is worth about −0.9, De'Aaron Fox and Keldon Johnson being out about +1.0, and sharing the floor with Tobias Harris and Dylan Harper about −1.9.
@@ -7,12 +7,27 @@ nba iphone15 version 4.3.0 | cards 7 | base 2026-12-26T03:36:16.414Z {"num":fals
    Paul George | He usually gets 17.8 points. This defense is worth about +0.7, and sharing the floor with Mike Conley about −1.6.
    card: The trained version A second version of every player's number, learned from past seasons. It runs in the background and takes over only if it keeps winning. It starts counting with the next games and needs 10 nights before it can take over. How close it gets Formula Trained Tried on 53 nights before it started 28% 60% 0% is his recent average, 100% is as close as the final betting line. How it takes over The expected number: after 10 nights it has to be closer on at least 6 nights in 10, by 2.5 times normal luck. If it falls behind over 14 nights, it steps back. The lists: checked once every 200 graded picks. Its own Matchups list has to beat the one you see by 2.5 times normal luck. Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last seven days, which it hasn't seen. Last test, Dec 23: 47% of the way, the formula 19%.
   errors [] failed []
-nba iphoneSE version 4.3.0 | cards 7 | base 2026-12-26T03:36:16.414Z {"num":false,"picks":false} | live 2026-12-26T03:36:14Z
+nba iphoneSE version 4.3.1 | cards 7 | base 2026-12-26T03:36:16.414Z {"num":false,"picks":false} | live 2026-12-26T03:36:14Z
    Tobias Harris | He usually gets 9.3 points. This defense is worth about −0.3, and sharing the floor with Dylan Harper about −0.9.
    Julian Champagnie | He usually gets 10.2 points. This defense is worth about −0.5, De'Aaron Fox and Keldon Johnson being out about +0.6, and sharing the floor with Tobias Harris and Dylan Harper about −1.1.
    Stephon Castle | He usually gets 17.4 points. This defense is worth about −0.9, De'Aaron Fox and Keldon Johnson being out about +1.0, and sharing the floor with Tobias Harris and Dylan Harper about −1.9.
-  WIDE Stephon Castle [ 324, 320 ]
    Dylan Harper | He usually gets 18.3 points. This defense is worth about −0.9, De'Aaron Fox and Keldon Johnson being out about +1.3, and sharing the floor with Tobias Harris about −1.4.
    Paul George | He usually gets 17.8 points. This defense is worth about +0.7, and sharing the floor with Mike Conley about −1.6.
    card: The trained version A second version of every player's number, learned from past seasons. It runs in the background and takes over only if it keeps winning. It starts counting with the next games and needs 10 nights before it can take over. How close it gets Formula Trained Tried on 53 nights before it started 28% 60% 0% is his recent average, 100% is as close as the final betting line. How it takes over The expected number: after 10 nights it has to be closer on at least 6 nights in 10, by 2.5 times normal luck. If it falls behind over 14 nights, it steps back. The lists: checked once every 200 graded picks. Its own Matchups list has to beat the one you see by 2.5 times normal luck. Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last seven days, which it hasn't seen. Last test, Dec 23: 47% of the way, the formula 19%.
+  errors [] failed []
+nfl iphone15 version 4.2.2 | cards 17 | base 2026-12-26T01:16:18.468Z {"num":false,"picks":false} | live 2026-12-26T03:20:59Z
+   Jordan Love | He usually gets 34 pass attempts. This defense is worth about +0.1.
+   Caleb Williams | He usually gets 32 pass attempts. This defense is worth about −0.3, and D'Andre Swift and Colston Loveland being back about +1.4.
+   Josh Allen | He usually gets 31 pass attempts. This defense is worth about +0.3.
+   Bo Nix | He usually gets 37 pass attempts. This defense is worth about +0.3.
+   Matthew Stafford | He usually gets 32 pass attempts. This defense is worth about +0.1.
+   card: The trained version A second version of every player's number, learned from the seasons since 2020. It runs in the background and takes over only if it keeps winning. It starts counting with the next games and needs 3 weeks before it can take over. How close it gets Formula Trained Tried on 15 weeks before it started 10% 50% 0% is his recent average, 100% is as close as the price at kickoff. How it takes over The expected number: after 3 weeks it has to be closer in at least 6 weeks out of 10, by 2.5 times normal luck. If it falls behind over 4 weeks, it steps back. The lists: checked once every 100 graded picks. Its own Matchups list has to beat the one you see by 2.5 times normal luck. Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last week, which it hasn't seen. Last test, Week 15: very close, the new one stays.
+  errors [] failed []
+nfl iphoneSE version 4.2.2 | cards 17 | base 2026-12-26T01:16:18.468Z {"num":false,"picks":false} | live 2026-12-26T03:20:59Z
+   Jordan Love | He usually gets 34 pass attempts. This defense is worth about +0.1.
+   Caleb Williams | He usually gets 32 pass attempts. This defense is worth about −0.3, and D'Andre Swift and Colston Loveland being back about +1.4.
+   Josh Allen | He usually gets 31 pass attempts. This defense is worth about +0.3.
+   Bo Nix | He usually gets 37 pass attempts. This defense is worth about +0.3.
+   Matthew Stafford | He usually gets 32 pass attempts. This defense is worth about +0.1.
+   card: The trained version A second version of every player's number, learned from the seasons since 2020. It runs in the background and takes over only if it keeps winning. It starts counting with the next games and needs 3 weeks before it can take over. How close it gets Formula Trained Tried on 15 weeks before it started 10% 50% 0% is his recent average, 100% is as close as the price at kickoff. How it takes over The expected number: after 3 weeks it has to be closer in at least 6 weeks out of 10, by 2.5 times normal luck. If it falls behind over 4 weeks, it steps back. The lists: checked once every 100 graded picks. Its own Matchups list has to beat the one you see by 2.5 times normal luck. Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last week, which it hasn't seen. Last test, Week 15: very close, the new one stays.
   errors [] failed []
