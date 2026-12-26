@@ -4,7 +4,7 @@ import { S, view } from './store.js';
 import { Chip, Empty, Jersey, Rank, Section, Seg, Sheet, openPlayer, openTeam } from './ui.jsx';
 import { Court } from './charts.jsx';
 import { Fresh, Row, Top } from './tonight.jsx';
-import { isStart, teamRoles } from './roles.jsx';
+import { isStart, minsOf, teamRoles } from './roles.jsx';
 import { POSS, STAT_TAB, dayTitle, ordinal, plural, shortDate, signed, teamName } from './fmt.js';
 
 const STATS = ['PTS', 'REB', 'AST', '3PM'], I = { PTS: 1, REB: 2, AST: 3, '3PM': 4 };
@@ -30,7 +30,7 @@ export function TeamSheet({ id }) {
     {facing.length > 0 && <Section title={`${teamName(foe)} with the best matchups`}><div class="group flat">{facing.map(p => <Row key={p.id} p={p} />)}</div></Section>}
     {hold.length > 0 && <Section title="Their defenders" note="How scorers finished against them the last two seasons, next to their usual points."><ul class="holds">{[...hold.slice(0, 4), ...hold.slice(-2)].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i).map(([pid, p]) => <li key={pid}><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><strong class={p.dfn[0] <= base.tough ? 'tough' : p.dfn[0] >= 4 ? 'soft' : ''}>{signed(p.dfn[0])}</strong></li>)}</ul></Section>}
     <Section title="Last games"><ul class="form">{[...T.form].reverse().map(([d, o, h, pf, pa]) => <li key={d + o}><span>{shortDate(d)}</span><span>{h ? 'vs' : 'at'} {teamName(o)}</span><strong class={pf > pa ? 'soft' : 'tough'}>{pf > pa ? 'Won' : 'Lost'} {pf} to {pa}</strong></li>)}</ul></Section>
-    {[['Starters', first, sure ? 'Who started this one.' : 'The five expected to start, from recent games and who is out.'], ['Off the bench', second, 'Most minutes first.']].map(([title, who, note]) => who.length > 0 && <Section key={title} title={title} note={note}><ul class="holds">{who.map(([pid, p]) => <li key={pid}><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><span>{p.avg[1]} pts, {p.avg[2]} reb, {p.avg[3]} ast</span></li>)}</ul></Section>)}
+    {[['Starters', first, sure ? 'Who started this one.' : 'The five expected to start, and how long they should play.'], ['Off the bench', second, 'Most minutes first.']].map(([title, who, note]) => who.length > 0 && <Section key={title} title={title} note={note}><ul class="holds">{who.map(([pid, p]) => { const m = minsOf(pid); return <li key={pid}><span class="named-two"><button class="link plain" onClick={() => openPlayer(pid)}>{p.n}</button><em>{p.avg[1]} pts, {p.avg[2]} reb, {p.avg[3]} ast</em></span>{m ? <span class="min-two"><strong>{m.on && m.real != null ? m.real : m.n} min</strong><em class={m.on ? '' : m.d >= 1.5 ? 'soft' : m.d <= -1.5 ? 'tough' : ''}>{m.on ? (m.real == null ? 'expected' : m.done ? `expected ${m.n}` : `of about ${m.n}`) : Math.abs(m.d) < 1.5 ? 'as usual' : signed(m.d, 0)}</em></span> : null}</li>; })}</ul></Section>)}
   </Sheet>;
 }
 export { matchRank };

@@ -5,6 +5,7 @@ import { posOf } from './season.mjs';
 import { sum } from './util.mjs';
 import { novigAt } from './novig.mjs';
 import { measure, standing } from './handover.mjs';
+import { addUp, gradeMinutes } from './minutes.mjs';
 
 export const RECORD_FROM = (year) => `${year}1101`;          // the first ten days have too little history to rank anyone
 export const packLeg = (l) => [l.pid, l.s, l.k, +l.p.toFixed(3), l.src, l.v, l.gid];
@@ -21,7 +22,7 @@ export function gradeNight(L, box, boardLegs) {
 }
 
 const LAB_STATS = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'], b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return typeof btoa === 'function' ? btoa(s) : Buffer.from(u8).toString('base64'); };
-export const LAB_COLS = [['day', 1], ['pid', 2], ['stat', 1], ['pos', 1], ['line', 2], ['p', 2], ['val', 1], ['rank', 1], ['posRk', 1], ['styRk', 1], ['defRk', 1], ['paceRk', 1], ['flags', 1], ['hits', 1], ['ratio', 1], ['min', 1], ['spread', 1], ['opp', 1], ['cost', 2], ['share', 1]];   // cost: Novig's price at tip with its fee, in hundredths of a cent; share: waiting money on the Over + 1 (0 = not known)
+export const LAB_COLS = [['day', 1], ['pid', 2], ['stat', 1], ['pos', 1], ['line', 2], ['p', 2], ['val', 1], ['rank', 1], ['posRk', 1], ['styRk', 1], ['defRk', 1], ['paceRk', 1], ['flags', 1], ['hits', 1], ['ratio', 1], ['min', 1], ['spread', 1], ['opp', 1], ['cost', 2], ['share', 1], ['extra', 1]];   // extra: predicted minutes against his recent average, in quarters of a minute + 120 (0 = not known); cost: Novig's price at tip with its fee, in hundredths of a cent; share: waiting money on the Over + 1 (0 = not known)
 export const FLAG = { home: 1, b2b: 2, fav: 4, out: 8, tough: 16, start: 32, kal: 64, his: 128 };
 
 // One line as a row of numbers, in the order of LAB_COLS. Used for the season file and, the same way, for tonight's plays.
@@ -29,15 +30,17 @@ export function labRow(slate, base, p, { d, day = 0, pid = () => 0, v = 0, nov =
   if (!LAB_STATS.includes(p.s) || p.u == null) return null; const nv = novigAt(nov, p.pid, p.s, p.k), w = slate.players.get(p.pid), T = base.teams[w.opp], pl = w.pl, i = base.order.indexOf(w.opp), sp = w.game.spread == null ? 0 : w.home ? w.game.spread : -w.game.spread;
   const main = p.s === 'P+A' || p.s === 'P+R' || p.s === 'PRA' ? 'PTS' : p.s, sty = pl.sty ? 1 + pl.sty.filter((x, j) => j !== i && x < pl.sty[i]).length : 0;
   return [day, pid(), LAB_STATS.indexOf(p.s), 'GFC'.indexOf(pl.p), Math.round(p.line * 2), Math.round(p.p * 1000), Math.min(255, v), p.rank, T.pos[pl.p][main][1], sty, T.def[1], T.pace[1],
-    (w.home ? 1 : 0) | (base.teams[w.team].last === prev(d) ? 2 : 0) | (sp < 0 ? 4 : 0) | (p.out.up >= 0.03 ? 8 : 0) | (w.def?.tough ? 16 : 0) | (pl.log[0]?.[13] ? 32 : 0) | (p.src !== 'dk' ? 64 : 0) | (p.kind && p.big ? 128 : 0), p.hits, Math.max(0, Math.min(255, Math.round(100 * p.u / p.line))), Math.min(255, Math.round(pl.u[0] * 4)), Math.max(0, Math.min(255, Math.round(sp * 2) + 100)), i, nv ? Math.round(nv.cost * 100) : 0, nv ? nv.share + 1 : 0];
+    (w.home ? 1 : 0) | (base.teams[w.team].last === prev(d) ? 2 : 0) | (sp < 0 ? 4 : 0) | (p.out.up >= 0.03 ? 8 : 0) | (w.def?.tough ? 16 : 0) | (pl.log[0]?.[13] ? 32 : 0) | (p.src !== 'dk' ? 64 : 0) | (p.kind && p.big ? 128 : 0), p.hits, Math.max(0, Math.min(255, Math.round(100 * p.u / p.line))), Math.min(255, Math.round(pl.u[0] * 4)), Math.max(0, Math.min(255, Math.round(sp * 2) + 100)), i, nv ? Math.round(nv.cost * 100) : 0, nv ? nv.share + 1 : 0, w.mn ? Math.max(1, Math.min(239, Math.round(4 * (w.mn[0] - w.mn[4])) + 120)) : 0];
 }
-export function buildRecord(S, defenders, { from, live = {}, log = () => {} } = {}) {
-  const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], rows = [], pids = [], duel = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
+// before: { day: { game: { pid: [minutes, recent average] } } }, the nights before minutes went live, called by a version that had only seen past seasons
+export function buildRecord(S, defenders, { from, live = {}, before = {}, log = () => {} } = {}) {
+  const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], rows = [], pids = [], duel = [], mins = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
   const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
   days.forEach((d, di) => {
     const n = nightSlate(S, d, defenders); if (!n) return; const box = boxOf(S, d), L = live[d]?.lists ? live[d] : null, lists = L ? L.lists : nightLists(n.slate);
     const boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeNight(lists, box, boardLegs), games = n.slate.games.length;
     const num = L?.tr ? measure(L.tr, box) : [], other = num.length ? tally(L.alt.map(l => gradeLeg(l, box))) : null; if (num.length) duel.push({ d, num, ...(L.by === 't' ? { own: other, alt: g.lists.match } : { own: g.lists.match, alt: other }) });   // own: the formula's list, alt: the trained one's
+    if (L?.mn && Object.keys(L.mn).length) mins.push({ d, t: S.games.filter(q => q.d === d && L.mn[q.id]).map(q => gradeMinutes(L.mn[q.id], q)) }); n.slate.players.forEach((w, pid) => { const m = L?.mn?.[w.gid]?.[pid], b = before?.[d]?.[w.gid]?.[pid]; w.mn = m || (b ? [b[0], 0, 0, 0, b[1]] : null); });
     nights.push({ d, src: L ? 'live' : 'replay', games, ...(L ? { saved: L.saved, clv: L.clv } : {}), ...g, check: checklist({ saved: L ? L.saved : null, games, lists: [g.lists.match, g.lists.likely], board: g.board, clv: L ? L.clv : null }) });
     [...g.picks.match, ...g.picks.likely, ...g.picks.long, ...g.slips.flatMap(s => s.legs)].forEach(a => { names[a[0]] = S.names.get(a[0])?.name || String(a[0]); });
     n.slate.plays.forEach(p => {
@@ -50,7 +53,7 @@ export function buildRecord(S, defenders, { from, live = {}, log = () => {} } = 
   const N = rows.length, cols = {}; LAB_COLS.forEach(([name, size], c) => { const a = new Uint8Array(N * size); rows.forEach((r, i) => { a[i * size] = r[c] & 255; if (size === 2) a[i * size + 1] = (r[c] >> 8) & 255; }); cols[name] = b64(a); });
   const total = (k) => { const a = nights.map(n => n.lists[k]); return { n: sum(a.map(x => x.n)), hits: sum(a.map(x => x.hits)), exp: +sum(a.map(x => x.exp)).toFixed(1), units: +sum(a.map(x => x.units)).toFixed(1), sd: +Math.sqrt(sum(a.map(x => x.sd ** 2))).toFixed(1) }; };
   const sl = (key) => { const a = nights.flatMap(n => n.slips.filter(s => s.key === key && s.hit != null)); return { n: a.length, hits: a.filter(s => s.hit).length, exp: +sum(a.map(s => s.p)).toFixed(1), units: +sum(a.map(s => (s.hit ? 1 / (s.p + 0.02) - 1 : -1))).toFixed(1) }; };
-  return { record: { v: 1, from, nights, names, rival: standing(duel), sum: { match: total('match'), likely: total('likely'), long: total('long'), ladder: sl('ladder'), four: sl('four'), trio: sl('match'), board: { n: sum(nights.map(n => n.board.n)), hits: sum(nights.map(n => n.board.hits)), exp: +sum(nights.map(n => n.board.exp)).toFixed(1) } }, cal: cal.map((c, i) => [i * 5, c[0], c[0] ? +(c[1] / c[0]).toFixed(3) : null, c[0] ? +(c[2] / c[0]).toFixed(3) : null]) },
+  return { record: { v: 1, from, nights, names, rival: standing(duel), minutes: { nights: mins.length, ...addUp(mins.flatMap(x => x.t)), last: mins.length ? { d: mins.at(-1).d, ...addUp(mins.at(-1).t) } : null }, sum: { match: total('match'), likely: total('likely'), long: total('long'), ladder: sl('ladder'), four: sl('four'), trio: sl('match'), board: { n: sum(nights.map(n => n.board.n)), hits: sum(nights.map(n => n.board.hits)), exp: +sum(nights.map(n => n.board.exp)).toFixed(1) } }, cal: cal.map((c, i) => [i * 5, c[0], c[0] ? +(c[1] / c[0]).toFixed(3) : null, c[0] ? +(c[2] / c[0]).toFixed(3) : null]) },
     lab: { v: 1, n: N, days, pids, names: Object.fromEntries(pids.map(p => [p, S.names.get(p)?.name || ''])), stats: LAB_STATS, order: null, cols } };
 }
 const prev = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) - 1)).toISOString().slice(0, 10).replaceAll('-', '');

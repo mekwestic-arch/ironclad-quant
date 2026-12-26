@@ -4,7 +4,7 @@
 import { filterOf, runIdea } from './lab.mjs';
 import { LAB_COLS, labRow } from './record.mjs';
 
-export const PASS_Z = 2.5;             // seven ideas at once: at 2 standard errors one would pass by luck about 1 time in 7; at 2.5, about 1 in 23
+export const PASS_Z = 2.5;             // eight ideas at once: at 2 standard errors one would pass by luck about 1 time in 6; at 2.5, about 1 in 20
 export const NOVIG_MIN = 100;          // plays with a real Novig price needed before "it made money there" means anything
 export const LOCKED = '20261225';      // only games after this day count
 export const IDEAS = [
@@ -14,8 +14,10 @@ export const IDEAS = [
   { id: 'out', tag: 'Key teammate out', t: 'Players go over on points and assists when a key teammate is out.', f: { stats: ['PTS', 'AST'], out: true }, need: 600 },
   { id: 'd-worst', tag: 'Points, bottom-five defense', t: 'Scorers go over against the five worst defenses in the league.', f: { stats: ['PTS'], defRk: [26, 30] }, need: 600 },
   { id: 'money-on', tag: 'Money on the Over', t: 'The Over hits when 90% or more of the money waiting on Novig wants it.', f: { stats: [], share: [90, 100] }, need: 600 },
-  { id: 'money-off', tag: 'Money against the Over', t: 'The Over hits when 90% or more of the money waiting on Novig is against it.', f: { stats: [], share: [0, 10] }, need: 600 }
-].map(x => ({ ...x, day: LOCKED }));
+  { id: 'money-off', tag: 'Money against the Over', t: 'The Over hits when 90% or more of the money waiting on Novig is against it.', f: { stats: [], share: [0, 10] }, need: 600 },
+  // Written down on Dec 26, 2026. Four seasons of closing lines suggest about half a point more often per extra minute, a small edge at best, so it gets a long trial.
+  { id: 'more-min', tag: 'Extra minutes', t: 'Players expected to get at least 3 more minutes than lately go over.', f: { stats: [], extra: [3, 48] }, need: 3000, day: '20261226' }
+].map(x => ({ day: LOCKED, ...x }));
 
 const blank = () => ({ n: 0, hits: 0, exp: 0, v: 0, sq: 0, nights: 0, nov: { n: 0, hits: 0, cost: 0, units: 0 } });
 function add(t, d) { t.n += d.n; t.hits += d.hits; t.exp += d.exp; t.v += d.v; t.sq += (d.hits - d.exp) ** 2; t.nights++; t.nov.n += d.nov.n; t.nov.hits += d.nov.hits; t.nov.cost += d.nov.cost; t.nov.units += d.nov.units; }

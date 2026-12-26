@@ -8,7 +8,7 @@ import { judge } from '../../engine/core/price.mjs';
 import { minutesOld, liveStat, refresh } from './data.js';
 import { S, go, view } from './store.js';
 import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
-import { Role, isStart, roleOf } from './roles.jsx';
+import { Role, isStart, minsOf, roleOf } from './roles.jsx';
 import { POS, POSS, SHORT, STAT_TAB, ago, dayTitle, legShort, longDate, midDate, pc, plural, signed, teamName, time } from './fmt.js';
 
 export function Top({ title, sub, right }) { return <header class="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{right}</header>; }
@@ -25,7 +25,7 @@ export function progress(l, play = null) {
 export function Prog({ l }) { const g = progress(l); if (!g) return null; const f = g.v == null ? 0 : Math.min(1, g.v / l.k); return <div class={`prog ${g.hit === true ? 'hit' : g.hit === false ? 'miss' : ''}`}><div class="prog-bar"><i style={{ width: `${100 * f}%` }} /></div><span>{g.v == null ? (g.out ? "Didn't play" : g.done ? 'Final' : 'On now') : g.hit === true ? `${g.v}, hit` : g.hit === false ? `${g.v}, missed` : `${g.v} of ${l.k}, ${pc(Math.min(0.99, Math.max(0.01, g.p)))} to get there`}</span></div>; }
 
 // ---------------------------------------------------------------- one player
-export function whyFor(p) { const w = S.slate.players.get(p.pid); return reasons(S.base, { pid: p.pid, pl: w.pl, stat: p.s, opp: w.opp, team: w.team, outs: w.outs, oppOuts: w.oppOuts, game: w.game, status: w.status, line: p }); }
+export function whyFor(p) { const w = S.slate.players.get(p.pid), m = minsOf(p.pid), l = reasons(S.base, { pid: p.pid, pl: w.pl, stat: p.s, opp: w.opp, team: w.team, outs: w.outs, oppOuts: w.oppOuts, game: w.game, status: w.status, line: p }); return m && Math.abs(m.d) >= 2.5 ? [{ s: Math.sign(m.d), t: `Expected to play ${m.n} minutes. He has been getting ${m.usual.toFixed(0)}.` }, ...l] : l; }
 export const Why = ({ list }) => <ul class="why">{list.map((r, i) => <li key={i} class={r.s > 0 ? 'up' : r.s < 0 ? 'down' : ''}><Icon n={r.s > 0 ? 'up' : r.s < 0 ? 'down' : 'flat'} size={15} w={2.2} /><span>{r.t}</span></li>)}</ul>;
 export function LineRow({ p, r, main = false }) {
   const leg = legFrom(p, r), on = isOn(S.slate.players.get(p.pid).game); return <div class={`line ${main ? 'main' : ''}`}><span class="line-what">{r ? `${r.k}+` : `Over ${p.line}`} <em>{SHORT[p.s]}</em></span><span class="line-p">{pc((r || p).p)}</span><span class="line-max">{!on && (r || p).max > 0 ? `up to ${(r || p).max}¢` : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={leg} />}</div>;

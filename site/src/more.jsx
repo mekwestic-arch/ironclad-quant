@@ -8,7 +8,7 @@ import { Top } from './tonight.jsx';
 import { ask } from './ask.js';
 import { ago, plural, shortDate, teamName } from './fmt.js';
 
-const TRY = ['Best matchups for forwards', 'Worst defense against guards', "Who's out tonight?", 'Safest legs', 'How did last night go?'];
+const TRY = ['Best matchups for forwards', 'Worst defense against guards', "Who's out tonight?", 'Who gets extra minutes?', 'Safest legs', 'How did last night go?'];
 function Ask() {
   const v = S.view, go = (text) => { const q = text.trim(); if (!q) return; view({ ask: '', askLog: [{ q, a: ask(q) }, ...v.askLog].slice(0, 6) }); };
   return <Section title="Ask"><form class="check" onSubmit={(e) => { e.preventDefault(); go(v.ask); }}><input class="grow" value={v.ask} onInput={(e) => view({ ask: e.currentTarget.value })} placeholder="A player, a team, or a question" aria-label="Your question" enterkeyhint="search" /><Btn kind="fill">Ask</Btn></form>
@@ -27,6 +27,7 @@ const WORDS = [
   ['Players with his style', 'Players whose shots come from the same spots in the same ways, with similar volume, passing and rebounding. The rank is how they did against that team, next to their usual.'],
   ['Likely defenders', 'Who took that kind of assignment the last two seasons. The first name is right about 4 times in 10, so use a tough one as a reason to pass, not a weak one as a reason to bet.'],
   ['Starter, bench', 'The five on the floor at tip-off are the starters; everyone else comes off the bench. Teams name them about 30 minutes before a game, so until then the site goes by recent games and who is out. “Starter” is right 98 times in 100, “Likely starter” about 6 in 10. Sixth man: the bench player with the most minutes.'],
+  ['Expected minutes', 'How long he should be on the floor tonight, overtime aside. Learned from five past seasons: his recent games, his role, who is out or back, rest and the spread. It listens most to the nights that looked like tonight, with the same teammates missing. On average it is off by about 4 minutes, because fouls, blowouts and injuries can’t be known before a game. It doesn’t change the chances or the picks.'],
   ['Hustle', 'A score from 0 to 100 for the last week: steals and blocks, rebounds, free throws and scoring per minute.'],
   ['The trained version', 'A second version of every number, learned from past seasons. It runs in the background until it proves itself. The Idea Lab shows how it is doing.'],
   ['On trial', 'The idea was written down first, and only games after that day count for or against it.'],
