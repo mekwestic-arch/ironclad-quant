@@ -8,3 +8,5 @@
 37s s2025 saved 1321 games 408 with lines 1431769 bytes; bad: 1 401811036
 2s p2024 days 73 games 90 bad days 
 7s p2024 saved 90 games 90 with lines 110521 bytes; bad: 0 
+1s p2023 days 67 games 88 bad days 
+4s p2023 saved 88 games 88 with lines 135234 bytes; bad: 0 
