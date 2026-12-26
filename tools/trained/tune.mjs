@@ -1,0 +1,4 @@
+import {load,join,learn,guess,num,judge,versus} from './lib.mjs'; const A=load(2023),B=load(2024),C=load(2025); const AB=join([A,B]);
+const t=(tr,te,o1,o2,tag)=>{ const t0=Date.now(), m1=learn(tr.X,tr.t1,o1), m2=learn(tr.X,tr.t2,o2), a=guess(m1,te), b=guess(m2,te), c=a.map((v,i)=>(v+b[i])/2); console.log(tag.padEnd(46),JSON.stringify(judge(te,{formula:te.formula,line:num(te,a),stat:num(te,b),both:num(te,c)})),((Date.now()-t0)/1000).toFixed(0)+'s'); };
+const base={rate:.05,leaves:15,least:200,calm:20,facts:.6,rows:.7,bins:64};
+for(const [n1,n2,lv,rate,least] of [[200,100,15,.05,200],[400,150,15,.05,200],[300,120,31,.05,300],[600,200,15,.03,300]]) { const o={...base,leaves:lv,rate,least}; t(AB,C,{...o,trees:n1},{...o,trees:n2},`2023+2024 -> 2025: ${n1}/${n2} trees, ${lv} leaves, ${rate}`); }

@@ -27,6 +27,7 @@ const WORDS = [
   ['Players with his style', 'Players whose shots come from the same spots in the same ways, with similar volume, passing and rebounding. The rank is how they did against that team, next to their usual.'],
   ['Likely defenders', 'Who took that kind of assignment the last two seasons. The first name is right about 4 times in 10, so use a tough one as a reason to pass, not a weak one as a reason to bet.'],
   ['Hustle', 'A score from 0 to 100 for the last week: steals and blocks, rebounds, free throws and scoring per minute.'],
+  ['The trained version', 'A second version of every number, learned from past seasons. It runs in the background until it proves itself. The Idea Lab shows how it is doing.'],
   ['On trial', 'The idea was written down first, and only games after that day count for or against it.'],
   ['Practice money', 'Play-money bets on Novig’s paper exchange. No real money moves.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],

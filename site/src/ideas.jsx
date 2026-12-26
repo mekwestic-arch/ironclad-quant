@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { openLab } from '../../engine/core/lab.mjs';
 import { IDEAS, PASS_Z, trial, trialWords } from '../../engine/core/trial.mjs';
+import { BEFORE, RULE } from '../../engine/core/handover.mjs';
 import { LADDER_MIN } from '../../engine/core/slate.mjs';
 import { judge } from '../../engine/core/price.mjs';
 import { novigAt } from '../../engine/core/novig.mjs';
@@ -32,6 +33,15 @@ function Trials() {
     <div class="group folds"><Fold title="How an idea passes"><p>It needs its full number of plays, set before the first one. Then it has to beat what the prices implied by {PASS_Z} times normal luck, and make money at the price Novig asked just before tip.</p><p>The verdict is made once. Checking every night and stopping on a good one would let lucky ideas through.</p><p>With this many ideas running, the usual “95% sure” isn't enough, because one would pass by luck about 1 time in 7. This bar cuts that to about 1 in 23.</p><p>Gap is hits per 100 plays above or below what the prices implied. It turns green or red only when it's bigger than normal luck.</p></Fold></div></Section>;
 }
 
+// The second version of every number: how it is doing, and what it takes to take over.
+export function Rival() {
+  useEffect(() => { lazy('record'); }, []); const r = S.record?.rival; if (!r) return null; const k = r.picks, t = r.practice, left = RULE.nights - r.nights, pct = (v) => (v == null ? '' : `${v}%`), of = (x) => `${x.hits} of ${x.n} (${x.exp.toFixed(1)} implied)`;
+  const say = !r.total ? `It starts counting with the next games and needs ${RULE.nights} nights before it can take over.` : r.on ? `It has worked out the expected numbers since ${shortDate(r.since)}. Closer than the formula on ${r.better} of ${plural(r.nights, 'night')}.` : `Closer than the formula on ${r.better} of ${plural(r.nights, 'night')}. ${left > 0 ? `${plural(left, 'more night')} before it can take over.` : "The lead isn't clear enough yet."}`;
+  return <Section title="The trained version" note="A second version of every player's number, learned from past seasons. It runs in the background and takes over only if it keeps winning."><p class={`verdict ${r.on ? 'good' : ''}`}>{say}</p>
+    <div class="scroll"><table class="data"><thead><tr><th scope="col">How close it gets</th><th scope="col">Formula</th><th scope="col">Trained</th></tr></thead><tbody>{r.total > 0 && <tr><td class="wrap">{plural(r.total, 'night')} so far</td><td>{pct(r.way.formula)}</td><td>{pct(r.way.trained)}</td></tr>}<tr><td class="wrap">Tried on {BEFORE.nights} nights before it started</td><td>{BEFORE.formula}%</td><td>{BEFORE.trained}%</td></tr></tbody></table></div><p class="note">0% is his recent average, 100% is as close as the final betting line.</p>
+    <div class="group folds"><Fold title="How it takes over"><p>The expected number: after {RULE.nights} nights it has to be closer on at least 6 nights in 10, by {RULE.z} times normal luck. If it falls behind over {RULE.back} nights, it steps back.</p><p>The lists: checked once every {RULE.picks} graded picks. Its own Matchups list has to beat the one you see by {RULE.z} times normal luck.{k.site.n > 0 ? ` So far it hit ${of(k.trained)}, against ${of(k.site)}.` : ''}</p><p>Every Wednesday it practices again with the newest games. The new version is kept only if it did better on the last seven days, which it hasn't seen.{t && t.now != null ? ` Last test, ${shortDate(t.to)}: ${t.was == null ? `${t.now}% of the way, the formula ${t.formula}%` : `${t.took ? 'passed' : 'kept the old one'}, ${t.now}% against ${t.was}%`}.` : ''}</p></Fold></div></Section>;
+}
+
 const upNext = (p) => !isOn(S.slate.players.get(p.pid).game);
 export function novigPlays() { return (S.slate?.plays || []).filter(p => p.kind && p.big && upNext(p)).flatMap(p => p.rungs.map(r => { const w = S.slate.players.get(p.pid), q = r.p >= 0.15 && r.k >= (LADDER_MIN[p.s] ?? 1) ? novigAt(w.game.nov, p.pid, p.s, r.k) : null; return q ? { p, r, w, q, j: judge(q.cost, r) } : null; }).filter(Boolean)); }
 function Tonight() {
@@ -41,4 +51,4 @@ function Tonight() {
     {!rows.length ? <Empty title="No soft matchups for sale" /> : <>{!good.length && <p class="verdict">Nothing is cheap enough right now. These are the closest.</p>}<div class="group">{show.map(({ p, r, w, q, j }) => <div class="row nov" key={p.id}><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><span class="row-text"><strong><span class="pos">{w.pl.p}</span> {w.pl.n}</strong><span>{legShort({ s: p.s, k: r.k })} · <Rank rk={p.rank} /> · {(fitsOf(p) || []).length && r.k === p.k ? 'on trial' : `${q.share}% of the money wants it`}</span></span><span class="row-side"><strong class={j.good ? 'soft' : ''}>{q.cost.toFixed(1)}¢</strong><span>worth {Math.max(0, r.max)}¢</span></span></button><AddBtn leg={legFrom(p, r)} /></div>)}</div></>}
     <p class="note">Worth is the most to pay: a little under the real chance. {plural(every.filter(x => x.j.good).length, 'price')} of {every.length} on the board {every.filter(x => x.j.good).length === 1 ? 'is' : 'are'} at or under it.</p></Section>;
 }
-export function Ideas() { return <><Top title="Idea Lab" sub="Tonight picks the plays. This page finds out which kinds of picks are worth real money." /><Practice /><Trials /><Tonight /><Idea /></>; }
+export function Ideas() { return <><Top title="Idea Lab" sub="Tonight picks the plays. This page finds out which kinds of picks are worth real money." /><Practice /><Trials /><Tonight /><Idea /><Rival /></>; }

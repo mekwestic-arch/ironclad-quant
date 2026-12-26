@@ -12,6 +12,7 @@ import { TEAMS } from '../core/teams.mjs';
 import { buildLive, kalshiCode, pickDay, started } from '../core/feed.mjs';
 import { buildSlate } from '../core/slate.mjs';
 import { savedPicks, updateNight } from '../core/night.mjs';
+import { trainedNumbers } from '../core/trained.mjs';
 import { fetchProps } from './fetch_season.mjs';
 import { getJson, pool, readJson, sleep, writeJson } from './net.mjs';
 import { NOVIG_STAT, NOVIG_URL } from '../core/novig.mjs';
@@ -23,14 +24,21 @@ export async function kalshiMarkets() { const all = []; for (const t of Object.k
 export async function novigMarkets(now, get = getJson) { const all = []; let cur = ''; for (let p = 0; p < 8; p++) { const j = await get(`${NOVIG_URL}?league=NBA&eventStatus=OPEN_PREGAME&marketType=${Object.keys(NOVIG_STAT).join(',')}&startsBefore=${now + 40 * H}&limit=5000${cur ? `&after=${encodeURIComponent(cur)}` : ''}`, { tries: 2 }); all.push(...(j.items || [])); cur = j.next; if (!cur) break; } return all; }
 export async function schedule(now, days = 4) { const t = etDay(now), keys = [addDays(t, -1), ...Array.from({ length: days }, (_, i) => addDays(t, i))], out = {}; await pool(keys, 5, async (d) => { out[d] = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`)); }); return out; }
 
-export async function reading({ base, prev, prevNight, now = Date.now(), log = console.log }) {
+// The trained version's numbers for every line, next to the formula's. It runs in the background: if anything goes wrong here, the rest still saves.
+export function addTrained(model, base, live, log = console.log) {
+  const slate = buildSlate(base, live); if (!model) return slate; try {
+    const all = trainedNumbers(model, base, slate), by = {}; slate.plays.forEach(p => { const v = all[`${p.pid}|${p.s}`]; if (v != null) (by[p.gid] = by[p.gid] || {})[`${p.pid}|${p.s}`] = v; });
+    live.games.forEach(g => { if (g.lock) return; if (by[g.id]) g.tr = by[g.id]; else delete g.tr; }); return buildSlate(base, live);
+  } catch (e) { log('  note: trained numbers', e.message); live.games.forEach(g => { if (!g.lock) delete g.tr; }); return buildSlate(base, live); }
+}
+export async function reading({ base, prev, prevNight, model = null, now = Date.now(), log = console.log }) {
   const boards = await schedule(now), day = pickDay(boards); if (!day) return { none: true };
   const list = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
   const props = {}; await pool(pre, 4, async (g) => { const items = await fetchProps(g.id); if (items) props[g.id] = parseProps(items); else warn.push(`no props page ${g.id}`); });
   const injuries = parseInjuries(await getJson(`${SITE}/injuries`, { optional: true }) || { injuries: null }), markets = await kalshiMarkets().catch(e => { warn.push(`kalshi ${e.message}`); return null; });
   const novig = await novigMarkets(now).catch(e => { warn.push(`novig ${e.message}`); return null; });   // if Novig is down, everything else still saves
   const soon = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => !started(g, now) && Date.parse(g.start) - now < 30 * H && TEAMS[g.home] && TEAMS[g.away]).map(g => ({ code: kalshiCode(d, g.away, g.home), start: g.start }))), kal = markets ? buildDoc(markets, soon, now) : null;
-  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, nov: novig, prev, now }), slate = buildSlate(base, live), night = updateNight(prevNight, slate, now), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
+  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal: kal?.games || null, kalAt: kal?.at || null, nov: novig, prev, now }), slate = addTrained(model, base, live, log), night = updateNight(prevNight, slate, now, base.use), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
   live.picks = savedPicks(night, live.games.filter(g => g.lock));   // from tip-off on, the site shows the picks as they were saved
   live.sched = Object.entries(boards).flatMap(([d, gs]) => gs.filter(g => d > live.day && TEAMS[g.home] && TEAMS[g.away]).map(g => [d, g.start, g.away, g.home]));
   warn.forEach(w => log('  note:', w)); return { live, night, kal, next, plays: slate.plays.length, pre: pre.length };
@@ -41,12 +49,12 @@ async function freshBase(root, have) {                       // the nightly job 
 }
 async function main() {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), dir = path.resolve(process.env.LIVE_DIR || 'live'), at = (f) => path.join(dir, f), git = (...a) => execFileSync('git', a, { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] }).toString(), t0 = Date.now(), branch = process.env.LIVE_BRANCH || 'kalshi-live';
-  let base = null, baseAt = 0, saved = 0, sig = '', fails = 0;
+  let base = null, baseAt = 0, saved = 0, sig = '', fails = 0; const model = readJson(path.join(root, 'data/train/model.json'));
   while (Date.now() - t0 < MAX_RUN) {
     let wait = 15 * MIN;
     try {
       const now = Date.now(); if (now - baseAt > 50 * MIN) { base = await freshBase(root, base); baseAt = now; }
-      const prev = readJson(at('live.json')), r = await reading({ base, prev, prevNight: prev?.day ? readJson(at(`nights/${prev.day}.json`)) : null, now });
+      const prev = readJson(at('live.json')), r = await reading({ base, prev, prevNight: prev?.day ? readJson(at(`nights/${prev.day}.json`)) : null, model, now });
       if (r.none) { console.log('no games in the next few days; stopping'); break; }
       const s = JSON.stringify([r.live.games, r.live.inj, r.live.day]);
       if (s !== sig || now - saved > HEARTBEAT) {

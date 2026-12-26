@@ -5,7 +5,7 @@ import { mean } from './util.mjs';
 
 export const CORE_STATS = ['PTS', 'REB', 'AST', '3PM'];
 export const posGroup = (p) => { const u = String(p || '').toUpperCase(); return /^(PG|SG|G)/.test(u) ? 'G' : /^C/.test(u) ? 'C' : 'F'; };
-const DECAY_USUAL = 0.93, DECAY_SHAPE = 0.97, MIN_MIN = 8, MIN_GAMES = 5, MIN_SHAPE = 8;
+export const DECAY_USUAL = 0.93, MIN_MIN = 8; const DECAY_SHAPE = 0.97, MIN_GAMES = 5, MIN_SHAPE = 8;
 export const possOf = (S) => S.fga - S.oreb + S.tov + 0.44 * S.fta;
 
 function newState() { return { n: 0, w: 0, e: { PTS: 0, REB: 0, AST: 0, '3PM': 0, min: 0 }, c: new Array(11).fill(0), sm: 0, sa: 0, sr: 0 }; }
