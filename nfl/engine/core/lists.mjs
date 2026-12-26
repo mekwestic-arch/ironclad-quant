@@ -30,6 +30,9 @@ export function longShots(S, n = 8) {
   return mixed(c.sort((a, b) => scoreOf(b) - scoreOf(a) || a.id.localeCompare(b.id)), n, S, { perTeam: 1 }).sort((a, b) => b.leg.p - a.leg.p);
 }
 
+// The Matchups list the other version would have made: the trained one while the formula runs the site, and the other way round after.
+export function otherMatchups(S, trained) { return S.plays.some(p => p.zt != null) ? matchups({ ...S, plays: S.plays.map(p => ({ ...p, z: trained ? p.zf : p.zt ?? p.zf })) }) : null; }
+
 export const legOf = (p) => { const r = p.leg || p; return { id: `${p.gid}|${p.pid}|${p.s}|${r.k}`, gid: p.gid, pid: p.pid, s: p.s, k: r.k, p: r.p, src: r.src, max: r.max }; };
 // Ready-made slips. Legs come from different games when the week allows it, except the stack, which is one game on purpose.
 export function readySlips(S, { lk = likely(S), mt = matchups(S), td = scorers(S) } = {}) {

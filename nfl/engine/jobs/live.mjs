@@ -9,6 +9,7 @@ import { SERIES, buildLive, pickWeek, quoteOf, started } from '../core/feed.mjs'
 import { TEAMS } from '../core/teams.mjs';
 import { buildSlate } from '../core/slate.mjs';
 import { updateWeek } from '../core/week.mjs';
+import { trainedNumbers } from '../core/trained.mjs';
 import { readWeather, weatherUrl } from '../core/weather.mjs';
 import { etDay } from '../core/util.mjs';
 import { getJson, pool, readJson, sleep, writeJson } from './net.mjs';
@@ -18,12 +19,19 @@ export async function kalshiMarkets() { const all = []; for (const t of Object.k
 export async function fetchLines(id) { const items = []; let page = 1, pages = 1; do { const j = await getJson(oddsUrl(id, page), { optional: true }); if (!j) return null; items.push(...(j.items || [])); pages = j.pageCount || 1; page++; } while (page <= pages && page < 6); return parseLines(items); }
 export async function schedule() { const cur = parseScoreboard(await getJson(`${SITE}/scoreboard`)), wk = cur[0]?.wk; if (!wk) return {}; const out = { [wk]: cur }, nx = nextWeek(wk); if (nx) out[nx] = parseScoreboard(await getJson(weekUrl(nx), { optional: true }) || {}); return out; }
 
-export async function reading({ base, prev, prevWeek, now = Date.now(), log = console.log }) {
+// The trained version's numbers for every line, next to the formula's. It runs in the background: if anything goes wrong here, the rest still saves.
+export function addTrained(model, base, live, log = console.log) {
+  const slate = buildSlate(base, live); if (!model) return slate; try {
+    const all = trainedNumbers(model, base, slate), by = {}; slate.plays.forEach(p => { const v = all[`${p.pid}|${p.s}`]; if (v != null) (by[p.gid] = by[p.gid] || {})[`${p.pid}|${p.s}`] = v; });
+    live.games.forEach(g => { if (g.lock) return; if (by[g.id]) g.tr = by[g.id]; else delete g.tr; }); return buildSlate(base, live);
+  } catch (e) { log('  note: trained numbers', e.message); live.games.forEach(g => { if (!g.lock) delete g.tr; }); return buildSlate(base, live); }
+}
+export async function reading({ base, prev, prevWeek, model = null, now = Date.now(), log = console.log }) {
   const boards = await schedule(), wk = pickWeek(boards); if (!wk) return { none: true }; const list = boards[wk].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
   const props = {}; await pool(pre, 4, async (g) => { const l = await fetchLines(g.id); if (l) props[g.id] = l; else warn.push(`no lines page ${g.id}`); });
   const injuries = parseInjuries(await getJson(`${SITE}/injuries`, { optional: true }) || { injuries: null }), markets = await kalshiMarkets().catch(e => { warn.push(`kalshi ${e.message}`); return null; }), kal = markets ? markets.map(quoteOf).filter(Boolean) : null;
   const wx = {}, wet = pre.filter(g => !g.indoor && !g.neutral && Date.parse(g.start) - now < 7 * 24 * H), fresh = prev?.wxAt && now - Date.parse(prev.wxAt) < 1.6 * H && prev.wk === wk; let wxAt = prev?.wk === wk ? prev.wxAt || null : null; if (!fresh && wet.length) { const j = await getJson(weatherUrl(wet.map(g => g.home)), { optional: true }); if (j) { Object.assign(wx, readWeather(j, wet)); wxAt = new Date(now).toISOString(); } else warn.push('no weather'); }
-  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal, kalAt: kal ? new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z') : null, wx, prev, now }); live.wxAt = wxAt; const slate = buildSlate(base, live), week = updateWeek(prevWeek, slate, now), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
+  const live = buildLive({ base, boards, props, injuries: injuries.length ? injuries : null, kal, kalAt: kal ? new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z') : null, wx, prev, now }); live.wxAt = wxAt; const slate = addTrained(model, base, live, log), week = updateWeek(prevWeek, slate, now, base.use), next = Math.min(Infinity, ...Object.values(boards).flat().filter(g => !started(g, now) && !g.off).map(g => Date.parse(g.start)));
   live.picks = Object.fromEntries(live.games.filter(g => g.lock && week.games[g.id]).map(g => { const { match, likely, td } = week.games[g.id]; return [g.id, { match, likely, td }]; }));   // from kickoff on, the site shows the picks as they were saved
   live.sched = Object.entries(boards).filter(([w]) => +w > wk).flatMap(([w, gs]) => gs.filter(g => TEAMS[g.home] && TEAMS[g.away]).map(g => [+w, g.start, g.away, g.home])); warn.forEach(w => log('  note:', w)); return { live, week, next, plays: slate.plays.length, pre: pre.length, quotes: kal?.length ?? null, matched: live.games.reduce((s, g) => s + Object.keys(g.kal || {}).length, 0) };
 }
@@ -33,11 +41,11 @@ async function freshBase(root, have) {                       // the nightly job 
 }
 async function main() {
   const root = path.resolve(process.env.ROOT || path.join(path.dirname(new URL(import.meta.url).pathname), '../..')), dir = path.resolve(process.env.LIVE_DIR || 'live'), at = (f) => path.join(dir, f), git = (...a) => execFileSync('git', a, { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] }).toString(), t0 = Date.now(), branch = process.env.LIVE_BRANCH || 'nfl-live';
-  let base = null, baseAt = 0, saved = 0, sig = '', fails = 0;
+  let base = null, baseAt = 0, saved = 0, sig = '', fails = 0; const model = readJson(path.join(root, 'data/train/model.json'));
   while (Date.now() - t0 < MAX_RUN) {
     let wait = 15 * MIN;
     try {
-      const now = Date.now(); if (now - baseAt > 50 * MIN) { base = await freshBase(root, base); baseAt = now; } const prev = readJson(at('live.json')), r = await reading({ base, prev, prevWeek: prev?.wk ? readJson(at(`weeks/${prev.wk}.json`)) : null, now });
+      const now = Date.now(); if (now - baseAt > 50 * MIN) { base = await freshBase(root, base); baseAt = now; } const prev = readJson(at('live.json')), r = await reading({ base, prev, prevWeek: prev?.wk ? readJson(at(`weeks/${prev.wk}.json`)) : null, model, now });
       if (r.none) { console.log('no games on the schedule; stopping'); break; } const s = JSON.stringify([r.live.games, r.live.inj, r.live.wk]);
       if (s !== sig || now - saved > HEARTBEAT) { writeJson(at('live.json'), r.live); if (Object.keys(r.week.games).length) writeJson(at(`weeks/${r.week.wk}.json`), r.week); git('add', '-A'); if (git('status', '--porcelain').trim()) { git('commit', '-q', '-m', `NFL lines ${r.live.at}`); git('push', '-q', 'origin', `HEAD:${branch}`); } sig = s; saved = now; }
       fails = 0; const gap = r.next - now; console.log(`${r.live.at} week ${r.live.wk}: ${r.live.games.length} games (${r.pre} to come), ${r.plays} plays, ${r.live.inj.length} injuries, Kalshi ${r.quotes ?? 'failed'} quotes on ${r.matched} player stats, next kickoff in ${(gap / H).toFixed(1)} h`);
