@@ -1,0 +1,22 @@
+name: Research pull
+on:
+  push:
+    branches: [research-minutes]
+    paths: ['research/more.mjs', 'research/jobs.json', '.github/workflows/research.yml']
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Pull and save season by season
+        run: |
+          git config user.name "ironclad-snapshots"; git config user.email "ironclad-snapshots@users.noreply.github.com"
+          for s in s2025 p2024 p2023 s2022 s2021; do
+            node research/more.mjs $s 2>&1 | tee -a research/log.txt
+            git add research && git commit -q -m "Research data $s" && git push -q origin HEAD:research-minutes || true
+          done
