@@ -1,10 +1,10 @@
 // How much tonight's opponent (and who is missing) moves a player off his usual numbers.
 // Weights fitted on 127,000 player stat lines, Oct 2023 to Dec 2026: opponent's defense, pace, defense against his position and teammates
-// out all matter (t = 5 to 23). They describe how he will play. They are not a promise that the betting line is wrong.
+// out all matter (t = 5 to 45). They describe how he will play. They are not a promise that the betting line is wrong.
 import { ordinal } from './util.mjs';
 import { teamName } from './teams.mjs';
 
-export const W = { PTS: { pos: 0.15, def: 0.74, pace: 0.78, out: 0.112, sty: 0.3 }, REB: { pos: 0.47, def: 0.21, pace: 0.43, out: 0.101 }, AST: { pos: 0.66, def: 0.65, pace: 0.25, out: 0.125 }, '3PM': { pos: 0.5, def: 0.58, pace: 0, out: 0.104 } };
+export const W = { PTS: { pos: 0.15, def: 0.74, pace: 0.78, out: 0.13, sty: 0.3 }, REB: { pos: 0.47, def: 0.21, pace: 0.43, out: 0.106 }, AST: { pos: 0.66, def: 0.65, pace: 0.25, out: 0.125 }, '3PM': { pos: 0.5, def: 0.58, pace: 0, out: 0.108 } };
 export const PARTS = { PTS: ['PTS'], REB: ['REB'], AST: ['AST'], '3PM': ['3PM'], 'P+A': ['PTS', 'AST'], 'P+R': ['PTS', 'REB'], 'R+A': ['REB', 'AST'], PRA: ['PTS', 'REB', 'AST'] };
 const U = { PTS: 1, REB: 2, AST: 3, '3PM': 4 };                 // where each stat sits in player.u
 const OUT_BY = { PTS: [1, 20], REB: [2, 8], AST: [3, 5], '3PM': [1, 20] };
@@ -22,12 +22,18 @@ export function lift(base, pl, s, opp) { if (!pl?.u || !PARTS[s]) return null; c
 // Tonight's opponent among all 30 defenses, seen from this player and stat: 1 = toughest, 30 = softest.
 export function matchRank(base, pl, s, opp) { const mine = lift(base, pl, s, opp); if (mine == null) return null; let r = 1; for (const t of base.order) { if (t !== opp && lift(base, pl, s, t) < mine) r++; } return r; }
 export const word = (rk) => (rk == null ? '' : rk >= 28 ? 'Very soft' : rk >= SOFT ? 'Soft' : rk >= GOOD ? 'Good' : rk <= 3 ? 'Very tough' : rk <= TOUGH ? 'Tough' : 'Average');
-// Teammates ruled out who were still playing lately (someone gone for weeks is already in his usual numbers).
+// Teammates missing, and teammates who are back. His usual numbers were made with some of them out, so what counts is the difference: who is
+// missing now but played in his recent games, minus who plays now but missed some of them. Tested on four seasons: with everybody healthy
+// players finish about 4% under their recent average, with 40 points a game missing about 16% over it. Past a point more healthy teammates
+// stop mattering (FULL). -> { v: share added to his usual, up: the part from who is out, down: the part from who is back, who, back }
+const FULL = -1.5;
 export function outLift(base, pid, pl, s, outs) {
-  if (!pl?.u || !PARTS[s] || !outs?.length) return { v: 0, who: [] };
-  const who = outs.filter(q => q !== pid && base.players[q]?.u?.[0] >= 15 && base.players[q].t === pl.t && base.players[q].rs > 0); if (!who.length) return { v: 0, who: [] };
-  const p = PARTS[s], tot = p.reduce((t, k) => t + pl.u[U[k]], 0), v = tot > 0 ? p.reduce((t, k) => t + pl.u[U[k]] * W[k].out * who.reduce((a, q) => a + base.players[q].u[OUT_BY[k][0]] * base.players[q].rs, 0) / OUT_BY[k][1], 0) / tot : 0;
-  return { v, who: who.sort((a, b) => base.players[b].u[1] - base.players[a].u[1]) };
+  if (!pl?.u || !PARTS[s]) return { v: 0, up: 0, down: 0, who: [], back: [] };
+  const gone = new Set(outs || []), p = PARTS[s], tot = p.reduce((t, k) => t + pl.u[U[k]], 0), rot = base.teams[pl.t]?.rot, P = base.players;
+  const mates = rot && pl.mates ? rot.map((q, i) => [q, P[q], pl.mates[i] / 100]).filter(([q, m]) => q !== pid && m?.u && m.t === pl.t) : [...gone].filter(q => q !== pid && P[q]?.u?.[0] >= 15 && P[q].t === pl.t).map(q => [q, P[q], P[q].rs]);   // an older file only knows who is out
+  const part = (f) => (tot > 0 ? p.reduce((t, k) => t + pl.u[U[k]] * W[k].out * f(...OUT_BY[k]), 0) / tot : 0), miss = (i, per) => (mates.reduce((a, [q, m, sh]) => a + (gone.has(q) ? m.u[i] * sh : 0), 0) + (pl.left?.[i - 1] || 0)) / per, here = (i, per) => mates.reduce((a, [q, m, sh]) => a + (gone.has(q) ? 0 : m.u[i] * (1 - sh)), 0) / per;
+  const v = part((i, per) => Math.max(FULL, miss(i, per) - here(i, per))), up = part(miss), by = (f) => (a, b) => b[1].u[1] * f(b[2]) - a[1].u[1] * f(a[2]);
+  return { v, up, down: v - up, who: mates.filter(([q, , sh]) => gone.has(q) && sh > 0.1).sort(by(x => x)).map(x => x[0]), back: mates.filter(([q, m, sh]) => !gone.has(q) && sh <= 0.8 && m.u[1] * (1 - sh) >= 2.5).sort(by(x => 1 - x)).map(x => x[0]) };
 }
 
 // ---------------------------------------------------------------- who is likely to guard him
@@ -43,6 +49,7 @@ export function defenders(base, pid, pl, opp, outs = []) {
 // ---------------------------------------------------------------- the reasons, in plain words
 const SPOT = { G: 'guards', F: 'forwards', C: 'centers' }, NOUN = { PTS: 'points', REB: 'rebounds', AST: 'assists', '3PM': 'threes' };
 const ZONE = ['at the rim', 'in the paint', 'from mid-range', 'from the corners', 'from deep'], MORE = { PTS: 'so there are more shots to go around', REB: 'so there are more rebounds to go around', AST: 'so more of the passing falls to him', '3PM': 'so there are more shots to go around' };
+const LESS = { PTS: 'fewer shots for him', REB: 'fewer rebounds for him', AST: 'less of the passing for him', '3PM': 'fewer shots for him' };
 const pct = (v) => `${Math.abs(Math.round(100 * v))}%`, nthMost = (n) => (n === 1 ? 'most' : `${ordinal(n)} most`), nthFew = (n) => (n === 1 ? 'fewest' : `${ordinal(n)} fewest`);
 // -> [{ k: kind, s: 1 | -1 | 0, w: weight, t: text }], strongest first
 export function reasons(base, { pid, pl, stat, opp, team, outs = [], oppOuts = [], game = null, status = null, line = null }) {
@@ -55,7 +62,8 @@ export function reasons(base, { pid, pl, stat, opp, team, outs = [], oppOuts = [
   }
   if (T.def[1] >= 25) add('def', 1, 4.2, `${The} have the ${T.def[1] === 30 ? 'worst' : `${ordinal(31 - T.def[1])} worst`} defense in the league.`); else if (T.def[1] <= 5) add('def', -1, 4.2, `${The} have the ${T.def[1] === 1 ? 'best' : `${ordinal(T.def[1])} best`} defense in the league.`);
   if (T.pace[1] <= 5) add('pace', 1, 3, `${The} play at the ${T.pace[1] === 1 ? 'fastest' : `${ordinal(T.pace[1])} fastest`} pace in the league, so everyone gets more chances.`); else if (T.pace[1] >= 27) add('pace', -1, 3, `${The} play slowly (${ordinal(T.pace[1])} in pace), so there are fewer chances.`);
-  const o = outLift(base, pid, pl, stat, outs); if (o.who.length && o.v >= 0.02) { const names = o.who.slice(0, 2).map(q => base.players[q].n), w0 = (pl.wo || []).find(x => x[0] === o.who[0]), i = U[stat], more = w0 && parts.length === 1 && stat !== '3PM' && w0[1] >= 3 && w0[2 + i] > w0[7 + i] + 0.3; add('out', 1, 4 + Math.min(4, 40 * o.v), `${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} out${more ? `. He averages ${w0[2 + i]} ${NOUN[stat]} in the ${w0[1]} games ${names.length > 1 ? `without ${names[0]}` : 'without him'}` : `, ${MORE[parts[0]]}`}.`); }
+  const o = outLift(base, pid, pl, stat, outs); if (o.who.length && o.up >= 0.02) { const names = o.who.slice(0, 2).map(q => base.players[q].n), w0 = (pl.wo || []).find(x => x[0] === o.who[0]), i = U[stat], more = w0 && parts.length === 1 && stat !== '3PM' && w0[1] >= 3 && w0[2 + i] > w0[7 + i] + 0.3; add('out', 1, 4 + Math.min(4, 40 * o.up), `${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} out${more ? `. He averages ${w0[2 + i]} ${NOUN[stat]} in the ${w0[1]} games ${names.length > 1 ? `without ${names[0]}` : 'without him'}` : `, ${MORE[parts[0]]}`}.`); }
+  if (o.back.length && o.down <= -0.05) { const names = o.back.slice(0, 2).map(q => base.players[q].n); add('back', -1, 2.4 + Math.min(3, 20 * -o.down), `His average includes games without ${names.join(' and ')}, who ${names.length > 1 ? 'play' : 'plays'} now. That leaves ${LESS[parts[0]]}.`); }
   const big = oppOuts.map(q => base.players[q]).filter(q => q?.dfn && q.dfn[0] <= -3.5 && q.u?.[0] >= 22 && q.rs > 0)[0]; if (big) add('oppout', 1, 3.6, `${The} are missing ${big.n}, one of their best defenders.`);
   const d = parts.includes('PTS') ? defenders(base, pid, pl, opp, oppOuts) : null; if (d?.tough) add('defender', -1, 5.5, `Likely guarded by ${d.tough.n}. Scorers usually finish below their average against him.`);
   if (pl.wk && pl.u && pl.wk[0] - pl.avg[0] >= 4 && pl.usg?.[2] >= 2) add('min', 1, 2.6, `Playing ${Math.round(pl.wk[0])} minutes a game this week, up from ${Math.round(pl.avg[0])}.`); else if (pl.wk && pl.avg[0] - pl.wk[0] >= 5 && pl.usg?.[2] >= 2) add('min', -1, 3.2, `Down to ${Math.round(pl.wk[0])} minutes a game this week, from ${Math.round(pl.avg[0])}.`);
