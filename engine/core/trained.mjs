@@ -25,7 +25,9 @@ void A;
 // What it learns: how far from his usual, in the usual spread of that stat, so a yard and a catch can be compared.
 export const spreadAt = (p, pos) => spreadOf(p.s, pos, p.u);
 export const lesson = (p, pos, v) => clamp((v - p.u) / spreadAt(p, pos), -3, 4);
-export const numberFrom = (model, x, sd) => Math.max(0.01, x[0] + sd * add(model.stat, x));
+// Everybody's trees and the ones that only studied his position (model.own, by the 'pos' fact), averaged.
+const AT = FACTS.indexOf('pos'), nudge = (model, x) => { const all = add(model.stat, x), own = model.own?.[x[AT]]; return own ? (all + add(own, x)) / 2 : all; };
+export const numberFrom = (model, x, sd) => Math.max(0.01, x[0] + sd * nudge(model, x));
 // -> { 'pid|RECY': 61.3, ... } for every line of the week
 export function trainedNumbers(model, base, slate) { const out = {}; if (!model?.stat || model.facts?.join() !== FACTS.join()) return out; slate.plays.forEach(p => { const x = p.u ? factsOf(base, slate, p) : null; if (x) out[`${p.pid}|${p.s}`] = +numberFrom(model, x, spreadAt(p, slate.players.get(p.pid).pl.p)).toFixed(2); }); return out; }
 // The formula's number for this week, for comparison: his usual, the defense, who is missing or back, and the game itself.
