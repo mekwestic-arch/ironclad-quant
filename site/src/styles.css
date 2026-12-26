@@ -147,3 +147,4 @@ select { padding-right: 32px; text-overflow: ellipsis; background-image: linear-
 .bridge { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 14px; margin: 0 0 12px; border-radius: 14px; background: var(--card); font-size: 15px; } .bridge span { flex: 1; } .bridge strong { color: var(--accent-ink); font-weight: 600; white-space: nowrap; } .bridge .icon { color: var(--ink2); }
 .steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 16px; } .trial .btn { align-self: flex-start; } .idea > .lead { margin: 10px 0; } .idea > .note { margin-top: 10px; } .idea > select { width: 100%; }
 .ties:empty { display: none; } .btns .seg { margin: 0; } .idea > .verdict { margin-top: 10px; }
+@media (max-width: 350px) { .sheet .data { font-size: 14px; } .sheet .data th, .sheet .data td { padding-left: 5px; } .sheet .data th:first-child, .sheet .data td:first-child { padding-left: 0; } }
