@@ -11,7 +11,7 @@ import { listDays, readJson, writeJson } from './net.mjs';
 
 export function compile(root, { now = Date.now(), sched = [], nights = {}, log: say = console.log } = {}) {
   const today = etDay(now), year = seasonOf(today), dir = path.join(root, 'data', 'season', String(year)), site = path.join(root, 'data', 'site');
-  const days = listDays(dir).map(d => readJson(path.join(dir, `${d}.json`))); if (!days.length) { say('no season files'); return null; }
+  const days = listDays(dir).filter(d => d < today).map(d => readJson(path.join(dir, `${d}.json`))); if (!days.length) { say('no season files'); return null; }
   days.forEach(d => { const nt = nights[d.date]; if (nt?.kal) d.games.forEach(g => { if (!g.kal && nt.kal[g.id]) g.kal = nt.kal[g.id]; }); });
   const S = buildSeason(days, readJson(path.join(site, 'rosters.json'))), defenders = readJson(path.join(site, 'defenders_src.json'));
   const base = buildBase(S, today > S.through ? today : null, { defenders, upcoming: sched.filter(g => g.d <= addDays(today, 2)).map(g => [g.away, g.home]), at: new Date(now).toISOString() });

@@ -11,7 +11,7 @@ export async function fetchProps(id) { const items = []; let page = 1, pages = 1
 
 export async function fetchSeason(root, now = Date.now(), { from = null, log = console.log } = {}) {
   const today = etDay(now), year = seasonOf(today), dir = path.join(root, 'data', 'season', String(year)), have = listDays(dir), first = `${year}1015`;
-  const start = from || (have.length ? addDays(have.at(-1), -3) : first), days = []; for (let d = start; d <= today; d = addDays(d, 1)) if (d >= first) days.push(d);
+  const start = from || (have.length ? addDays(have.at(-1), -3) : first), days = []; for (let d = start; d < today; d = addDays(d, 1)) if (d >= first) days.push(d);   // a night joins once it is over, together with its saved picks
   let added = 0, failed = 0;
   await pool(days, 4, async (d) => {
     const file = path.join(dir, `${d}.json`), day = readJson(file) || { v: 1, date: d, games: [], names: {} }, got = new Set(day.games.map(g => g.id));
