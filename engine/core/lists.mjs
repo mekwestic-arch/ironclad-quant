@@ -1,6 +1,7 @@
 // The lists on the site. One play per player, softest matchups first, never more than 40% of one stat, never more than half combos
 // (points + assists and the like), nothing on tiny lines.
 import { chanceAll } from './slips.mjs';
+import { chanceAt } from './price.mjs';
 import { KINDS, LADDER_MIN, likelyRung, scoreOf } from './slate.mjs';
 
 export const MATCH_MIN_RANK = 19, LIKELY_MIN_RANK = 15, MIN_MINUTES = 22, MIN_TONIGHT = 20;   // his recent average, and what he is expected to play tonight
@@ -21,8 +22,12 @@ export function matchups(S, n = sizeFor(S, 1.6, 6, 15)) {
   const have = new Set(first.map(p => p.pid)); return shown([...first, ...mixed(rank(14).filter(p => !have.has(p.pid)), Math.min(6, n) - first.length, S)]);   // a one- or two-game night can lack soft spots
 }
 // Likely legs: the same idea with a number he usually clears.
+// From Dec 28 on the number itself is one Novig sells at that moment, whenever Novig's prices for the game are in. Its steps are often not
+// Kalshi's or DraftKings'. Without Novig's prices the list works as before.
+export const NOVIG_FROM = '20261228';
+const sold = (S, p) => { const nov = S.players.get(p.pid).game.nov; return String(S.day) < NOVIG_FROM || !nov || !Object.keys(nov).length ? p : { ...p, rungs: (nov[`${p.pid}|${p.s}`] || []).map(r => chanceAt(p.rungs, r[0])).filter(Boolean) }; };
 export function likely(S, n = sizeFor(S, 1.6, 6, 15)) {
-  const c = S.plays.filter(p => p.kind && p.big && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && !(S.players.get(p.pid).def?.tough && p.s !== 'REB' && p.s !== 'AST')).map(p => ({ p, r: likelyRung(p) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
+  const c = S.plays.filter(p => p.kind && p.big && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && !(S.players.get(p.pid).def?.tough && p.s !== 'REB' && p.s !== 'AST')).map(p => ({ p, r: likelyRung(sold(S, p)) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
   return mixed(c.map(x => ({ ...x.p, leg: x.r })), n, S).sort((a, b) => b.leg.p - a.leg.p);
 }
 // Long shots: big nights that good matchups make a little less unlikely. He has to have done it this season.
