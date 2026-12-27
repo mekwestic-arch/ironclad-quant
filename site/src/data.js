@@ -10,6 +10,7 @@ import { etDay } from '../../engine/core/util.mjs';
 import { TEAMS } from '../../engine/core/teams.mjs';
 import { S, VERSION, ping, set } from './store.js';
 import { save } from './user.js';
+import { readNovig } from './novig.js';
 
 const REPO = 'mekwestic-arch/ironclad-quant', RAW = `https://raw.githubusercontent.com/${REPO}/nfl-live/`, PAGES = 'https://mekwestic-arch.github.io/ironclad-quant/nfl/', MIN = 60e3, H = 60 * MIN;
 const web = /^https?:$/.test(location.protocol), HERE = web ? new URL(/\/classic\//.test(location.pathname) ? '../' : './', location.href).href : PAGES;
@@ -53,7 +54,9 @@ async function selfRefresh() {
 }
 let loading = null;
 export function refresh(force = false) { if (loading) return loading; set({ busy: true }); loading = doRefresh(force).finally(() => { loading = null; set({ busy: false, now: Date.now() }); }); return loading; }
+const direct = (force = false) => readNovig(force).then(got => { if (got) ping(); });
 async function doRefresh(force) {
+  if (force) direct(true);
   let got = null, err = null; try { got = await getLive(); } catch (e) { err = e; }
   const cur = S.live, better = got && (!cur || got.wk > cur.wk || (got.wk === cur.wk && got.at >= cur.at)); if (better) S.live = got;
   const l = S.live, gap = nextStart() - Date.now(), over = l && l.games.every(g => Date.parse(g.start) < Date.now() - 5 * H), age = minutesOld(l?.at);   // the job reads every 5 to 15 minutes near games and about once an hour otherwise
@@ -66,7 +69,7 @@ async function loadBase() {
 export async function boot() {
   const [b, l] = await Promise.all([kept('base'), kept('live')]); if (okBase(b) && minutesOld(b.at) < 9 * 1440) { S.base = attach(b); if (okLive(l) && minutesOld(l.at) < 3 * 1440) { S.live = l; rebuild(); set({ phase: 'ok' }); } }
   try { await loadBase(); } catch { set({ phase: 'error', note: "The site's data didn't load. Check your connection and try again." }); return; }
-  await refresh(); lazy('record'); tick(); setInterval(tick, 20e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkVersion(); } });
+  await refresh(); direct(); lazy('record'); tick(); setInterval(tick, 20e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkVersion(); } });
 }
 const lazyBusy = {};
 export async function lazy(name) { if (S[name] || lazyBusy[name]) return S[name]; lazyBusy[name] = true; const old = await kept(name); if (old && !S[name]) set({ [name]: old }); try { const j = await getFile(name); set({ [name]: j }); keep(name, j); } catch { /* the page says so */ } lazyBusy[name] = false; return S[name]; }
@@ -77,7 +80,7 @@ const begun = () => (S.live?.games || []).filter(g => Date.parse(g.start) <= Dat
 function tick() {
   if (document.hidden) return; const now = Date.now(); set({ now });
   if (now - (S.baseLoaded || 0) > 60 * MIN) { S.baseLoaded = now; loadBase().catch(() => {}); if (S.record) { S.record = null; lazy('record'); } }
-  if (now - lastLive > (nextStart() - now < 12 * H || running().length ? 150e3 : 10 * MIN)) { lastLive = now; refresh(); }
+  if (now - lastLive > (nextStart() - now < 12 * H || running().length ? 150e3 : 10 * MIN)) { lastLive = now; refresh(); direct(); }
   if (running().length && now - lastScores > 38e3) { lastScores = now; pollScores(); }
   if (now - lastGrade > 5 * MIN) { lastGrade = now; settle(); }
   if (now - lastVersion > 30 * MIN) checkVersion();

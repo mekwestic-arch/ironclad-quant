@@ -11,7 +11,7 @@ def serve():
 CORS = {'access-control-allow-origin': '*', 'content-type': 'application/json'}
 class Net:
     """Answers for GitHub's raw files, ESPN and the weather. Set .live, .weeks, .boards, .summaries, .props or .down to change the world."""
-    def __init__(self): self.live = json.load(open(ROOT / 'fixtures/live_wk16.json')); self.weeks = {}; self.boards = {}; self.summaries = {}; self.props = {}; self.inj = {'injuries': []}; self.wx = None; self.down = set(); self.calls = []; self.unknown = []
+    def __init__(self): self.live = json.load(open(ROOT / 'fixtures/live_wk16.json')); self.weeks = {}; self.boards = {}; self.summaries = {}; self.props = {}; self.inj = {'injuries': []}; self.wx = None; self.down = set(); self.calls = []; self.unknown = []; self.novig = None
     def handle(self, route):
         u = route.request.url; self.calls.append(u); ok = lambda v: route.fulfill(status=200, headers=CORS, body=json.dumps(v)); no = lambda c=404: route.fulfill(status=c, headers=CORS, body='{}')
         if 'api.github.com' in u and '/contents/live.json' in u: return route.abort() if 'raw' in self.down else ok(self.live)
@@ -29,6 +29,7 @@ class Net:
             if '/summary' in u: e = re.search(r'event=(\d+)', u)[1]; return ok(self.summaries[e]) if e in self.summaries else no()
             if '/propBets' in u: e = re.search(r'events/(\d+)', u)[1]; return ok(self.props.get(e, {'items': [], 'pageCount': 1}))
             if '/injuries' in u: return ok(self.inj)
+        if 'api.novig.com/v3/public/catalog/markets' in u: return ok({'items': self.novig, 'next': None}) if self.novig else no(503)
         if 'open-meteo.com' in u: return ok(self.wx) if self.wx else no(503)
         self.unknown.append(u); return route.abort()
 def open_page(p, base, net, size=(390, 844), dark=False, touch=True, when='2026-12-25T02:33:00Z', path='', prep=None, browser=None, zone='America/Los_Angeles'):

@@ -5,10 +5,11 @@ import { chanceAt, judge, readPrice } from '../../engine/core/price.mjs';
 import { L, logStat } from '../../engine/core/base.mjs';
 import { isOut } from '../../engine/core/espn.mjs';
 import { S, toast } from './store.js';
+import { missing, novigMain } from './novig.js';
 import { save, uid } from './user.js';
 import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Sheet, TeamLink, legFrom } from './ui.jsx';
 import { Bars, Field, whole } from './charts.jsx';
-import { Prog, Why, isOn, stateOf, whyFor } from './week.jsx';
+import { LineRow, Nov, Prog, Why, isOn, stateOf, whyFor } from './week.jsx';
 import { LinesUp, RoutesHands } from './roles.jsx';
 import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, hurt, legText, ordinal, pc, plural, shortDate, signed, sky, teamName, weekName, when, wkShort } from './fmt.js';
 
@@ -52,8 +53,9 @@ function Matchup({ pid, pl, s, opp, w, play, next }) {
 function Lines({ p, w }) {
   const on = isOn(w.game), min = Math.min(LADDER_MIN[p.s] ?? 1, p.k), rows = p.rungs.filter(r => r.k >= min && r.p >= 0.03), from = (r) => (on ? '' : r.src === 'kal' ? `Kalshi asks ${Math.round(r.ask)}¢` : r.src === 'est' ? 'From Kalshi' : 'No price yet'), [all, setAll] = useState(false), near = rows.findIndex(r => r.k === p.k), show = all ? rows : rows.filter((r, i) => Math.abs(i - near) <= 3 || r.p >= 0.7), name = (k) => (p.s === 'TD' ? (k === 1 ? 'Any' : `${k}+`) : k === p.k ? `Over ${p.line}` : `${k}+`);
   const note = [p.open != null && p.dk != null && p.open !== p.dk ? `DraftKings opened at ${p.open} and moved to ${p.dk}.` : '', p.dk != null && p.own ? `DraftKings' line is ${p.dk}.` : ''].filter(Boolean).join(' ') || null;
-  return <Section title="Lines and chances" note={note}>
-    <div class="ladder" role="table"><div class="ladder-head" role="row"><span>{STAT_TAB[p.s]}</span><span>{on ? 'Before kickoff' : 'Chance'}</span><span>{on ? '' : 'Pay up to'}</span><span /></div>{show.map(r => <div key={r.k} role="row" class={`rung ${r.k === p.k ? 'main' : ''}`}><span><strong>{name(r.k)}</strong><em>{from(r)}</em></span><span class="rung-p"><i style={{ width: `${100 * r.p}%` }} /><b>{pc(r.p)}</b></span><span>{!on && r.max > 0 ? <><strong>{r.max}¢</strong><em>{centsToAm(r.max)}</em></> : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={legFrom(p, r)} />}</div>)}</div>
+  const theirs = !on && missing(p, p.k) ? novigMain(p) : null;
+  return <Section title="Lines and chances" note={note}>{theirs && !rows.some(r => r.k === theirs.k) && <LineRow p={p} r={theirs} main />}
+    <div class="ladder" role="table"><div class="ladder-head" role="row"><span>{STAT_TAB[p.s]}</span><span>{on ? 'Before kickoff' : 'Chance'}</span><span>{on ? '' : 'Pay up to'}</span><span /></div>{show.map(r => <div key={r.k} role="row" class={`rung ${r.k === p.k ? 'main' : ''}`}><span><strong>{name(r.k)}</strong><em>{from(r)}</em><Nov gid={p.gid} pid={p.pid} s={p.s} k={r.k} /></span><span class="rung-p"><i style={{ width: `${100 * r.p}%` }} /><b>{pc(r.p)}</b></span><span>{!on && r.max > 0 ? <><strong>{r.max}¢</strong><em>{centsToAm(r.max)}</em></> : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={legFrom(p, r)} />}</div>)}</div>
     {rows.length > show.length && <Btn kind="text" onClick={() => setAll(true)}>Show all {rows.length} lines</Btn>}{on && <Prog l={legFrom(p)} />}
     <p class="note">{p.s === 'TD' ? 'Rushing, receiving and return touchdowns count. Throwing one does not. ' : '“50+” is the same bet as Over 49.5. '}{p.rungs.some(r => r.src !== 'line') ? 'Chances come from Kalshi, whose prices were right to within about two points at every level this season.' : "Only DraftKings' line is up so far, without a price. The chance shown is how often lines like this go over, until Kalshi posts."}</p></Section>;
 }

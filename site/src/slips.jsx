@@ -10,7 +10,7 @@ import { S, closeSheet, openSheet, toast } from './store.js';
 import { save, uid } from './user.js';
 import { Btn, Empty, Icon, Jersey, Section, Sheet, legFrom, openPlayer, toggleLeg, AddBtn } from './ui.jsx';
 import { Fan } from './charts.jsx';
-import { Fresh, Prog, Top, inView, isOn, pickLists, progress, stateOf } from './week.jsx';
+import { Fresh, Nov, Prog, Top, inView, isOn, pickLists, progress, stateOf } from './week.jsx';
 import { SHORT, legShort, legText, multi, pc, plural, sideOf, signed, teamName, time, weekName, when } from './fmt.js';
 
 const legMax = (l) => Math.max(1, l.max ?? Math.floor(100 * l.p - (MARGIN[l.src] ?? 6)));
@@ -31,7 +31,7 @@ export function savedReady() {
 }
 
 export const gone = (l) => { const x = S.slate?.inj.get(l.pid); return !!x && isOut(x.status) && Date.parse(l.start) > Date.now(); };
-export function Leg({ l, remove = null, prog = false }) { return <li class="leg"><button class="leg-main" onClick={() => l.pid && openPlayer(`${l.pid}.${l.s}`)}><Jersey t={l.t} num={l.num || S.base?.players[l.pid]?.num} size={32} /><span class="row-text"><strong>{l.n}</strong><span>{legText(l)}{l.start && !prog ? `, ${when(l.start)}` : ''}</span>{gone(l) && <span class="tough">Ruled out</span>}</span></button>{l.void ? <span class="note">Void</span> : prog && l.hit != null ? <strong class={l.hit ? 'soft' : 'tough'}>{l.hit ? 'Hit' : 'Missed'}{l.v != null ? `, ${l.v}` : ''}</strong> : <strong>{l.p != null ? pc(l.p) : ''}</strong>}{remove && <button class="icon-btn" aria-label={`Remove ${l.n}`} onClick={remove}><Icon n="close" size={17} w={2.2} /></button>}{prog && l.hit == null && !l.void && <Prog l={l} />}</li>; }
+export function Leg({ l, remove = null, prog = false }) { return <li class="leg"><button class="leg-main" onClick={() => l.pid && openPlayer(`${l.pid}.${l.s}`)}><Jersey t={l.t} num={l.num || S.base?.players[l.pid]?.num} size={32} /><span class="row-text"><strong>{l.n}</strong><span>{legText(l)}{l.start && !prog ? `, ${when(l.start)}` : ''}</span>{gone(l) && <span class="tough">Ruled out</span>}{!prog && !l.void && <Nov gid={l.gid} pid={l.pid} s={l.s} k={l.k} />}</span></button>{l.void ? <span class="note">Void</span> : prog && l.hit != null ? <strong class={l.hit ? 'soft' : 'tough'}>{l.hit ? 'Hit' : 'Missed'}{l.v != null ? `, ${l.v}` : ''}</strong> : <strong>{l.p != null ? pc(l.p) : ''}</strong>}{remove && <button class="icon-btn" aria-label={`Remove ${l.n}`} onClick={remove}><Icon n="close" size={17} w={2.2} /></button>}{prog && l.hit == null && !l.void && <Prog l={l} />}</li>; }
 
 // ---------------------------------------------------------------- the slip you're building
 const last = (n) => n.split(' ').slice(1).join(' ') || n, pairText = ([a, b]) => `${last(a.n)} (${legShort(a)}) and ${last(b.n)} (${legShort(b)})`;
@@ -68,7 +68,7 @@ function Ready() {
 }
 function Long() {
   const list = useMemo(longNow, [S.slate, openGames().size]); if (!list.length) return <Empty title="No long shots right now" />;
-  return <><div class="group">{list.map(p => { const w = S.slate.players.get(p.pid), l = legFrom(p, p.leg); return <div class="row" key={p.id}><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>{legShort(l)}, {sideOf(w.game, w.team)} {teamName(w.opp)}<br />{p.did >= 5 ? 'Done it 5 or more times' : `Done it ${p.did === 1 ? 'once' : p.did === 2 ? 'twice' : `${p.did} times`} this season`}</span></span><span class="row-side"><strong>{pc(p.leg.p)}</strong><span class="note">{p.leg.max > 0 ? `up to ${p.leg.max}¢` : centsToAm(100 * p.leg.p)}</span></span></button><AddBtn leg={l} /></div>; })}</div>{list.some(p => p.extra) && <p class="note">{list.every(p => p.extra) ? 'These are' : `The last ${list.filter(p => p.extra).length} are`} extra, built from the games still to come. The record counts only the ones picked for the whole week.</p>}</>;
+  return <><div class="group">{list.map(p => { const w = S.slate.players.get(p.pid), l = legFrom(p, p.leg); return <div class="row" key={p.id}><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>{legShort(l)}, {sideOf(w.game, w.team)} {teamName(w.opp)}<br />{p.did >= 5 ? 'Done it 5 or more times' : `Done it ${p.did === 1 ? 'once' : p.did === 2 ? 'twice' : `${p.did} times`} this season`}</span></span><span class="row-side"><strong>{pc(p.leg.p)}</strong><span class="note">{p.leg.max > 0 ? `up to ${p.leg.max}¢` : centsToAm(100 * p.leg.p)}</span><Nov gid={p.gid} pid={p.pid} s={p.s} k={p.leg.k} /></span></button><AddBtn leg={l} /></div>; })}</div>{list.some(p => p.extra) && <p class="note">{list.every(p => p.extra) ? 'These are' : `The last ${list.filter(p => p.extra).length} are`} extra, built from the games still to come. The record counts only the ones picked for the whole week.</p>}</>;
 }
 // Players on their way to a number the prices gave them little chance of before the game.
 export function hot() {

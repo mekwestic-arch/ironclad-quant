@@ -22,6 +22,7 @@ function Injuries() {
 const WORDS = [
   ['The matchup rank', 'All 32 defenses, ranked for one player and one stat. 1st is the toughest for him, 32nd the softest. It mixes how the team defends his position, how good it is per throw or per run, and, for receivers, the routes he gets, slot or outside, and the parts of the field he works.'],
   ['The chance', 'How often this should hit. It is Kalshi’s middle price, because those were right to within about two points at every level this season.'],
+  ['Not on Novig', 'Novig’s public list has the player but not this number. For some stats, like completions, it only has the main line. The site reads that list in your own browser every few minutes and keeps nothing.'],
   ['Up to 43¢', 'The most to pay on Novig or Kalshi: 2¢ under the real chance, or 3¢ if the number sits between two that Kalshi sells. Their small fee comes on top. Sellers nearly always ask more than this, so the way to get it is to leave an order at this price and wait.'],
   ['50+', 'Fifty or more. The same bet as Over 49.5.'],
   ['Likely', 'The biggest number he still has a 72 to 90% chance to reach, in a decent matchup.'],
@@ -38,7 +39,7 @@ const WORDS = [
 ];
 const LOOKS = [['apple', 'Standard'], ['gridiron', 'Gridiron'], ['terminal', 'Terminal'], ['night', 'Starry night']];
 function Data() {
-  const b = S.base, l = S.live, k = l?.games.filter(g => !g.lock).map(g => g.kalAt).filter(Boolean).sort().at(-1), wet = l?.games.some(g => !g.lock && g.roof === 'outdoors'), rows = [['Season stats', b ? `through ${weekName(b.throughWk)}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(linesAt())) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(linesAt()) < 240], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 240], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 300], ...(wet ? [['Wind and weather', l?.wxAt ? ago(minutesOld(l.wxAt)) : 'not loaded', minutesOld(l?.wxAt) < 480]] : [])];
+  const b = S.base, l = S.live, k = l?.games.filter(g => !g.lock).map(g => g.kalAt).filter(Boolean).sort().at(-1), wet = l?.games.some(g => !g.lock && g.roof === 'outdoors'), rows = [['Season stats', b ? `through ${weekName(b.throughWk)}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(linesAt())) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(linesAt()) < 240], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 240], ['Novig, in your browser', S.novig ? ago((Date.now() - S.novig.at) / 60e3) : 'not read yet', !S.novig || Date.now() - S.novig.at < 18e5], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 300], ...(wet ? [['Wind and weather', l?.wxAt ? ago(minutesOld(l.wxAt)) : 'not loaded', minutesOld(l?.wxAt) < 480]] : [])];
   return <Section title="Is everything up to date?"><ul class="status">{rows.map(([t, x, ok]) => <li key={t}><Icon n={ok ? 'check' : 'warn'} size={17} w={2.2} class={ok ? 'soft' : 'amber'} /><span>{t}</span><span class="note">{x}</span></li>)}</ul><Btn onClick={() => refresh(true)} disabled={S.busy}>{S.busy ? 'Updating' : 'Update now'}</Btn></Section>;
 }
 function Backup() {

@@ -1,8 +1,8 @@
 // One small store. Everything on screen is drawn from S; change it with set() and the page redraws.
 import { useEffect, useState } from 'preact/hooks';
-export const VERSION = '4.3.0';
+export const VERSION = '4.4.0';
 export const S = {
-  base: null, live: null, slate: null, scores: new Map(), boxes: new Map(), record: null, lab: null,
+  base: null, live: null, slate: null, scores: new Map(), boxes: new Map(), record: null, lab: null, novig: null,
   phase: 'loading', note: '', busy: false, now: Date.now(),
   tab: 'week', sheet: null, toast: null,
   view: { list: 'matchups', day: null, game: null, allStat: 'mine', allPos: 'any', allSort: 'match', q: '', more: 1, defPos: 'R', defStat: 'RTD', defRt: 'out', defAll: false, plSort: 'next', plRole: 'slot', plPos: 'any', plQ: '', plMore: 1, wk: null, ask: '', askLog: [] },
