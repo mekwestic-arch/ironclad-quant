@@ -1,7 +1,7 @@
 // Loading and refreshing. The heavy work is done by jobs on GitHub; if one of them is late, the site reads the free ESPN pages itself.
 import { SITE, oddsUrl, parseInjuries, parseProps, parseScoreboard, parseSummary, statOf, B } from '../../engine/core/espn.mjs';
 import { buildLive, pickDay, started } from '../../engine/core/feed.mjs';
-import { savedPicks } from '../../engine/core/night.mjs';
+import { savedPicks, savedSlips } from '../../engine/core/night.mjs';
 import { buildSlate } from '../../engine/core/slate.mjs';
 import { kalshiAt } from '../../engine/core/price.mjs';
 import { addDays, etDay } from '../../engine/core/util.mjs';
@@ -33,11 +33,13 @@ async function kept(name) { try { const c = await caches.open(CACHE), r = await 
 const file = (f, every = 60) => `${HERE}data/site/${f}.json?t=${Math.floor(Date.now() / (every * MIN))}`;
 const okBase = (b) => b && b.players && b.teams && Object.keys(b.teams).length === 30, okLive = (l) => l && l.v === 4 && Array.isArray(l.games) && l.day;
 
+// When the DraftKings lines of the games still to come were really read (the file can be newer than the lines in it).
+export const linesAt = () => { const l = S.live, a = (l?.games || []).filter(g => !g.lock && Date.parse(g.start) > Date.now() && (g.main || []).length && g.linesAt).map(g => g.linesAt).sort(); return a[0] || l?.at; };
 export const minutesOld = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? Math.max(0, (Date.now() - t) / MIN) : Infinity; };
 // Novig's prices come from the job, or from this browser when that is newer. An old one is worse than none.
 function fresh(g, now) { const mine = S.novig?.by[g.id], t = Date.parse(g.novAt) || 0, m = Date.parse(S.novig?.at) || 0; if (mine && m > t && now - m < 45 * MIN) return { nov: mine, novAt: S.novig.at }; return now - t < 45 * MIN ? {} : { nov: {} }; }
 export function rebuild() {
-  if (!okBase(S.base) || !okLive(S.live)) return; const now = Date.now(); if (S.saved?.day !== S.live.day) S.saved = { day: S.live.day, by: {}, tries: {} }; Object.assign(S.saved.by, S.live.picks);
+  if (!okBase(S.base) || !okLive(S.live)) return; const now = Date.now(); if (S.saved?.day !== S.live.day) S.saved = { day: S.live.day, by: {}, slips: {}, tries: {} }; Object.assign(S.saved.by, S.live.picks); Object.assign(S.saved.slips, S.live.slips);
   const live = { ...S.live, games: S.live.games.map(g => (!started({ state: 'pre', ...g }, now) && g.kalAt && now - Date.parse(g.kalAt) > 45 * MIN ? { ...g, kal: {} } : g)).map(g => ({ ...g, ...fresh(g, now) })) };   // an old Kalshi price is worse than none
   S.slate = buildSlate(S.base, live); S.note = ''; if (S.view.game && !S.slate.games.some(g => g.id === S.view.game)) S.view = { ...S.view, game: null }; ping();
 }
@@ -51,8 +53,8 @@ async function selfRefresh() {
 }
 // From tip-off on, a game keeps the picks that were saved for it. They come with the live file. If one is missing, the night's own file has it.
 async function fillPicks() {
-  const { day, by, tries } = S.saved || {}, need = (S.live?.day === day ? S.live.games : []).filter(g => started({ state: 'pre', ...g }, Date.now()) && !by[g.id] && (tries[g.id] || 0) < 4); if (!need.length) return; need.forEach(g => { tries[g.id] = (tries[g.id] || 0) + 1; });
-  try { const got = savedPicks(await getJson(`${RAW}nights/${day}.json?t=${Math.floor(Date.now() / MIN)}`, { tries: 1 }), need); if (Object.keys(got).length && S.saved.day === day) { Object.assign(by, got); rebuild(); } } catch { /* the lists stay as they are now */ }
+  const { day, by, tries } = S.saved || {}, on = (S.live?.day === day ? S.live.games : []).filter(g => started({ state: 'pre', ...g }, Date.now())), old = on.length && !S.live.slips && !Object.keys(S.saved.slips).length && (tries.slips || 0) < 4; if (old) tries.slips = (tries.slips || 0) + 1; const need = (S.live?.day === day ? S.live.games : []).filter(g => started({ state: 'pre', ...g }, Date.now()) && !by[g.id] && (tries[g.id] || 0) < 4); if (!need.length && !old) return; need.forEach(g => { tries[g.id] = (tries[g.id] || 0) + 1; });
+  try { const night = await getJson(`${RAW}nights/${day}.json?t=${Math.floor(Date.now() / MIN)}`, { tries: 1 }), got = savedPicks(night, need), sl = savedSlips(night, on); if ((Object.keys(got).length || Object.keys(sl).length) && S.saved.day === day) { Object.assign(by, got); Object.assign(S.saved.slips, sl); rebuild(); } } catch { /* the lists stay as they are now */ }
 }
 let loading = null;
 export function refresh(force = false) { if (loading) return loading; set({ busy: true }); loading = doRefresh(force).finally(() => { loading = null; set({ busy: false, now: Date.now() }); }); return loading; }
@@ -122,7 +124,7 @@ export async function settle() {
     }
     for (const day of [...new Set(needClose(u).map(r => r.day))].slice(0, 3)) { let n = null; try { n = await getJson(`${RAW}nights/${day}.json`); } catch { /* maybe tomorrow */ } needClose(u).filter(r => r.day === day).forEach(r => { r.tried = (r.tried || 0) + 1; const q = kalshiAt(n?.games?.[r.gid]?.kal?.[`${r.pid}|${r.s}`], r.k, r.s); if (q) r.close = +q.p.toFixed(4); hit = true; }); }
     u.slips.forEach(s => { if (s.done) return; const L = s.legs; if (L.every(l => l.hit != null || l.void)) { const real = L.filter(l => !l.void); s.done = true; s.hit = real.length ? real.every(l => l.hit) : null; hit = true; } else if (s.hit == null && L.some(l => l.hit === false)) { s.hit = false; hit = true; } });
-    if (hit) save({ slips: [...u.slips], reads: [...u.reads], checks: [...u.checks], paper: S.user.paper.map(b => ({ ...b })) }); if (hit) refreshPaper();
+    if (hit) { const c = S.user; save({ slips: [...c.slips], reads: [...c.reads], checks: [...c.checks], paper: c.paper.map(b => ({ ...b })) }); refreshPaper(); }   // the lists as they are now: you may have added something while the scores loaded
   } finally { settling = false; }
 }
 const needClose = (u) => [...u.reads, ...u.checks].filter(r => !r.old && r.close == null && (r.tried || 0) < 4 && Date.now() - Date.parse(r.start) > 10 * MIN && ['PTS', 'REB', 'AST', '3PM', 'PRA'].includes(r.s));

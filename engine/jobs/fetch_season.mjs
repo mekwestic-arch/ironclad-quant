@@ -15,8 +15,10 @@ export async function fetchSeason(root, now = Date.now(), { from = null, log = c
   let added = 0, failed = 0;
   await pool(days, 4, async (d) => {
     const file = path.join(dir, `${d}.json`), day = readJson(file) || { v: 1, date: d, games: [], names: {} }, got = new Set(day.games.map(g => g.id));
-    const list = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`)).filter(g => g.done && !g.off && OK_TYPES.has(g.season) && TEAMS[g.home] && TEAMS[g.away] && !got.has(g.id)); if (!list.length) return;
-    let n = 0;
+    const done = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`)).filter(g => g.done && !g.off && OK_TYPES.has(g.season) && TEAMS[g.home] && TEAMS[g.away]), list = done.filter(g => !got.has(g.id)); let n = 0, fixed = 0;
+    // The league corrects a stat now and then in the days after a game, so the last two days are read once more. Lines and prices stay.
+    if (d >= addDays(today, -2)) await pool(done.filter(g => got.has(g.id)), 3, async (g) => { try { const s = parseSummary(await getJson(`${SITE}/summary?event=${g.id}`)), i = day.games.findIndex(x => x.id === g.id), old = day.games[i]; if (!s?.done || s.box.length < old.box.length) return; const { names, state, done: over, detail, ...keep } = s, next = { ...old, ...keep }; if (JSON.stringify(next) !== JSON.stringify(old)) { day.games[i] = next; fixed++; } } catch { /* the first reading stays */ } });
+    if (fixed) { writeJson(file, day); log(`${d}: ${fixed} box scores corrected`); } if (!list.length) return;
     await pool(list, 3, async (g) => {
       try {
         const s = parseSummary(await getJson(`${SITE}/summary?event=${g.id}`)); if (!s || !s.done || s.box.length < 14) { failed++; log(`incomplete page ${d} ${g.id} ${g.away}@${g.home}`); return; }

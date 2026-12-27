@@ -2,10 +2,13 @@
 import { TEAMS, teamName } from '../../engine/core/teams.mjs';
 import { STAT_NAME } from '../../engine/core/slate.mjs';
 import { centsToAm } from '../../engine/core/price.mjs';
-import { addDays, ordinal } from '../../engine/core/util.mjs';
+import { addDays, nameKey, ordinal } from '../../engine/core/util.mjs';
 export { STAT_NAME, ordinal, teamName, centsToAm };
 export const SHORT = { PTS: 'points', REB: 'rebounds', AST: 'assists', '3PM': 'threes', 'P+A': 'pts + ast', 'P+R': 'pts + reb', 'R+A': 'reb + ast', PRA: 'pts + reb + ast', STL: 'steals', BLK: 'blocks', 'S+B': 'stl + blk' };
 export const STAT_TAB = { PTS: 'Points', REB: 'Rebounds', AST: 'Assists', '3PM': 'Threes', 'P+A': 'Pts + ast', 'P+R': 'Pts + reb', 'R+A': 'Reb + ast', PRA: 'Pts + reb + ast', STL: 'Steals', BLK: 'Blocks', 'S+B': 'Stl + blk' };
+// Finds "PJ Washington", "Ja’Marr" with a curly apostrophe, "sixers" and "new york" as well as the exact spelling.
+const flat = (s) => ` ${nameKey(s)} `, CITY = { PHI: 'sixers philly', POR: 'blazers', CLE: 'cavs', DAL: 'mavs', MIN: 'wolves', GSW: 'warriors dubs' };
+export const findName = (q, name, team) => { const k = flat(q).trim(), t = TEAMS[team]; if (!k) return true; return flat(name).includes(` ${k}`) || flat(name).replace(/ /g, '').includes(k.replace(/ /g, '')) || (!!t && [team, t[1], t[2], `${t[1]} ${t[2]}`, ...(CITY[team] || '').split(' ')].filter(Boolean).some(x => (k.length < 4 ? flat(x).trim() === k : flat(x).includes(` ${k}`)))); };
 export const POS = { G: 'Guard', F: 'Forward', C: 'Center' }, POSS = { G: 'Guards', F: 'Forwards', C: 'Centers' };
 export const pc = (p, d = 0) => (p == null ? '' : `${(100 * p).toFixed(d)}%`);
 export const cents = (c) => `${c}¢`;
@@ -16,7 +19,7 @@ export const midDate = (k) => keyDate(k).toLocaleDateString([], { weekday: 'shor
 export const longDate = (k) => keyDate(k).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 export function dayTitle(day, games = []) {
   const md = day.slice(4), local = (t) => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }, today = local(Date.now()), on = games.length ? local(games[0].start) : day; if (md === '1225') return 'Christmas Day'; if (md === '0101') return "New Year's Day"; if (md === '1231') return "New Year's Eve";
-  if (on === today) return games.length && games.every(g => new Date(g.start).getHours() < 16) ? 'Today' : 'Tonight'; if (on === addDays(today, 1)) return 'Tomorrow'; if (on < today) return 'Last night'; return keyDate(on).toLocaleDateString([], { weekday: 'long' });
+  if (on === today) return games.length && games.every(g => new Date(g.start).getHours() < 16) ? 'Today' : 'Tonight'; if (on === addDays(today, 1)) return 'Tomorrow'; if (on === addDays(today, -1)) return 'Last night'; return keyDate(on).toLocaleDateString([], { weekday: 'long' });
 }
 export const ago = (min) => (!Number.isFinite(min) ? 'never' : min < 1.5 ? 'just now' : min < 60 ? `${Math.round(min)} min ago` : min < 60 * 36 ? `${Math.round(min / 60)} hour${Math.round(min / 60) === 1 ? '' : 's'} ago` : `${Math.round(min / 1440)} days ago`);
 export const legText = (l) => (l.side === 'U' ? `Under ${l.k - 0.5} ${STAT_NAME[l.s] || l.s}` : `${l.k}+ ${STAT_NAME[l.s] || l.s}`);

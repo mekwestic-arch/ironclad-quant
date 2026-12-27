@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { isOut } from '../../engine/core/espn.mjs';
-import { minutesOld, refresh } from './data.js';
+import { linesAt, minutesOld, refresh } from './data.js';
 import { S, VERSION, go, openSheet, toast, view } from './store.js';
 import { backupFile, restore, setting } from './user.js';
 import { Btn, Empty, Icon, Section, Seg, openPlayer } from './ui.jsx';
@@ -21,23 +21,23 @@ function Injuries() {
 const WORDS = [
   ['The matchup rank', 'All 30 defenses, ranked for one player and one stat. 1st is the toughest for him, 30th the softest. It mixes how the team defends his position, players with his style, its overall defense and its pace.'],
   ['The chance', 'How often this should hit. Kalshi’s middle price comes first because it was the best guide all season. DraftKings, with its margin taken out, fills the gaps.'],
-  ['Up to 43¢', 'The most to pay on Novig or Kalshi: 2¢ under the real chance, 3¢ if Kalshi’s number is estimated between two lines, 4¢ if only DraftKings has a price.'],
+  ['Up to 43¢', 'The most to pay on Novig or Kalshi: 2¢ under the real chance, 3¢ if Kalshi’s number is estimated between two lines, 4¢ if only DraftKings has a price. Their small fee comes on top. Sellers nearly always ask more than this, so the way to get it is to leave an order at this price and wait.'],
   ['20+', 'Twenty or more. The same bet as Over 19.5.'],
   ['Likely', 'The biggest number he still has a 72 to 90% chance to reach, in a decent matchup.'],
   ['Players with his style', 'Players whose shots come from the same spots in the same ways, with similar volume, passing and rebounding. The rank is how they did against that team, next to their usual.'],
   ['Likely defenders', 'Who took that kind of assignment the last two seasons. The first name is right about 4 times in 10, so use a tough one as a reason to pass, not a weak one as a reason to bet.'],
   ['Starter, bench', 'The five on the floor at tip-off are the starters; everyone else comes off the bench. Teams name them about 30 minutes before a game, so until then the site goes by recent games and who is out. “Starter” is right 98 times in 100, “Likely starter” about 6 in 10. Sixth man: the bench player with the most minutes.'],
-  ['Expected minutes', 'How long he should be on the floor tonight, overtime aside. Learned from five past seasons: his recent games, his role, who is out or back, rest and the spread. It listens most to the nights that looked like tonight, with the same teammates missing. On average it is off by about 4 minutes, because fouls, blowouts and injuries can’t be known before a game. It doesn’t change the chances or the picks.'],
+  ['Expected minutes', 'How long he should be on the floor tonight, overtime aside. Learned from five past seasons: his recent games, his role, who is out or back, rest and the spread. It listens most to the nights that looked like tonight, with the same teammates missing. On average it is off by about 4 minutes, because fouls, blowouts and injuries can’t be known before a game. It assumes he plays, and the last men on the bench often don’t, so a team’s numbers add up to more than 240. It doesn’t change the chances. A player expected to get under 20 minutes is left out of Matchups, Likely and Long shots.'],
   ['Hustle', 'A score from 0 to 100 for the last week: steals and blocks, rebounds, free throws and scoring per minute.'],
   ['The trained version', 'A second version of every number, learned from past seasons. It runs in the background until it proves itself. The Idea Lab shows how it is doing.'],
   ['On trial', 'The idea was written down first, and only games after that day count for or against it.'],
   ['Practice money', 'Play-money bets on Novig’s paper exchange. No real money moves.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],
-  ['Does this beat the books?', 'Not yet. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and the Novig check are for.']
+  ['Does this beat the books?', 'Not yet. At closing prices Matchups and Likely are a little behind this season, and Long shots are ahead on a handful of big hits, which can be luck. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and the Novig check are for.']
 ];
 const LOOKS = [['apple', 'Standard'], ['courtside', 'Courtside'], ['terminal', 'Terminal'], ['night', 'Starry night']];
 function Data() {
-  const b = S.base, l = S.live, nv = l?.games.filter(g => Object.keys(g.nov || {}).length).map(g => g.novAt).sort().at(-1), k = l?.games.map(g => g.kalAt).filter(Boolean).sort().at(-1), rows = [['Season stats', b ? `through ${shortDate(b.through)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(l.at)) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(l?.at) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 120], ['Prices from Novig', nv ? ago(minutesOld(nv)) : 'none posted', !nv || minutesOld(nv) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
+  const b = S.base, l = S.live, nv = l?.games.filter(g => Object.keys(g.nov || {}).length).map(g => g.novAt).sort().at(-1), k = l?.games.map(g => g.kalAt).filter(Boolean).sort().at(-1), rows = [['Season stats', b ? `through ${shortDate(b.through)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(linesAt())) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(linesAt()) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 120], ['Prices from Novig', nv ? ago(minutesOld(nv)) : 'none posted', !nv || minutesOld(nv) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
   return <Section title="Is everything up to date?"><ul class="status">{rows.map(([t, x, ok]) => <li key={t}><Icon n={ok ? 'check' : 'warn'} size={17} w={2.2} class={ok ? 'soft' : 'amber'} /><span>{t}</span><span class="note">{x}</span></li>)}</ul><Btn onClick={() => refresh(true)} disabled={S.busy}>{S.busy ? 'Updating' : 'Update now'}</Btn></Section>;
 }
 function Backup() {

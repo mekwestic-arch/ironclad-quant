@@ -69,6 +69,9 @@ export function buildBase(S, D, { defenders = null, upcoming = [], logN = 10, on
       players[id].mates = rot.map(q => (q === id ? 100 : Math.round(100 * share(q)))); const left = [0, 0, 0]; gone.forEach(([q, u]) => { const s = LEFT * share(q); if (s > 0.02) ['PTS', 'REB', 'AST'].forEach((k, i) => { left[i] += s * u[k]; }); }); if (left[0] >= 0.5) players[id].left = left.map(v => round(v, 1));
     });
   });
+  // Regulars who are healthy but whom the coach left on the bench in each of the team's last two games. Nobody should be told they are "back".
+  const lastTwo = {}; before(S.games, D).forEach(g => [g.home, g.away].forEach((t, s) => { (lastTwo[t] = [...(lastTwo[t] || []), [g, s]].slice(-2)); }));
+  recentTeams.forEach((ids, t) => { const l = lastTwo[t] || []; if (l.length < 2) return; const sat = (teams[t].rot || []).filter(q => l.every(([g, s]) => (g.dnp || []).some(([p, side, why]) => p === q && side === s && /coach/i.test(why)))); if (sat.length) teams[t].sat = sat; });
   // With and without: what he did in games a big-minutes teammate missed.
   recentTeams.forEach((ids, t) => {
     const stars = ids.filter(id => players[id].u?.[0] >= 24), tg = new Set(before(S.byTeam.get(t), D).map(g => g.gid));

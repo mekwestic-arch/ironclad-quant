@@ -30,3 +30,5 @@ export function countAtLeast(k, mu, varr) {
   for (let i = 1; i < k; i++) { q *= (r + i - 1) / i * (1 - p); acc += q; }
   return clamp(1 - acc, 0, 1);
 }
+
+export const thisWeek = (at, now) => { const d = new Date(now), w = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 4) % 7); return Date.parse(at) >= w; };   // did it already practice since this week's Wednesday?

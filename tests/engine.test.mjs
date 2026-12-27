@@ -133,7 +133,7 @@ test('a night that really ran is graded from its saved picks, all five checks', 
 test('live chances behave', () => {
   const at = (o) => liveChance({ stat: 'PTS', k: 20, mean: 20, usualMin: 34, has: 10, min: 17, period: 2, seconds: 0, ...o }).p; assert.equal(at({ has: 20 }), 1); assert.equal(at({ done: true }), 0); assert.ok(at({ has: 14 }) > at({ has: 10 }) && at({ has: 10 }) > at({ has: 5 })); assert.ok(at({ period: 3 }) < at({ period: 2 })); assert.ok(at({ period: 4, seconds: 300, margin: 25, min: 28, has: 15 }) < at({ period: 4, seconds: 300, margin: 3, min: 28, has: 15 })); assert.ok(at({ fouls: 5 }) < at({ fouls: 1 })); assert.deepEqual(clockOf(5, 300), { played: 48, togo: 5 }); assert.deepEqual(clockOf(1, 720), { played: 0, togo: 48 }); assert.ok(at({ has: 0, min: 0, period: 1, seconds: 720 }) > 0.4);
 });
-test("this season's numbers quoted on the site", { skip: S.through !== '20261223' }, () => { const j = readJson(path.join(ROOT, 'data/site/record.json')); assert.deepEqual([j.sum.match.hits, j.sum.match.n, Math.round(j.sum.match.exp)], [279, 539, 264]); assert.deepEqual([j.sum.likely.hits, j.sum.likely.n], [402, 504]); });
+test("this season's numbers quoted on the site", { skip: S.through !== '20261223' }, () => { const j = readJson(path.join(ROOT, 'data/site/record.json')); assert.deepEqual([j.sum.match.hits, j.sum.match.n, Math.round(j.sum.match.exp)], [266, 538, 262]); assert.deepEqual([j.sum.likely.hits, j.sum.likely.n], [404, 504]); });
 export { likelyRung, legOf, nightLists, before };
 
 // ---------------------------------------------------------------- Novig and the ideas on trial
@@ -283,7 +283,7 @@ test('minutes: graded by hand', () => {
 });
 test('minutes: the live job adds them, keeps them after tip, saves them, and a broken model hurts nothing', async () => {
   const kit = await minutesKit(ROOT, Date.parse('2026-12-24T23:00Z')); assert.equal(kit.through, S.through); const live = structuredClone(xmas); live.games.forEach(g => { delete g.mn; }); const b0 = readJson(path.join(ROOT, 'data/site/base.json')); addMinutes(kit, b0, live, () => {}); live.games.forEach((g, i) => { assert.ok(Object.keys(g.mn.p).length > 18); assert.deepEqual(g.mn, xmas.games[i].mn, 'same input, same minutes'); live.inj.filter(x => E.isOut(x.status)).forEach(x => assert.ok(!g.mn.p[x.pid], x.name)); });
-  const s = buildSlate(b0, JSON.parse(JSON.stringify(live))); assert.ok([...s.players.values()].filter(w => w.mn).length > 0.95 * s.players.size); const was = buildSlate(b0, { ...live, games: live.games.map(({ mn, ...g }) => g) }); assert.deepEqual(matchups(s).map(p => p.id), matchups(was).map(p => p.id)); assert.deepEqual(s.plays, was.plays, 'the picks and chances do not move');
+  const s = buildSlate(b0, JSON.parse(JSON.stringify(live))); assert.ok([...s.players.values()].filter(w => w.mn).length > 0.95 * s.players.size); const was = buildSlate(b0, { ...live, games: live.games.map(({ mn, ...g }) => g) }); assert.deepEqual(s.plays, was.plays, 'the chances do not move'); [matchups, likely, longShots].forEach(f => { assert.ok(f(s).every(p => s.players.get(p.pid).mn[0] >= 20), 'nobody expected to play little'); }); assert.ok(matchups(was).filter(p => s.players.get(p.pid).mn[0] >= 20).every(p => matchups(s).some(q => q.id === p.id)), 'the others stay');
   // one game begins: its minutes stay, the others follow the news
   const boards = { 20261225: live.games.map((g, i) => ({ ...g, state: i ? 'pre' : 'in', done: false, off: false, season: 2 })) }, now = Date.parse(live.games[1].start) - 6e5, inj = live.inj.map(x => ({ ...x, teamName: '' })), next = buildLive({ base: b0, boards, injuries: inj, prev: live, now }); assert.equal(next.games[0].lock, 1); assert.deepEqual(next.games[0].mn, live.games[0].mn);
   const t = next.games[1].home, star = +Object.entries(next.games[1].mn.p).filter(([p]) => b0.players[p].t === t).sort((a, b) => b[1][0] - a[1][0])[0][0], news = buildLive({ base: b0, boards, injuries: [...inj, { pid: star, name: 'x', team: t, status: 'Out', note: '', what: '', back: null, at: null }], prev: live, now }); addMinutes(kit, b0, news, () => {}); assert.deepEqual(news.games[0].mn, live.games[0].mn, 'settled at tip'); assert.ok(!news.games[1].mn.p[star] && news.games[1].mn.out[t].includes(star));
@@ -311,4 +311,37 @@ test('minutes: the live job picks up days the nightly job saved after it began',
     const same = MN.bookOf(S, null, mnModel.last); assert.equal(k.book.n, same.n); const notes = [], k2 = await minutesKit(root, Date.parse('2026-12-24T18:00Z'), { get: async () => { throw new Error('down'); }, log: (...a) => notes.push(a.join(' ')) }); assert.equal(k2.through, days.at(-1).date); assert.equal(notes.length, 1);
     fs.rmSync(path.join(root, 'data/train/minutes.json')); assert.equal(await minutesKit(root, Date.now(), { get }), null);
   } finally { if (was == null) delete process.env.GITHUB_REPOSITORY; else process.env.GITHUB_REPOSITORY = was; fs.rmSync(root, { recursive: true }); }
+});
+
+// ---------------------------------------------------------------- what the eight checks of Dec 26 found
+import zlib from 'node:zlib'; import { savedSlips } from '../engine/core/night.mjs'; import { withoutVoid } from '../engine/core/replay.mjs'; import { pastSeasons } from '../engine/jobs/train.mjs';
+test('the replay prices every line at its closing number, not the opening one', () => {
+  const D = S.through, sl = nightSlate(S, D, defenders).slate, by = new Map(S.games.filter(g => g.d === D).flatMap(g => g.props.map(p => [`${g.id}|${p[0]}|${p[1]}`, p]))); let moved = 0;
+  sl.plays.forEach(p => { const x = by.get(p.id); assert.equal(p.line, x[2]); assert.equal(p.over, x[3]); assert.equal(p.open[0], x[5]); if (x[5] != null && x[5] !== x[2]) moved++; }); assert.ok(moved > 20, `${moved} lines moved`);
+  let c = 0, o = 0; S.games.forEach(g => { const box = new Map(g.box.map(r => [r[E.B.pid], r])); g.props.forEach(p => { const r = box.get(p[0]); if (!r || p[5] == null || p[5] === p[2]) return; const v = E.statOf(r, p[1]); c += Math.abs(v - p[2]); o += Math.abs(v - p[5]); }); }); assert.ok(c < o, 'the closing line is the closer one');
+});
+test('past seasons are turned to closing line first', () => {
+  const dir = fs.mkdtempSync('/tmp/past-'); fs.writeFileSync(path.join(dir, '2025.json.gz'), zlib.gzipSync(JSON.stringify([{ date: '20260101', games: [{ id: 1, props: [[7, 'PTS', 19.5, -115, -105, 20.5, -110, -118]] }] }]))); assert.deepEqual(pastSeasons(dir)[0].days[0].games[0].props, [[7, 'PTS', 20.5, -110, -118, 19.5, -115, -105]]); fs.rmSync(dir, { recursive: true });
+});
+test('a healthy teammate the coach keeps on the bench is not "back"', () => {
+  const t = Object.keys(base.teams).find(q => base.teams[q].sat?.length); if (!t) return; const q = base.teams[t].sat[0], me = Object.entries(base.players).find(([id, p]) => p.t === t && +id !== q && p.u?.[0] >= 20), b = structuredClone(base); b.teams[t].sat = []; const a = M.outLift(base, +me[0], me[1], 'PTS', []), w = M.outLift(b, +me[0], me[1], 'PTS', []); assert.ok(!a.back.includes(q) && !a.who.includes(q)); assert.ok(a.v >= w.v - 1e-9); assert.equal(a.up, w.up);
+});
+test('a postponed game does not freeze the slips, a started one does', () => {
+  const s = structuredClone(xmas), b = readJson(path.join(ROOT, 'data/site/base.json')), t0 = Math.min(...s.games.map(g => Date.parse(g.start))); s.games.forEach(g => { delete g.lock; }); const one = updateNight(null, buildSlate(b, s), t0 - 36e5), key = Object.keys(one.slips)[0], gid = one.slips[key].legs[0][5];
+  const off = updateNight(one, buildSlate(b, { ...s, games: s.games.filter(g => g.id !== gid) }), t0 - 30 * 6e4); assert.ok(off.slips[key].legs.every(l => l[5] !== gid), 'rebuilt without the postponed game');
+  const on = { ...s, games: s.games.map(g => (g.id === gid ? { ...g, lock: 1 } : g)) }, later = updateNight(one, buildSlate(b, on), t0 - 20 * 6e4); assert.deepEqual(later.slips[key], one.slips[key]); assert.ok(savedSlips(later, on.games.filter(g => g.lock))[key]); assert.deepEqual(savedSlips(later, []), {});
+});
+test('a leg that does not count makes the slip a smaller one', () => {
+  near(withoutVoid(0.5, [{ hit: true, p: 0.8 }, { hit: true, p: 0.8 }, { hit: null, p: 0.78125 }]), 0.64); assert.equal(withoutVoid(0.5, [{ hit: true, p: 0.7 }]), 0.5); assert.equal(checklist({ saved: 5, games: 4, lists: [{ n: 0, hits: 0, exp: 0, units: 0, sd: 0 }], board: { n: 0, units: 0 }, clv: null })[0], true);
+});
+test('a payout typed by hand', () => {
+  [['3.2', 3.2], ['3.2x', 3.2], ['+150', 2.5], ['-110', 1 + 100 / 110], ['−200', 1.5], ['40¢', 2.5], ['40c', 2.5]].forEach(([t, v]) => near(P.readPay(t), v)); near(P.readPay('150', 2.4), 2.5); near(P.readPay('150', 140), 150); near(P.readPay('150x', 2), 150); ['', 'abc', '1', '0.8', '+50', '0¢', '1.2.3', '-', '120¢'].forEach(t => assert.equal(P.readPay(t), null, t));
+});
+test('an empty lines page and old Kalshi prices', () => {
+  const b = readJson(path.join(ROOT, 'data/site/base.json')), first = Date.parse(xmas.games[0].start), now = first - 36e5, iso = (m) => new Date(now - m * 6e4).toISOString(), prev = { ...structuredClone(xmas), games: xmas.games.map(g => ({ ...g, lock: undefined, linesAt: iso(6), kalAt: iso(6) })) }, boards = { [xmas.day]: xmas.games.map(g => ({ ...g, state: 'pre', done: false, off: false, season: 2 })) }, go = (p, props) => buildLive({ base: b, boards, props, prev: p, now });
+  const empty = Object.fromEntries(xmas.games.map(g => [g.id, { main: [], miles: [] }])), a = go(prev, empty); a.games.forEach((g, i) => { assert.deepEqual(g.main, prev.games[i].main); assert.deepEqual(g.kal, prev.games[i].kal); });
+  const old = { ...prev, games: prev.games.map(g => ({ ...g, linesAt: iso(150), kalAt: iso(50) })) }, c = go(old, empty); c.games.forEach(g => { assert.deepEqual(g.main, []); assert.deepEqual(g.kal, {}); assert.equal(g.kalAt, null); });
+});
+test('practice runs once per week, from Wednesday on', () => {
+  const T = (a, n) => U.thisWeek(a, Date.parse(n)); assert.equal(T('2026-12-26T20:00Z', '2026-12-30T10:00Z'), false); assert.equal(T('2026-12-30T10:10Z', '2026-12-31T11:00Z'), true); assert.equal(T('2026-12-30T10:10Z', '2027-01-05T09:00Z'), true); assert.equal(T('2026-12-30T10:10Z', '2027-01-06T09:00Z'), false);
 });

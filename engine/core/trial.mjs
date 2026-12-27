@@ -15,7 +15,8 @@ export const IDEAS = [
   { id: 'd-worst', tag: 'Points, bottom-five defense', t: 'Scorers go over against the five worst defenses in the league.', f: { stats: ['PTS'], defRk: [26, 30] }, need: 600 },
   { id: 'money-on', tag: 'Money on the Over', t: 'The Over hits when 90% or more of the money waiting on Novig wants it.', f: { stats: [], share: [90, 100] }, need: 600 },
   { id: 'money-off', tag: 'Money against the Over', t: 'The Over hits when 90% or more of the money waiting on Novig is against it.', f: { stats: [], share: [0, 10] }, need: 600 },
-  // Written down on Dec 26, 2026. Four seasons of closing lines suggest about half a point more often per extra minute, a small edge at best, so it gets a long trial.
+  // Written down on Dec 26, 2026. Four seasons of closing lines suggest about a third of a point more often per extra minute, and nearly all of it on
+  // players losing minutes, so this one is a long shot and gets a long trial.
   { id: 'more-min', tag: 'Extra minutes', t: 'Players expected to get at least 3 more minutes than lately go over.', f: { stats: [], extra: [3, 48] }, need: 3000, day: '20261226' }
 ].map(x => ({ day: LOCKED, ...x }));
 

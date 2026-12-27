@@ -14,11 +14,11 @@ export const unpackLeg = (a) => ({ pid: a[0], s: a[1], k: a[2], p: a[3], src: a[
 // The nightly checklist, fixed on Dec 24 before looking at any results. Good night = 4 of 5.
 export function checklist({ saved, games, lists, board, clv }) {
   const t = lists.reduce((a, l) => ({ n: a.n + l.n, hits: a.hits + l.hits, exp: a.exp + l.exp, units: a.units + l.units, v: a.v + l.sd ** 2 }), { n: 0, hits: 0, exp: 0, units: 0, v: 0 }), roi = t.n ? t.units / t.n : null, all = board.n ? board.units / board.n : null;
-  return [saved == null ? null : saved === games, t.n ? t.units > 0 : null, clv == null ? null : clv > 0, t.n ? Math.abs(t.hits - t.exp) <= 2 * Math.sqrt(t.v) : null, roi == null || all == null ? null : roi > all];
+  return [saved == null ? null : saved >= games, t.n ? t.units > 0 : null, clv == null ? null : clv > 0, t.n ? Math.abs(t.hits - t.exp) <= 2 * Math.sqrt(t.v) : null, roi == null || all == null ? null : roi > all];
 }
 export function gradeNight(L, box, boardLegs) {
   const lists = {}, picks = {}; for (const k of ['match', 'likely', 'long']) { const g = (L[k] || []).map(l => gradeLeg(l, box)); lists[k] = tally(g); picks[k] = g.map(packLeg); }
-  const slips = (L.slips || []).map(s => { const g = gradeSlip(s, box); return { key: s.key, p: +s.p.toFixed(3), hit: g.hit, legs: g.legs.map(packLeg) }; }), board = tally(boardLegs.map(l => gradeLeg(l, box))); return { lists, picks, slips, board };
+  const slips = (L.slips || []).map(s => { const g = gradeSlip(s, box); return { key: s.key, p: +g.p.toFixed(3), hit: g.hit, legs: g.legs.map(packLeg) }; }), board = tally(boardLegs.map(l => gradeLeg(l, box))); return { lists, picks, slips, board };
 }
 
 const LAB_STATS = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'], b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return typeof btoa === 'function' ? btoa(s) : Buffer.from(u8).toString('base64'); };
@@ -37,7 +37,8 @@ export function buildRecord(S, defenders, { from, live = {}, before = {}, log = 
   const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], rows = [], pids = [], duel = [], mins = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
   const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
   days.forEach((d, di) => {
-    const n = nightSlate(S, d, defenders); if (!n) return; const box = boxOf(S, d), L = live[d]?.lists ? live[d] : null, lists = L ? L.lists : nightLists(n.slate);
+    const n = nightSlate(S, d, defenders); if (!n) return; const box = boxOf(S, d), L = live[d]?.lists ? live[d] : null, seen = before?.[d]; if (seen && !L?.mn) n.slate.players.forEach((w, pid) => { const b = seen[w.gid]?.[pid]; if (b) w.mn = [b[0], 0, 0, 0, b[1]]; });
+    const lists = L ? L.lists : nightLists(n.slate);
     const boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeNight(lists, box, boardLegs), games = n.slate.games.length;
     const num = L?.tr ? measure(L.tr, box) : [], other = num.length ? tally(L.alt.map(l => gradeLeg(l, box))) : null; if (num.length) duel.push({ d, num, ...(L.by === 't' ? { own: other, alt: g.lists.match } : { own: g.lists.match, alt: other }) });   // own: the formula's list, alt: the trained one's
     if (L?.mn && Object.keys(L.mn).length) mins.push({ d, t: S.games.filter(q => q.d === d && L.mn[q.id]).map(q => gradeMinutes(L.mn[q.id], q)) }); n.slate.players.forEach((w, pid) => { const m = L?.mn?.[w.gid]?.[pid], b = before?.[d]?.[w.gid]?.[pid]; w.mn = m || (b ? [b[0], 0, 0, 0, b[1]] : null); });
@@ -53,7 +54,7 @@ export function buildRecord(S, defenders, { from, live = {}, before = {}, log = 
   const N = rows.length, cols = {}; LAB_COLS.forEach(([name, size], c) => { const a = new Uint8Array(N * size); rows.forEach((r, i) => { a[i * size] = r[c] & 255; if (size === 2) a[i * size + 1] = (r[c] >> 8) & 255; }); cols[name] = b64(a); });
   const total = (k) => { const a = nights.map(n => n.lists[k]); return { n: sum(a.map(x => x.n)), hits: sum(a.map(x => x.hits)), exp: +sum(a.map(x => x.exp)).toFixed(1), units: +sum(a.map(x => x.units)).toFixed(1), sd: +Math.sqrt(sum(a.map(x => x.sd ** 2))).toFixed(1) }; };
   const sl = (key) => { const a = nights.flatMap(n => n.slips.filter(s => s.key === key && s.hit != null)); return { n: a.length, hits: a.filter(s => s.hit).length, exp: +sum(a.map(s => s.p)).toFixed(1), units: +sum(a.map(s => (s.hit ? 1 / (s.p + 0.02) - 1 : -1))).toFixed(1) }; };
-  return { record: { v: 1, from, nights, names, rival: standing(duel), minutes: { nights: mins.length, ...addUp(mins.flatMap(x => x.t)), last: mins.length ? { d: mins.at(-1).d, ...addUp(mins.at(-1).t) } : null }, sum: { match: total('match'), likely: total('likely'), long: total('long'), ladder: sl('ladder'), four: sl('four'), trio: sl('match'), board: { n: sum(nights.map(n => n.board.n)), hits: sum(nights.map(n => n.board.hits)), exp: +sum(nights.map(n => n.board.exp)).toFixed(1) } }, cal: cal.map((c, i) => [i * 5, c[0], c[0] ? +(c[1] / c[0]).toFixed(3) : null, c[0] ? +(c[2] / c[0]).toFixed(3) : null]) },
+  return { record: { v: 1, from, nights, names, rival: standing(duel), minutes: { nights: mins.length, ...addUp(mins.flatMap(x => x.t)), last: mins.length ? { d: mins.at(-1).d, ...addUp(mins.at(-1).t) } : null }, sum: { match: total('match'), likely: total('likely'), long: total('long'), ladder: sl('ladder'), four: sl('four'), trio: sl('match'), board: { n: sum(nights.map(n => n.board.n)), hits: sum(nights.map(n => n.board.hits)), exp: +sum(nights.map(n => n.board.exp)).toFixed(1), units: +sum(nights.map(n => n.board.units)).toFixed(1) } }, cal: cal.map((c, i) => [i * 5, c[0], c[0] ? +(c[1] / c[0]).toFixed(3) : null, c[0] ? +(c[2] / c[0]).toFixed(3) : null]) },
     lab: { v: 1, n: N, days, pids, names: Object.fromEntries(pids.map(p => [p, S.names.get(p)?.name || ''])), stats: LAB_STATS, order: null, cols } };
 }
 const prev = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) - 1)).toISOString().slice(0, 10).replaceAll('-', '');

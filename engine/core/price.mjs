@@ -45,3 +45,11 @@ export function readPrice(raw) {
   if (/^[+-]/.test(s)) return null; const c = n < 1 ? n * 100 : n; return c >= 1 && c <= 99 ? +c.toFixed(1) : null;
 }
 export function judge(cents, q) { const gap = +(100 * q.p - cents).toFixed(1), need = MARGIN[q.src]; return { good: gap >= need - 1e-9, gap, need }; }
+
+// A payout typed by hand -> how many times the stake comes back: 3.2, 3.2x, +150, -110, 40¢. A bare number of 100 or more can be odds or a
+// multiple; the one nearer to the fair payout wins. Null when it can't be a payout.
+export function readPay(raw, fair = 3) {
+  const s = String(raw ?? '').trim().replace(/[\s,$]/g, '').replace(/^[−–]/, '-'); if (!s) return null; const am = (v) => (v >= 100 ? 1 + v / 100 : v <= -100 ? 1 + 100 / -v : null);
+  if (/^[+-]\d+(\.\d+)?$/.test(s)) return am(+s); const c = /^(\d+(?:\.\d+)?)(¢|c)$/i.exec(s); if (c) return +c[1] > 0 && +c[1] < 100 ? 100 / +c[1] : null;
+  const m = /^(\d*\.?\d+)(x?)$/i.exec(s); if (!m) return null; const v = +m[1]; if (!(v > 1) || v > 1e5) return null; if (m[2] || v < 100) return v; const o = am(v), far = (q) => Math.abs(Math.log(q / fair)); return far(o) < far(v) ? o : v;
+}
