@@ -2,6 +2,7 @@ import { TAG, pickList, tagsOf } from '../../engine/core/lists.mjs';
 import { reasons } from '../../engine/core/matchup.mjs';
 import { isOn, isOver, isPre, minutesOld, nowOf, refresh, winOf } from './data.js';
 import { S, go, view } from './store.js';
+import { addDays } from '../../engine/core/util.mjs';
 import { AddBtn, Btn, Chip, Empty, Flag, Icon, Prog, Rank, Ruler, Score, Seg, Surf, Who, legFrom, openMatch } from './ui.jsx';
 import { SURFACE, ago, dayShort, keyDate, localDay, pc, plural, roundOf, seed, sky, time, when } from './fmt.js';
 
@@ -37,7 +38,7 @@ function Events() {
 
 // ---------------------------------------------------------------- the lists
 const LISTS = [['under', 'Underrated'], ['match', 'Matchups'], ['likely', 'Likely'], ['all', 'All']];
-const NOTE = { under: 'Players who should win more often than their price says. This list came out ahead after costs in 18 months of tests.', match: 'Soft opponents on this surface, 55 to 80% to win, with the facts on their side.', likely: '80% or better to win, and nothing against it. % is the real chance, “up to” the most to pay.', all: 'Every match, with the chance of each player. Ranks are the opponent: 100th is the easiest.' };
+const NOTE = { under: 'Players who should win more often than their price says. This list came out ahead after costs in 18 months of replayed matches, mostly on underdogs. Live results decide.', match: 'Soft opponents on this surface, 55 to 80% to win, with the facts on their side.', likely: '80% or better to win, and nothing against it. % is the real chance, “up to” the most to pay.', all: 'Every match, with the chance of each player. Ranks are the opponent: 100th is the easiest.' };
 export function pickLists() { const sl = S.slate; if (sl._lists) return sl._lists; return (sl._lists = Object.fromEntries(['under', 'match', 'likely', 'second'].map(k => [k, pickList(sl.sides, k)]))); }
 function Done({ s }) { const w = winOf(s.m), hit = w == null || w === 0 ? null : (w === 1) === (s.i === 0); return <div class="row"><button class="row-main" onClick={() => openMatch(s.id)}><Flag c={s.pl.c} size={30} /><span class="row-text"><strong>{s.pl.n}</strong><span>{pc(s.p)} to beat {s.foe.n}</span></span><span class="row-side"><strong class={hit ? 'soft' : hit === false ? 'tough' : ''}>{w === 0 ? 'Off' : hit == null ? 'Waiting' : hit ? 'Won' : 'Lost'}</strong><span class="note"><Score m={s.m} i={s.i} /></span></span></button></div>; }
 function Cards({ list, split = false }) {
@@ -63,8 +64,8 @@ function All() {
 }
 // Nothing on for days: say when it starts again, and give him something to look at.
 export function Off() {
-  const soon = (S.live?.soon || []).filter(e => e.d >= localDay(Date.now())), dayOf = (e, o) => keyDate(e.d).toLocaleDateString([], o), un = Object.entries(S.base.players).filter(([, p]) => p.rk && p.rk <= 60).map(([id, p]) => ({ id, p, l: p.W >= 2.5 ? p.L / (p.W + 4) : 0 })).sort((a, b) => a.l - b.l).slice(0, 6), first = soon[0];
-  return <><Empty title="No matches in the next few days">{first ? `Next up: ${first.ev}, from ${dayOf(first, { weekday: 'long', month: 'long', day: 'numeric' })}. ` : ''}Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows every pick from the past season.<br /><Btn onClick={() => go('record')}>Look at past days</Btn></Empty>
+  const soon = (S.live?.soon || []).filter(e => e.d >= localDay(Date.now())), dayOf = (e, o) => keyDate(e.d).toLocaleDateString([], o), early = (e) => (e.ev === 'United Cup' && new Date().getTimezoneOffset() >= 180 ? ` (in Australia, so ${keyDate(addDays(e.d, -1)).toLocaleDateString([], { weekday: 'long' })} evening here)` : ''), un = Object.entries(S.base.players).filter(([, p]) => p.rk && p.rk <= 60).map(([id, p]) => ({ id, p, l: p.W >= 2.5 ? p.L / (p.W + 4) : 0 })).sort((a, b) => a.l - b.l).slice(0, 6), first = soon[0];
+  return <><Empty title="No matches in the next few days">{first ? `Next up: ${first.ev}, from ${dayOf(first, { weekday: 'long', month: 'long', day: 'numeric' })}${early(first)}. ` : ''}Picks show up here by themselves once Kalshi opens the first matches, usually the day before. Until then, the Record tab shows the picks these rules would have made over the past 18 months.<br /><Btn onClick={() => go('record')}>Look at past days</Btn></Empty>
     {soon.length > 0 && <><h2 class="minor">Coming up</h2><div class="group">{soon.slice(0, 8).map(e => <div class="row plain" key={e.ev + e.d}><span class="row-text"><strong>{e.ev}</strong><span><Surf sf={e.sf}>{SURFACE[e.sf]}</Surf>, {e.sex === 'mw' ? 'men and women' : e.sex === 'm' ? 'men' : 'women'}</span></span><span class="row-side"><strong>{dayOf(e, { month: 'short', day: 'numeric' })}</strong></span></div>)}</div></>}
     <h2 class="minor">Better than their results</h2><p class="note key">Top-60 players who finished the season unlucky: they won more points than their wins show. That tends to even out.</p><div class="group">{un.map(({ id, p }) => <div class="row" key={id}><button class="row-main" onClick={() => openP(id)}><Flag c={p.c} /><span class="row-text"><strong>{p.n}</strong><span>Ranked {p.rk}, {p.wl ? `${p.wl[0]} wins and ${p.wl[1]} losses in a year` : ''}</span></span></button></div>)}</div></>;
 }

@@ -129,6 +129,6 @@ export async function settle() {
     items.forEach(l => { const doc = docs.get(l) || null, r = resultOf(l, doc); if (r != null) { hit = true; if (r < 0) l.void = true; else l.hit = r === 1; const { sets } = rowOf(l, doc); if (sets?.length) l.sets = sets; } else if (now - Date.parse(l.start) > 7 * 24 * H) { l.void = true; hit = true; } });
     need.forEach(r => { const doc = docs.get(r); if (!doc) return; const { q } = rowOf(r, doc); r.tried = (r.tried || 0) + 1; if (q) { const k = (q[0] + q[1]) / 200; r.close = +(r.i ? 1 - k : k).toFixed(4); } hit = true; });
     u.slips.forEach(s => { if (s.done) return; const l = s.legs; if (l.every(x => x.hit != null || x.void)) { const real = l.filter(x => !x.void); s.done = true; s.hit = real.length ? real.every(x => x.hit) : null; hit = true; } else if (s.hit == null && l.some(x => x.hit === false)) { s.hit = false; hit = true; } });
-    if (hit) save({ slips: [...u.slips], reads: [...u.reads], checks: [...u.checks] });
+    if (hit) { const c = S.user; save({ slips: [...c.slips], reads: [...c.reads], checks: [...c.checks] }); }   // the lists as they are now: you may have added something while the results loaded
   } finally { settling = false; }
 }

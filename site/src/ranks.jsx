@@ -8,7 +8,7 @@ import { Fresh, Top } from './today.jsx';
 import { SURFACE, pc, when } from './fmt.js';
 
 const PART = [['all', 'Overall'], ['serve', 'Serve'], ['ret', 'Return']];
-const ABOUT = { all: 'The number is how often he would beat a middling top-100 player on this surface.', serve: 'The number is the share of points won on serve against an average returner.', ret: 'The number is the share of points won on return against an average server.' };
+const ABOUT = { all: 'The number is how often a player would beat a middling top-100 player on this surface.', serve: 'The number is the share of points won on serve against an average returner.', ret: 'The number is the share of points won on return against an average server.' };
 export const mainSurface = () => { const c = {}; (S.slate?.matches || []).filter(m => !isOver(m) && m.lv >= 2).forEach(m => { c[m.sf] = (c[m.sf] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || 'H'; };
 export function cell(id, sf, part) { const p = S.base.players[id], sex = id[0], s = SF[sf], mu = SRV[sex].mu[s], y = yard(sex, s), m = (l) => l[l.length >> 1] || 0; if (part === 'all') return against(id, sf)?.win ?? null; return part === 'serve' ? mu + serveOn(p, s) - m(y.ret) : 1 - (mu + m(y.serve) - returnOn(p, s)); }
 export function Ranks() {

@@ -24,7 +24,8 @@ export const ageAt = (p, t) => (p?.b ? (t - p.b) / (365.25 * DAY) : null);
 export function facts(A, B, sex, sf, t) {
   const s = SF[sf], day = t / DAY, g = gaps(A, B, sex, s, day), aa = ageAt(A, t), ab = ageAt(B, t), la = luckOf(A, day), lb = luckOf(B, day), ra = restOf(A, day), rb = restOf(B, day), yes = (v) => (v ? 1 : 0), idle = (r) => yes(r >= 21 && r <= 60), away = (r) => yes(r > 60), yo = (a) => clamp(25 - (a ?? 25), 0, 6), old = (a) => clamp((a ?? 26) - 31, 0, 7), rk = (w) => clamp(w?.rk || 600, 1, 1200);
   const z3 = logit(clamp(matchWin(g.ea, g.eb, 3), 1e-5, 1 - 1e-5)), elo = g.ze * LAM[sex], sr = z3 * SRK[sex], m14 = (p) => clamp(minutesIn(p, day, 14), 0, 600) / 200;
-  return { ...g, elo, sr, points: sr - elo, luck: la == null || lb == null ? 0 : la - lb, la, lb, surface: g.oe * LAM[sex], young: yo(aa) - yo(ab), old: old(ab) - old(aa), idle: idle(ra) - idle(rb), away: away(ra) - away(rb), rhythm: m14(A) - m14(B), newer: yes(A.K < 60) - yes(B.K < 60), rank: Math.log(rk(B) / rk(A)), aa, ab, ra, rb };
+  const rusty = ra >= 21 && rb >= 21;                        // both back from a break (every January): nothing in the tests says the longer one is better or worse off
+  return { ...g, elo, sr, points: sr - elo, luck: la == null || lb == null ? 0 : la - lb, la, lb, surface: g.oe * LAM[sex], young: yo(aa) - yo(ab), old: old(ab) - old(aa), idle: rusty ? 0 : idle(ra) - idle(rb), away: away(ra) - away(rb), rhythm: m14(A) - m14(B), newer: yes(A.K < 60) - yes(B.K < 60), rank: Math.log(rk(B) / rk(A)), aa, ab, ra, rb };
 }
 export const nudge = (f, rule = RULE) => rule.points * f.points + rule.luck * f.luck + rule.surface * f.surface + rule.young * f.young + rule.idle * f.idle;
 // ---------------------------------------------------------------- one finished match goes in (walkovers don't count)
