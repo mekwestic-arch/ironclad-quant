@@ -3,9 +3,9 @@
 import { chanceAll } from './slips.mjs';
 import { KINDS, LADDER_MIN, likelyRung, scoreOf } from './slate.mjs';
 
-export const MATCH_MIN_RANK = 19, LIKELY_MIN_RANK = 15, MIN_MINUTES = 22;
+export const MATCH_MIN_RANK = 19, LIKELY_MIN_RANK = 15, MIN_MINUTES = 22, MIN_TONIGHT = 20;   // his recent average, and what he is expected to play tonight
 const SHARE = 0.4;
-const ok = (S, p) => { const w = S.players.get(p.pid); return w && !w.status && (w.pl.u?.[0] ?? 0) >= MIN_MINUTES; };
+const ok = (S, p) => { const w = S.players.get(p.pid); return w && !w.status && (w.pl.u?.[0] ?? 0) >= MIN_MINUTES && (w.mn?.[0] ?? MIN_TONIGHT) >= MIN_TONIGHT; };
 
 function mixed(cands, n, S, { perTeam = 2 } = {}) {        // cands: best first; takes turns so no stat, team or game takes over
   const out = [], stat = {}, team = {}, game = {}, used = new Set(), half = Math.ceil(n / 2), isCombo = (s) => s.includes('+') || s === 'PRA'; let combos = 0; const games = new Set(cands.map(c => c.gid)).size || 1, cap = Math.max(2, Math.ceil(n * SHARE)), perGame = Math.max(3, Math.ceil(1.6 * n / games));
@@ -40,7 +40,7 @@ export function readySlips(S, { lk = likely(S), mt = matchups(S) } = {}) {
   const out = [];
   const byScore = [...mt].sort((a, b) => scoreOf(b) - scoreOf(a)), pick = (list, n) => { const legs = [], used = new Set(), pid = new Set(); const spread = new Set(list.map(p => p.gid)).size >= n; for (const relax of [false, true]) for (const p of list) { if (legs.length >= n) break; if (pid.has(p.pid) || (used.has(p.gid) && !(relax && !spread))) continue; legs.push(legOf(p)); used.add(p.gid); pid.add(p.pid); } return legs.length === n ? legs : null; };
   const strong = [...lk].sort((a, b) => b.leg.p - a.leg.p), add = (key, name, note, legs) => { if (legs) out.push({ key, name, note, legs, p: chanceAll(legs, S) }); };
-  add('ladder', 'Daily ladder', 'About a coin flip that should pay about double. If it hits, roll it into tomorrow.', doubleUp(strong, S));
+  add('ladder', 'Daily ladder', 'Two or three likely legs. Together, about a coin flip.', doubleUp(strong, S));
   add('four', 'Likely four', 'Four likely legs.', pick(strong, 4));
   add('match', 'Matchup three', 'Three soft matchups at their main lines.', pick(byScore, 3));
   return out;

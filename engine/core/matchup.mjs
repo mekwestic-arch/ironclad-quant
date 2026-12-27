@@ -25,15 +25,15 @@ export const word = (rk) => (rk == null ? '' : rk >= 28 ? 'Very soft' : rk >= SO
 // Teammates missing, and teammates who are back. His usual numbers were made with some of them out, so what counts is the difference: who is
 // missing now but played in his recent games, minus who plays now but missed some of them. Tested on four seasons: with everybody healthy
 // players finish about 4% under their recent average, with 40 points a game missing about 16% over it. Past a point more healthy teammates
-// stop mattering (FULL). -> { v: share added to his usual, up: the part from who is out, down: the part from who is back, who, back }
+// stop mattering (FULL). Healthy teammates the coach keeps on the bench (team.sat) count as missing, not as back. -> { v: share added to his usual, up: the part from who is out, down: the part from who is back, who, back }
 const FULL = -1.5;
 export function outLift(base, pid, pl, s, outs) {
   if (!pl?.u || !PARTS[s]) return { v: 0, up: 0, down: 0, who: [], back: [] };
-  const gone = new Set(outs || []), p = PARTS[s], tot = p.reduce((t, k) => t + pl.u[U[k]], 0), rot = base.teams[pl.t]?.rot, P = base.players;
+  const out = new Set(outs || []), gone = new Set([...out, ...(base.teams[pl.t]?.sat || [])]), p = PARTS[s], tot = p.reduce((t, k) => t + pl.u[U[k]], 0), rot = base.teams[pl.t]?.rot, P = base.players;
   const mates = rot && pl.mates ? rot.map((q, i) => [q, P[q], pl.mates[i] / 100]).filter(([q, m]) => q !== pid && m?.u && m.t === pl.t) : [...gone].filter(q => q !== pid && P[q]?.u?.[0] >= 15 && P[q].t === pl.t).map(q => [q, P[q], P[q].rs]);   // an older file only knows who is out
-  const part = (f) => (tot > 0 ? p.reduce((t, k) => t + pl.u[U[k]] * W[k].out * f(...OUT_BY[k]), 0) / tot : 0), miss = (i, per) => (mates.reduce((a, [q, m, sh]) => a + (gone.has(q) ? m.u[i] * sh : 0), 0) + (pl.left?.[i - 1] || 0)) / per, here = (i, per) => mates.reduce((a, [q, m, sh]) => a + (gone.has(q) ? 0 : m.u[i] * (1 - sh)), 0) / per;
-  const v = part((i, per) => Math.max(FULL, miss(i, per) - here(i, per))), up = part(miss), by = (f) => (a, b) => b[1].u[1] * f(b[2]) - a[1].u[1] * f(a[2]);
-  return { v, up, down: v - up, who: mates.filter(([q, , sh]) => gone.has(q) && sh > 0.1).sort(by(x => x)).map(x => x[0]), back: mates.filter(([q, m, sh]) => !gone.has(q) && sh <= 0.8 && m.u[1] * (1 - sh) >= 2.5).sort(by(x => 1 - x)).map(x => x[0]) };
+  const part = (f) => (tot > 0 ? p.reduce((t, k) => t + pl.u[U[k]] * W[k].out * f(...OUT_BY[k]), 0) / tot : 0), miss = (set) => (i, per) => (mates.reduce((a, [q, m, sh]) => a + (set.has(q) ? m.u[i] * sh : 0), 0) + (pl.left?.[i - 1] || 0)) / per, here = (i, per) => mates.reduce((a, [q, m, sh]) => a + (gone.has(q) ? 0 : m.u[i] * (1 - sh)), 0) / per;
+  const v = part((i, per) => Math.max(FULL, miss(gone)(i, per) - here(i, per))), up = part(miss(out)), by = (f) => (a, b) => b[1].u[1] * f(b[2]) - a[1].u[1] * f(a[2]);
+  return { v, up, down: v - up, who: mates.filter(([q, , sh]) => out.has(q) && sh > 0.1).sort(by(x => x)).map(x => x[0]), back: mates.filter(([q, m, sh]) => !gone.has(q) && sh <= 0.8 && m.u[1] * (1 - sh) >= 2.5).sort(by(x => 1 - x)).map(x => x[0]) };
 }
 
 // ---------------------------------------------------------------- who is likely to guard him

@@ -22,12 +22,12 @@ export function buildLive({ base, boards, props = {}, injuries = null, kal = nul
   const games = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]).sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id).map(g => {
     const was = old.get(g.id), live = started(g, now), o = { id: g.id, start: g.start, home: g.home, away: g.away, neutral: g.neutral, tv: g.tv, rec: g.rec, spread: g.spread ?? was?.spread ?? null, total: g.total ?? was?.total ?? null };
     if (live && was) return { ...o, spread: was.spread ?? o.spread, total: was.total ?? o.total, main: was.main, miles: was.miles, kal: was.kal, nov: was.nov, linesAt: was.linesAt, kalAt: was.kalAt, novAt: was.novAt, outs: was.outs || outNow([g.home, g.away]), ...(was.tr ? { tr: was.tr } : {}), ...(was.mn ? { mn: was.mn } : {}), lock: 1 };   // after tip the pregame lines stay as they were
-    o.outs = outNow([g.home, g.away]); const f = props[g.id];
+    o.outs = outNow([g.home, g.away]); const got = props[g.id], f = got && !got.main.length && was?.main?.length && now - Date.parse(was.linesAt) < 2 * 3600e3 ? null : got;   // a page that comes back empty for a moment doesn't wipe the lines
     if (f) { const miles = {}; f.miles.forEach(([pid, s, k, am]) => { const p = implied(am); if (KEEP_MILES.has(s) && p >= 0.045 && p <= 0.965) (miles[`${pid}|${s}`] = miles[`${pid}|${s}`] || []).push([k, am]); }); o.main = f.main.slice().sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])); o.miles = Object.fromEntries(Object.keys(miles).sort().map(k => [k, miles[k].sort((a, b) => a[0] - b[0])])); o.linesAt = iso; }
     else { o.main = was?.main || []; o.miles = was?.miles || {}; o.linesAt = was?.linesAt || null; }
     const q = kal?.[kalshiCode(day, g.away, g.home)]?.q;
     if (q) { const ids = pidByName(base, [g.home, g.away]), out = {}; Object.entries(q).forEach(([key, rows]) => { const [n, s] = key.split('|'), pid = ids.get(n); if (pid) out[`${pid}|${s}`] = rows; }); o.kal = Object.fromEntries(Object.keys(out).sort().map(k => [k, out[k]])); o.kalAt = kalAt || iso; }
-    else { o.kal = was?.kal || {}; o.kalAt = was?.kalAt || null; }
+    else { const ok = was?.kalAt && now - Date.parse(was.kalAt) < 45 * 60e3; o.kal = ok ? was.kal : {}; o.kalAt = ok ? was.kalAt : null; }   // an old Kalshi price is worse than none, here and on the page
     if (onNovig) { o.nov = onNovig[g.id] || {}; o.novAt = novAt || iso; } else { o.nov = was?.nov || {}; o.novAt = was?.novAt || null; }
     if (was?.tr) o.tr = was.tr; if (was?.mn) o.mn = was.mn;   // the trained numbers and the minutes; the job works them out again right after this
     return o;

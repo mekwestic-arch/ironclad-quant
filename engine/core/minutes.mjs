@@ -91,9 +91,9 @@ export function gameMinutes(m, b, g, day, rosters, outs, maybe = []) {
   [[g.home, g.away, 1], [g.away, g.home, -1]].forEach(([t, o, s]) => {
     const roster = rosters[t] || [], out = outs[t] || [], here = around(b, t, roster, out); if (here.length < 8) return;
     const side = { t, o, day, home: g.neutral ? 0 : s, spread: g.spread == null ? null : s * g.spread, total: g.total }, look = (who, more = {}) => minuteFacts(b, { ...side, ...more, here: who }), now = look(here);
-    const five = (b.teams.get(t) || []).slice(-5), lateGames = (p) => five.filter(q => q.mins.has(p)).length, played = (p) => five.length ? lateGames(p) / five.length : 0;
+    const five = (b.teams.get(t) || []).slice(-5), lateGames = (p) => five.filter(q => q.mins.has(p)).length, played = (p) => five.length ? lateGames(p) / five.length : 0, benched = (p) => { const no = five.filter(q => !q.mins.has(p)); return no.filter(q => q.sat.has(p)).length > no.length / 2; };   // benched: the games he missed were mostly the coach's decision
     // who changed the picture: regulars who are out but played lately, and regulars who are back after missing games
-    const gone = out.filter(p => lately(b, p) >= 12 && lateGames(p) > 0 && b.players.get(p)?.at(-1)[TEAM] === t).sort((x, y) => lately(b, y) - lately(b, x)), back = here.filter(p => lately(b, p) >= 12 && played(p) <= 0.6 && b.players.has(p)).sort((x, y) => lately(b, y) - lately(b, x));
+    const gone = out.filter(p => lately(b, p) >= 12 && lateGames(p) > 0 && b.players.get(p)?.at(-1)[TEAM] === t).sort((x, y) => lately(b, y) - lately(b, x)), back = here.filter(p => lately(b, p) >= 12 && played(p) <= 0.6 && b.players.has(p) && !benched(p)).sort((x, y) => lately(b, y) - lately(b, x));
     const full = gone.length ? look([...here, ...gone]) : null, without = back.length && here.length - back.length >= 8 ? back.map(q => [q, look(here.filter(p => p === q || !back.includes(p)))]) : null, rest = without ? look(here.filter(p => !back.includes(p))) : null, even = look(here, { even: true });
     if (gone.length) res.out[t] = gone; if (without) res.back[t] = back;
     now.forEach((x, pid) => {

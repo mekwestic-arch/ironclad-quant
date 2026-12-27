@@ -4,7 +4,7 @@
 //   data/train/minutes_before.json   this season before it went live, called by a version that had only seen past seasons
 import path from 'node:path'; import fs from 'node:fs';
 import { B } from '../core/espn.mjs'; import { buildSeason, posGroup } from '../core/season.mjs'; import { MIN_FACTS, REGULAR, addGame, lastSeason, minuteFacts, minutesOf, openBook, usable, wideOf, zOf } from '../core/minutes.mjs';
-import { add, learn } from '../core/trees.mjs'; import { addDays, etDay, seasonOf } from '../core/util.mjs'; import { listDays, readJson, writeJson } from './net.mjs'; import { pastSeasons } from './train.mjs';
+import { add, learn } from '../core/trees.mjs'; import { addDays, etDay, seasonOf, thisWeek } from '../core/util.mjs'; import { listDays, readJson, writeJson } from './net.mjs'; import { pastSeasons } from './train.mjs';
 
 export const HOW = { rate: 0.05, leaves: 31, least: 200, calm: 20, facts: 0.5, rows: 0.6, bins: 64 }, TREES = { time: 300, start: 160, wide: 80 }, OLDER = 0.85;   // each season back counts 15% less
 // Every player who was dressed for every game, with what was known before it, and what he then played.
@@ -35,7 +35,7 @@ export function gather(root, past, year, log = () => {}) {
 }
 export function weekly(root, { past, now = Date.now(), log = console.log, force = false, how = {}, trees = TREES } = {}) {
   const at = (...p) => path.join(root, ...p), year = seasonOf(etDay(now)), old = readJson(at('data/train/minutes.json')), book = readJson(at('data/train/minutes_log.json'), []);
-  if (!force && book.length && now - Date.parse(book.at(-1).at) < 5 * 864e5) { log(`practiced on ${book.at(-1).at.slice(0, 10)}; nothing to do yet`); return { entry: book.at(-1), skipped: true }; }
+  if (!force && book.length && thisWeek(book.at(-1).at, now)) { log(`practiced on ${book.at(-1).at.slice(0, 10)}; nothing to do yet`); return { entry: book.at(-1), skipped: true }; }
   const { parts, last, days, mine } = gather(root, past, year, log); if (!mine) { log('no season files yet'); return null; } const to = days.at(-1).date; if (!force && to < addDays(etDay(now), -9)) { log('no games lately'); return null; }
   const cut = addDays(to, -6), test = pick(mine, m => m.d >= cut), study = [...parts, { y: year, rows: pick(mine, m => m.d < cut) }], total = study.reduce((s, p) => s + p.rows.X.length, 0); if (total < 60000) throw new Error('too few past games to practice on');
   const fresh = { ...teach(study, { how, trees }), last }, was = usable(old) ? old : null, r = exam(test, { now: fresh, ...(was ? { was } : {}) }), took = !was || (r.n >= 150 && r.now < r.was), entry = { at: new Date(now).toISOString(), from: cut, to, n: r.n, now: r.now, was: r.was ?? null, usual: r.usual, inside: r.nowIn, took, rows: total };

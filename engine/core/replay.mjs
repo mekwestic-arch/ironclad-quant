@@ -6,10 +6,11 @@ import { buildSlate } from './slate.mjs';
 import { legOf, likely, longShots, matchups, readySlips } from './lists.mjs';
 import { sum } from './util.mjs';
 
+// props: [pid, stat, closing line, over, under, opening line, over, under], the order ESPN's page is read in.
 export function nightLive(S, D) {
   const games = S.games.filter(g => g.d === D), inj = [];
   games.forEach(g => g.dnp.forEach(([pid, side, why]) => { if (!/coach/i.test(why)) inj.push({ pid, team: side ? g.away : g.home, status: 'Out', note: why }); }));
-  return { at: null, day: D, inj, games: games.map(g => ({ id: g.id, start: g.start, home: g.home, away: g.away, neutral: g.neutral, spread: g.spread, total: g.total, tv: [], rec: ['', ''], main: g.props.map(p => [p[0], p[1], p[5], p[6], p[7], p[2], p[3], p[4]]), miles: {}, kal: g.kal || {} })) };
+  return { at: null, day: D, inj, games: games.map(g => ({ id: g.id, start: g.start, home: g.home, away: g.away, neutral: g.neutral, spread: g.spread, total: g.total, tv: [], rec: ['', ''], main: g.props, miles: {}, kal: g.kal || {} })) };
 }
 // ESPN's box score leaves most injured players out altogether. A regular who isn't in it at all was out, and everybody knew by tip-off.
 export function whoWasOut(S, D, base) {
@@ -22,7 +23,9 @@ export function nightSlate(S, D, defenders) {
 export const boxOf = (S, D) => { const m = new Map(); S.games.filter(g => g.d === D).forEach(g => g.box.forEach(r => m.set(`${g.id}|${r[B.pid]}`, r))); return m; };
 // null = he didn't play (void)
 export function gradeLeg(l, box) { const r = box.get(`${l.gid}|${l.pid}`); if (!r) return { ...l, v: null, hit: null }; const v = statOf(r, l.s); return { ...l, v, hit: v >= l.k }; }
-export function gradeSlip(s, box) { const legs = s.legs.map(l => gradeLeg(l, box)), live = legs.filter(l => l.hit != null); return { ...s, legs, hit: !live.length ? null : live.every(l => l.hit) }; }
+// A leg whose player didn't play drops out, and the slip then pays as a smaller one. p: its chance without the dropped legs.
+export const withoutVoid = (p, legs) => Math.min(0.99, legs.filter(l => l.hit == null).reduce((s, l) => s / l.p, p));
+export function gradeSlip(s, box) { const legs = s.legs.map(l => gradeLeg(l, box)), live = legs.filter(l => l.hit != null); return { ...s, legs, p: live.length ? withoutVoid(s.p, legs) : s.p, hit: !live.length ? null : live.every(l => l.hit) }; }
 
 export const COST = 0.02;                                    // paper price = the fair chance plus 2 cents, about what crossing the spread costs
 export const pay = (p) => 1 / Math.min(0.99, p + COST);      // paid back per 1 risked, stake included
