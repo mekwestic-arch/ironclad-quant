@@ -18,8 +18,10 @@ export function matchups(S, n = sizeFor(S, 1.25, 6, 20)) {
   const have = new Set(first.map(p => p.pid)); return shown([...first, ...mixed(rank(15).filter(p => !have.has(p.pid)), Math.min(6, n) - first.length, S)]);   // a short week can lack soft spots
 }
 // Likely legs: the same idea with a number he usually clears.
+// From Week 17 on without completions: Novig sells only a quarterback's main number there, never a smaller one.
+export const NO_STEPS_FROM = 202617;
 export function likely(S, n = sizeFor(S, 1.25, 6, 20)) {
-  const c = S.plays.filter(p => p.kind && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && (p.big || p.s === 'PTD')).map(p => ({ p, r: likelyRung(p) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
+  const c = S.plays.filter(p => !(p.s === 'CMP' && S.wk >= NO_STEPS_FROM) && p.kind && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && (p.big || p.s === 'PTD')).map(p => ({ p, r: likelyRung(p) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
   return mixed(c.map(x => ({ ...x.p, leg: x.r })), n, S).sort((a, b) => b.leg.p - a.leg.p);
 }
 // Touchdown scorers: the likeliest ones whose opponent is soft on touchdowns to his position.
