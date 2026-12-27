@@ -3,7 +3,7 @@
 //          kal: { 'pid|RECY': [[k, bid, ask]] } }], inj: [{ pid, status, ... }] }
 import { isOut, isQuestionable } from './espn.mjs';
 import { L, attach, logStat } from './base.mjs';
-import { PARTS, envLift, lift, matchRank, outLift, qbChange, usual } from './matchup.mjs';
+import { PARTS, envLift, lift, matchRank, outLift, qbChange, qbUnknown, usual } from './matchup.mjs';
 import { ladder } from './price.mjs';
 import { clamp } from './util.mjs';
 
@@ -26,7 +26,8 @@ export function buildSlate(base, live) {
   const players = new Map(), plays = [], games = [...(live.games || [])].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id).map(g => { const split = (t) => (g.lock && g.outs ? g.outs.filter(q => (P[q] ? P[q].t === t : backs(t).has(q))) : outBy[t] || []); return { ...g, out: { [g.home]: split(g.home), [g.away]: split(g.away) } }; });   // once a game starts, who was out is settled
   games.forEach(g => {
     const lines = new Map(), put = (pid, s, v) => { let m = lines.get(pid); if (!m) lines.set(pid, m = new Map()); if (!m.has(s)) m.set(s, v); }; (g.main || []).forEach(([pid, s, line, open]) => put(pid, s, [line, open])); Object.keys(g.kal || {}).forEach(k => { const i = k.indexOf('|'); put(+k.slice(0, i), k.slice(i + 1), [null, null]); });
-    const passer = (t) => { const c = [...lines.keys()].filter(id => P[id]?.t === t && P[id].p === 'Q' && lines.get(id).has('PASS') && !g.out[t].includes(id)); return c.sort((a, b) => (P[b].u?.ATT || 0) - (P[a].u?.ATT || 0))[0] ?? null; }, qb = { [g.home]: passer(g.home), [g.away]: passer(g.away) }, change = Object.fromEntries([g.home, g.away].map(t => [t, qb[t] ? qbChange(base, t, qb[t]) : null]));
+    const passer = (t) => { const c = [...lines.keys()].filter(id => P[id]?.t === t && P[id].p === 'Q' && lines.get(id).has('PASS') && !g.out[t].includes(id)); return c.sort((a, b) => (P[b].u?.ATT || 0) - (P[a].u?.ATT || 0))[0] ?? null; }, qb = { [g.home]: passer(g.home), [g.away]: passer(g.away) }, change = Object.fromEntries([g.home, g.away].map(t => [t, qb[t] ? qbChange(base, t, qb[t]) : qbUnknown(base, t, g.out[t])]));
+    const posted = (t) => [...lines.keys()].some(id => P[id]?.t === t); [g.home, g.away].forEach(t => { g.out[t].unsure = new Set((base.byTeam[t] || []).filter(([id, q]) => q.rs < 1 && !lines.has(+id) && (isQuestionable(inj.get(+id)?.status) || (q.rs === 0 && posted(t)))).map(([id]) => +id)); });
     lines.forEach((stats, pid) => {
       const pl = P[pid]; if (!pl) return; const team = pl.t === g.home || pl.t === g.away ? pl.t : null; if (!team) return; const opp = team === g.home ? g.away : g.home, x = inj.get(pid), outs = g.out[team], oppOuts = g.out[opp]; if (g.lock ? outs.includes(pid) : x && isOut(x.status)) return;
       const fav = g.spread == null ? 0 : team === g.home ? -g.spread : g.spread, who = { pid, pl, team, opp, gid: g.id, game: g, home: team === g.home, status: !g.lock && x && isQuestionable(x.status) ? x.status : null, outs, oppOuts, qb: pl.p === 'Q' ? null : change[team], fav, plays: [] };

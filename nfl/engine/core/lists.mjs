@@ -38,7 +38,7 @@ export const legOf = (p) => { const r = p.leg || p; return { id: `${p.gid}|${p.p
 export function readySlips(S, { lk = likely(S), mt = matchups(S), td = scorers(S) } = {}) {
   const out = [], byScore = [...mt].sort((a, b) => scoreOf(b) - scoreOf(a)), pick = (list, n) => { const legs = [], used = new Set(), pid = new Set(); const spread = new Set(list.map(p => p.gid)).size >= n; for (const relax of [false, true]) for (const p of list) { if (legs.length >= n) break; if (pid.has(p.pid) || (used.has(p.gid) && !(relax && !spread))) continue; legs.push(legOf(p)); used.add(p.gid); pid.add(p.pid); } return legs.length === n ? legs : null; };
   const strong = [...lk].sort((a, b) => b.leg.p - a.leg.p), add = (key, name, note, legs) => { if (legs) out.push({ key, name, note, legs, p: chanceAll(legs, S) }); };
-  add('ladder', 'Weekly ladder', 'About a coin flip that should pay about double. If it hits, roll it into the next one.', doubleUp(strong));
+  add('ladder', 'Weekly ladder', 'Two or three likely legs. Together, about a coin flip.', doubleUp(strong));
   add('stack', 'Quarterback stack', 'A quarterback and his own receiver. When one gets there, the other usually does too.', stack(S));
   add('four', 'Likely four', 'Four likely legs.', pick(strong, 4));
   add('td', 'Touchdown two', 'Two likely scorers against defenses that give up touchdowns.', pick(td.filter(p => p.p >= .38), 2) || pick(td, 2));

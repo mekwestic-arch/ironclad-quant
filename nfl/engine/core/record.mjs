@@ -15,11 +15,11 @@ export const unpackLeg = (a) => ({ pid: a[0], s: a[1], k: a[2], p: a[3], src: a[
 // The weekly checklist, the same five as on the NBA side and fixed before looking at any results. Good week = 4 of 5.
 export function checklist({ saved, games, lists, board, clv }) {
   const t = lists.reduce((a, l) => ({ n: a.n + l.n, hits: a.hits + l.hits, exp: a.exp + l.exp, units: a.units + l.units, v: a.v + l.sd ** 2 }), { n: 0, hits: 0, exp: 0, units: 0, v: 0 }), roi = t.n ? t.units / t.n : null, all = board.n ? board.units / board.n : null;
-  return [saved == null ? null : saved === games, t.n ? t.units > 0 : null, clv == null ? null : clv > 0, t.n ? Math.abs(t.hits - t.exp) <= 2 * Math.sqrt(t.v) : null, roi == null || all == null ? null : roi > all];
+  return [saved == null ? null : saved >= games, t.n ? t.units > 0 : null, clv == null ? null : clv > 0, t.n ? Math.abs(t.hits - t.exp) <= 2 * Math.sqrt(t.v) : null, roi == null || all == null ? null : roi > all];
 }
 export function gradeWeek(L, box, boardLegs) {
   const lists = {}, picks = {}; for (const k of LISTS) { const g = (L[k] || []).map(l => gradeLeg(l, box)); lists[k] = tally(g); picks[k] = g.map(packLeg); }
-  const slips = (L.slips || []).map(s => { const g = gradeSlip(s, box); return { key: s.key, p: +s.p.toFixed(3), hit: g.hit, legs: g.legs.map(packLeg) }; }), board = tally(boardLegs.map(l => gradeLeg(l, box))); return { lists, picks, slips, board };
+  const slips = (L.slips || []).map(s => { const g = gradeSlip(s, box); return { key: s.key, p: +g.p.toFixed(3), hit: g.hit, legs: g.legs.map(packLeg) }; }), board = tally(boardLegs.map(l => gradeLeg(l, box))); return { lists, picks, slips, board };
 }
 
 export const LAB_STATS = ['PASS', 'PTD', 'CMP', 'ATT', 'RUSH', 'CAR', 'R+R', 'RECY', 'REC', 'TD'];

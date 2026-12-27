@@ -3,7 +3,7 @@
 //   nfl/data/train/model.json   the version in use        nfl/data/train/log.json   every weekly test, passed or not
 import path from 'node:path'; import fs from 'node:fs'; import zlib from 'node:zlib';
 import { B, statOf } from '../core/box.mjs'; import { buildBase } from '../core/base.mjs'; import { indexSeason } from '../core/season.mjs'; import { boxOf, weekLive, weekSlate } from '../core/replay.mjs'; import { buildSlate } from '../core/slate.mjs'; import { usual } from '../core/matchup.mjs'; import { meanFor } from '../core/live.mjs';
-import { FACTS, factsOf, formulaNumber, lesson, numberFrom, spreadAt } from '../core/trained.mjs'; import { learn } from '../core/trees.mjs'; import { addDays, etDay, seasonOf } from '../core/util.mjs'; import { readJson, writeJson } from './net.mjs'; import { readSeason } from './season.mjs';
+import { FACTS, factsOf, formulaNumber, lesson, numberFrom, spreadAt } from '../core/trained.mjs'; import { learn } from '../core/trees.mjs'; import { addDays, etDay, seasonOf, thisWeek } from '../core/util.mjs'; import { readJson, writeJson } from './net.mjs'; import { readSeason } from './season.mjs';
 
 export const HOW = { trees: 350, rate: 0.03, leaves: 15, least: 400, calm: 50, facts: 0.5, rows: 0.7, bins: 64 };
 // Who it learns from: everybody whose usual number is big enough to have a line. Past seasons have no saved lines, so these stand in for them.
@@ -35,7 +35,7 @@ export const pastSeasons = (dir) => (fs.existsSync(dir) ? Object.fromEntries(fs.
 
 export function weekly(root, { past, now = Date.now(), log = console.log, force = false } = {}) {
   const at = (...p) => path.join(root, ...p), year = seasonOf(etDay(now)), cur = readSeason(root, year), old = readJson(at('data/train/model.json')), book = readJson(at('data/train/log.json'), []); if (!cur.length) { log('no season files yet'); return null; }
-  if (!force && book.length && now - Date.parse(book.at(-1).at) < 5 * 864e5) { log(`practiced on ${book.at(-1).at.slice(0, 10)}; nothing to do yet`); return { entry: book.at(-1), skipped: true }; } if (!force && cur.at(-1).games.every(g => g.d < addDays(etDay(now), -9))) { log('no games lately'); return null; }
+  if (!force && book.length && thisWeek(book.at(-1).at, now)) { log(`practiced on ${book.at(-1).at.slice(0, 10)}; nothing to do yet`); return { entry: book.at(-1), skipped: true }; } if (!force && cur.at(-1).games.every(g => g.d < addDays(etDay(now), -9))) { log('no games lately'); return null; }
   const t0 = Date.now(), P = pastSeasons(past), before = [], dir = at('data/season'); fs.readdirSync(dir).filter(f => /^\d{4}$/.test(f) && +f < year && !P[f]).forEach(f => { P[f] = readSeason(root, +f); });   // a finished season that is still in the main files
    for (const y of Object.keys(P).map(Number).filter(y => P[y - 1] && y < year)) { const r = rowsOf(P[y - 1], P[y]); before.push(r); log(`${y}: ${r.X.length} rows (${((Date.now() - t0) / 1000).toFixed(0)}s)`); } if (P[year - 1]) for (const y of Object.keys(P)) if (+y < year - 1) delete P[y];
   const mine = rowsOf(readSeason(root, year - 1), cur, { rosters: readJson(at('data/site/rosters.json')), prices: true }), wks = [...new Set(mine.M.map(m => m.wk))].sort((a, b) => b - a); let cut = wks[0], n = 0; for (const w of wks) { cut = w; n += mine.M.filter(m => m.wk === w).length; if (n >= 900) break; }   // a week that has only begun is tested together with the one before
