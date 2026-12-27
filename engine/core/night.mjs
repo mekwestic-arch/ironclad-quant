@@ -1,5 +1,6 @@
 // The night's official picks. Each game's picks are whatever the lists showed at the last reading before its tip; after that they
 // can't change. Also remembers the first price shown for each pick, so we can see whether prices moved our way.
+import { chanceAt } from './price.mjs';
 import { legOf, likely, longShots, matchups, otherMatchups, readySlips } from './lists.mjs';
 import { formulaNumber } from './trained.mjs';
 import { mean } from './util.mjs';
@@ -19,7 +20,7 @@ export function updateNight(doc, slate, now, use = null) {
     const take = (list) => list.filter(p => p.gid === g.id).map(p => slim(legOf(p))); n.games[g.id] = { start: g.start, at: iso, match: take(mt), likely: take(lk), long: take(lg), ...(alt ? { alt: take(alt), by: use?.picks ? 't' : 'f', tr: both(slate, g.id) } : {}), ...(g.mn ? { mn: Object.fromEntries(Object.entries(g.mn.p).map(([pid, v]) => [pid, v.slice(0, 5)])) } : {}), kal: g.kal || {}, nov: g.novAt && now - Date.parse(g.novAt) < 45 * 60e3 ? g.nov || {} : {} };   // an old Novig price is worse than none
   });
   [['m', mt], ['l', lk]].forEach(([tag, list]) => list.forEach(p => { if (!open.has(p.gid)) return; const key = `${tag}|${p.gid}|${p.pid}|${p.s}`, l = legOf(p); if (!n.first[key]) n.first[key] = [l.k, +l.p.toFixed(3), iso, null]; }));
-  Object.entries(n.first).forEach(([key, f]) => { const id = key.slice(2), p = rung.get(id); if (p && open.has(p.gid)) { const r = p.rungs.find(x => x.k === f[0]); f[3] = r ? +r.p.toFixed(3) : f[3]; } });
+  Object.entries(n.first).forEach(([key, f]) => { const id = key.slice(2), p = rung.get(id); if (p && open.has(p.gid)) { const r = chanceAt(p.rungs, f[0]); f[3] = r ? +r.p.toFixed(3) : f[3]; } });
   slipsNow(slate, open, { lk, mt }).forEach(s => { const was = n.slips[s.key], locked = was && was.legs.some(l => begun.has(l[5]));   // a postponed game is in neither set: it doesn't count as begun
     if (!locked) n.slips[s.key] = { name: s.name, p: +s.p.toFixed(3), at: iso, legs: s.legs.map(slim) }; });
   return n;

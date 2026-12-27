@@ -345,3 +345,10 @@ test('an empty lines page and old Kalshi prices', () => {
 test('practice runs once per week, from Wednesday on', () => {
   const T = (a, n) => U.thisWeek(a, Date.parse(n)); assert.equal(T('2026-12-26T20:00Z', '2026-12-30T10:00Z'), false); assert.equal(T('2026-12-30T10:10Z', '2026-12-31T11:00Z'), true); assert.equal(T('2026-12-30T10:10Z', '2027-01-05T09:00Z'), true); assert.equal(T('2026-12-30T10:10Z', '2027-01-06T09:00Z'), false);
 });
+
+test('likely legs are numbers Novig sells, from Dec 28 on', async () => {
+  const { likely, NOVIG_FROM } = await import('../engine/core/lists.mjs'), { chanceAt } = await import('../engine/core/price.mjs'); const P = (pid, rungs) => ({ id: `g|${pid}|PTS`, gid: 'g', pid, s: 'PTS', kind: true, big: true, z: .4, rank: 28, k: 22, line: 21.5, p: .5, rungs });
+  const rungs = [[10, .95], [12, .9], [15, .8], [20, .6], [22, .5]].map(([k, p]) => ({ k, p, src: 'kal', max: 1 })), mk = (day, nov) => { const g = { id: 'g', nov }, w = { gid: 'g', game: g, team: 'NYK', pl: { u: [34], p: 'G' }, plays: [] }; return { day, games: [g], players: new Map([[1, w], [2, { ...w, team: 'LAL' }]]), plays: [P(1, rungs), P(2, rungs)] }; };
+  const nov = { '1|PTS': [[16, 70, 78, 50, .03], [22, 48, 52, 50, .03]] }, ks = (S) => likely(S).map(p => [p.pid, p.leg.k]);
+  assert.deepEqual(ks(mk('20261227', nov)).sort(), [[1, 15], [2, 15]]); assert.deepEqual(ks(mk(NOVIG_FROM, nov)), [[1, 16]]); assert.deepEqual(ks(mk(NOVIG_FROM, {})).sort(), [[1, 15], [2, 15]]); assert.ok(Math.abs(likely(mk(NOVIG_FROM, nov))[0].leg.p - chanceAt(rungs, 16).p) < 1e-9);
+});

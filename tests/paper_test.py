@@ -68,8 +68,9 @@ with sync_playwright() as p:
     print('one play from a player page, and double taps'); used = {(x['gid'], x['pid'], x['s']) for x in B}; pg.click('.tabs button:has-text("Tonight")'); pg.wait_for_selector('.play'); check('bridge', pg.locator('.bridge').count() == 1); check('Novig on the card', 'Novig asks' in pg.inner_text('main')); check('idea on the card', pg.locator('.tie:has-text("per 100")').count() > 0)
     def sheet_bet(double=False):
         for i in range(pg.locator('.play-hit').count()):
-            pg.locator('.play-hit').nth(i).click(); pg.wait_for_selector('.sheet'); pg.wait_for_timeout(200); q = pg.locator('.sheet button:has-text("of play money")')
-            if q.count(): (q.dblclick() if double else q.click()); pg.wait_for_timeout(300); pg.wait_for_function("![...document.querySelectorAll('.sheet button')].some(b => b.textContent === 'Sending')", timeout=15000); pg.wait_for_function("document.querySelector('.toast-zone').textContent", timeout=15000); t = pg.inner_text('.toast-zone'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200); pg.evaluate('window.__ic.set({ toast: null })'); pg.wait_for_timeout(150); return t
+            pg.locator('.play-hit').nth(i).click(); pg.wait_for_selector('.sheet'); pg.wait_for_timeout(200); q = pg.locator('.sheet button:has-text("of play money")'); tried = q.count()
+            if tried: (q.dblclick() if double else q.click()); pg.wait_for_timeout(300); pg.wait_for_function("![...document.querySelectorAll('.sheet button')].some(b => b.textContent === 'Sending')", timeout=15000); pg.wait_for_function("document.querySelector('.toast-zone').textContent", timeout=15000); t = pg.inner_text('.toast-zone'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200); pg.evaluate('window.__ic.set({ toast: null })'); pg.wait_for_timeout(150)
+            if tried and 'Nobody is selling' not in t: return t   # the stand-in prices now and then ask less than they bid, which no real board does
             pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
     c0 = len(X.orders); t = sheet_bet(True); check('double tap is one order', len(X.orders) == c0 + 1, (len(X.orders) - c0, t))
     X.mode = 'poor'; c0 = len(X.orders); t = sheet_bet(); check('no money left is said', t and 'Not enough practice money' in t, t); check('no order', len(X.orders) == c0)

@@ -271,5 +271,16 @@ console.log(JSON.stringify(best))"""
     pg = new(); ready(pg); TAB(pg, 'Players')
     for q, n in [('De’Aaron', "De'Aaron Fox"), ('pj washington', 'P.J. Washington'), ('gilgeous alexander', 'Shai Gilgeous-Alexander'), ('jokic', 'Nikola Jokic')]: pg.fill('.search input', q); pg.wait_for_timeout(120); check(f'search finds {q}', n.split()[-1] in pg.inner_text('main .group') if pg.locator('main .group').count() else False)
     pg.fill('.search input', 'sixers'); pg.wait_for_timeout(120); check('and a team by its nickname', pg.locator('main .group .row').count() >= 8); check('no errors', not pg.errors, pg.errors); pg.context.close()
+
+    print("14. every number says whether Novig sells it")
+    pg = new(); ready(pg); check('no Novig prices, no tags', pg.locator('.nov').count() == 0); lk = pg.evaluate("window.__ic.pickLists().lk.map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.leg.k, n: window.__ic.S.slate.players.get(p.pid).pl.n }))"); pl = pg.evaluate("window.__ic.S.slate.plays.map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, r: p.rungs.map(r => [r.k, r.p]) }))"); pg.context.close(); lone = next(x for x in lk if x['s'] in ('PTS', 'REB', 'AST', 'P+A', 'P+R'))
+    for name, size, touch in VIEW:
+        net = Net(); net.live = copy.deepcopy(net.live); by = {g['id']: g for g in net.live['games']}
+        for g in net.live['games']: g['nov'] = {}; g['novAt'] = net.live['at']
+        for p in pl:
+            if p['s'] in ('STL', 'BLK'): continue
+            by[p['gid']]['nov'][f"{p['pid']}|{p['s']}"] = [[k, round(100 * q) - 2, round(100 * q) + 2, 50, .03] for k, q in p['r'] if k == p['k'] or (p['pid'], p['s']) != (lone['pid'], lone['s'])]
+        pg = new(net, size=size, touch=touch); ready(pg); check('main lines carry the Novig price', re.search(r'Novig \d+¢', pg.inner_text('main')) is not None); pg.click('.seg button:has-text("Likely")'); pg.wait_for_timeout(200); t = pg.inner_text('main'); check('what Novig lacks comes last', 'Not on Novig at this number' in t and t.index(lone['n']) > t.index('Not on Novig at this number'), t[:200]); check('fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
+        pg.click(f'.play:has(h3:has-text("{lone["n"]}")) .play-hit'); pg.wait_for_timeout(250); check('player page has it', 'Not on Novig' in pg.inner_text('.sheet .ladder') and 'Novig ' in pg.inner_text('.sheet .ladder')); pg.keyboard.press('Escape'); pg.wait_for_timeout(150); TAB(pg, 'Slips'); check('slips have it', pg.locator('.card.ready .nov').count() >= 2); check('no errors', not pg.errors, pg.errors); pg.context.close()
     b.close()
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(1 if OK[1] else 0)
