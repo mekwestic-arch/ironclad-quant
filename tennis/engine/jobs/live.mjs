@@ -34,6 +34,8 @@ const raw = (f, every) => `https://raw.githubusercontent.com/${process.env.GITHU
 async function fresh(root, f, have, ok) { const own = () => have || readJson(path.join(root, 'data', f)); if (!process.env.GITHUB_REPOSITORY || process.env.OWN_BASE) return own(); const j = await getJson(raw(f, 10 * MIN), { optional: true, tries: 2, timeout: 60000 }); return j && ok(j) ? j : own(); }     // the nightly job may finish while this one is running
 // Past meetings come from the monthly starting point. If that moved up while this job was running, get the new one
 async function startAt(root, want) { const cut = (s) => ({ through: s.through, h2h: s.h2h }); let s = null; try { s = cut(unzip(fs.readFileSync(path.join(root, 'data/state.json.gz')))); } catch { /* try the other place */ } if (process.env.GITHUB_REPOSITORY && !process.env.OWN_BASE && (!s || (want && s.through !== want))) { try { const r = await fetch(raw('state.json.gz', 10 * MIN), { signal: AbortSignal.timeout(60000) }); if (r.ok) s = cut(unzip(Buffer.from(await r.arrayBuffer()))); } catch { /* the older one will do */ } } return s || { through: 0, h2h: {} }; }
+// Somebody else may have written to the branch since we last looked: put our files on top of theirs and try once more.
+export function push(git, branch, at) { try { git('push', '-q', 'origin', `HEAD:${branch}`); } catch { git('fetch', '-q', '--depth=1', 'origin', branch); git('reset', '-q', '--soft', 'FETCH_HEAD'); git('commit', '-q', '--allow-empty', '-m', `Tennis ${at}`); git('push', '-q', 'origin', `HEAD:${branch}`); } }
 async function main() {
   const root = path.resolve(process.env.ROOT || path.join(path.dirname(new URL(import.meta.url).pathname), '../..')), dir = path.resolve(process.env.LIVE_DIR || 'live'), at = (f) => path.join(dir, f), git = (...a) => execFileSync('git', a, { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] }).toString(), t0 = Date.now(), branch = process.env.LIVE_BRANCH || 'tennis-live';
   let base = null, past = null, since = null, h2h = null, baseAt = 0, saved = 0, sig = '', fails = 0;
@@ -42,11 +44,12 @@ async function main() {
     try {
       const now = Date.now(); if (now - baseAt > 50 * MIN) { base = await fresh(root, 'site/base.json', base, j => j.players && j.eid); since = await fresh(root, 'h2h.json', since, j => j.from && j.m); if (!past || (since && since.from !== past.through)) past = await startAt(root, since?.from); h2h = meetings(past, since); baseAt = now; } const prev = readJson(at('live.json')), days = fs.existsSync(at('days')) ? fs.readdirSync(at('days')).filter(f => /^\d{8}\.json$/.test(f)).sort().slice(-9) : [], docs = Object.fromEntries(days.map(f => [f.slice(0, 8), readJson(at(`days/${f}`))]).filter(([, d]) => d));
       const r = await reading({ base, h2h, prev, docs, now }), s = JSON.stringify(r.live.matches.map(({ qAt: _, ...m }) => m));
-      if (s !== sig || Object.keys(r.changed).length || now - saved > HEARTBEAT) { writeJson(at('live.json'), r.live); Object.entries(r.changed).forEach(([d, doc]) => writeJson(at(`days/${d}.json`), doc)); git('add', '-A'); if (git('status', '--porcelain').trim()) { git('commit', '-q', '-m', `Tennis ${r.live.at}`); git('push', '-q', 'origin', `HEAD:${branch}`); } sig = s; saved = now; }
+      if (s !== sig || Object.keys(r.changed).length || now - saved > HEARTBEAT) { writeJson(at('live.json'), r.live); Object.entries(r.changed).forEach(([d, doc]) => writeJson(at(`days/${d}.json`), doc)); git('add', '-A'); if (git('status', '--porcelain').trim()) { git('commit', '-q', '-m', `Tennis ${r.live.at}`); push(git, branch, r.live.at); } sig = s; saved = now; }
       fails = 0; const gap = r.next - now; console.log(`${r.live.at}: ${r.live.matches.length} matches, ${r.on} on now, ${r.priced} priced and to come, Kalshi ${r.quotes ?? 'failed'} matches, next start in ${Number.isFinite(gap) ? `${(gap / HOUR).toFixed(1)} h` : 'more than 5 days'}`);
       if (!r.on && !(gap < 14 * HOUR)) { console.log('nothing for the next 14 hours; one reading is enough'); break; } wait = gap < HOUR ? 10 * MIN : 15 * MIN;
-    } catch (e) { fails++; console.log('failed:', e.stack || e.message); if (fails >= 6) throw e; wait = 2 * MIN; }
+    } catch (e) { fails++; console.log('failed:', e.stack || e.message); wait = (fails < 4 ? 2 : 5) * MIN; }   // an outage passes; giving up would leave nobody watching
     if (process.env.ONCE) break; await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
   }
+  if (fails >= 6) throw new Error(`the last ${fails} readings failed`);
 }
 if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });
