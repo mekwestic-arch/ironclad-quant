@@ -4,7 +4,7 @@ import { useWidth } from './ui.jsx';
 import { ordinal } from './fmt.js';
 
 const clampI = (i, n) => Math.max(0, Math.min(n - 1, i));
-function scrub(n, setI, pad = 0) { const at = (e) => { const r = e.currentTarget.getBoundingClientRect(), x = (e.touches?.[0]?.clientX ?? e.clientX) - r.left - pad, w = r.width - 2 * pad; setI(clampI(Math.floor(x / w * n), n)); }; return { onPointerMove: at, onPointerDown: at, onPointerLeave: () => setI(null) }; }
+function scrub(n, setI, pad = 0) { const at = (e) => { const r = e.currentTarget.getBoundingClientRect(), x = (e.touches?.[0]?.clientX ?? e.clientX) - r.left - pad, w = r.width - 2 * pad; setI(clampI(Math.floor(x / w * n), n)); }; return { onPointerMove: at, onPointerDown: at, onPointerLeave: (e) => { if (e.pointerType !== 'touch') setI(null); } }; }
 
 // His last games against this week's number.
 export function Bars({ rows, line, unit, said = null }) {          // rows oldest first: [{ v, top, sub, tip }]
@@ -41,10 +41,10 @@ export function LuckChart({ pts }) {                  // [{ label, x: hits - imp
 }
 // Said against happened. Dots on the diagonal mean the chances can be taken at face value.
 export function HonestChart({ bins }) {               // [{ said, hit, n }]
-  const ref = useRef(null), w = Math.min(360, useWidth(ref)), [i, setI] = useState(null), h = Math.round(w * 0.82), l = 34, b = 24, X = (v) => l + v * (w - l - 8), Y = (v) => 8 + (1 - v) * (h - b - 8), cur = i == null ? null : bins[i];
+  const ref = useRef(null), w = Math.min(360, useWidth(ref)), [i, setI] = useState(null), h = Math.round(w * 0.82), l = 42, b = 24, X = (v) => l + v * (w - l - 8), Y = (v) => 8 + (1 - v) * (h - b - 8), cur = i == null ? null : bins[i];
   const near = (e) => { const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left - l) / (w - l - 8); let best = 0; bins.forEach((p, k) => { if (Math.abs(p.said - x) < Math.abs(bins[best].said - x)) best = k; }); setI(best); };
   return <div class="chart" ref={ref}><p class="readout">{cur ? <>When it says <strong>{(100 * cur.said).toFixed(0)}%</strong>, it happens <strong>{(100 * cur.hit).toFixed(0)}%</strong> of the time ({cur.n.toLocaleString()} lines).</> : <>{bins.reduce((s, x) => s + x.n, 0).toLocaleString()} lines this season. Touch a dot.</>}</p>
-    <svg width={w} height={h} role="img" aria-label={bins.map(p => `said ${(100 * p.said).toFixed(0)}, hit ${(100 * p.hit).toFixed(0)}`).join('; ')} onPointerMove={near} onPointerDown={near} onPointerLeave={() => setI(null)}>
+    <svg width={w} height={h} role="img" aria-label={bins.map(p => `said ${(100 * p.said).toFixed(0)}, hit ${(100 * p.hit).toFixed(0)}`).join('; ')} onPointerMove={near} onPointerDown={near} onPointerLeave={(e) => { if (e.pointerType !== 'touch') setI(null); }}>
       {[0, 0.25, 0.5, 0.75, 1].map(v => <g key={v}><line x1={l} x2={w - 8} y1={Y(v)} y2={Y(v)} class="grid" /><text x={l - 6} y={Y(v) + 4} text-anchor="end" class="tick">{100 * v}%</text><text x={X(v)} y={h - 5} text-anchor={v === 1 ? 'end' : 'middle'} class="tick">{100 * v}%</text></g>)}
       <line x1={X(0)} y1={Y(0)} x2={X(1)} y2={Y(1)} class="refline" />{bins.map((p, k) => <circle key={k} cx={X(p.said)} cy={Y(p.hit)} r={i === k ? 6.5 : 4.5} class="mark" />)}
     </svg></div>;

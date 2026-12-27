@@ -3,14 +3,14 @@ import { SOFT, lift, matchRank, reasons, usual } from '../../engine/core/matchup
 import { FLOOR, KINDS, likelyRung, regular, scoreOf, spreadOf } from '../../engine/core/slate.mjs';
 import { isOut } from '../../engine/core/espn.mjs';
 import { liveChance, meanFor } from '../../engine/core/live.mjs';
-import { minutesOld, liveStat, refresh } from './data.js';
+import { linesAt, minutesOld, liveStat, refresh } from './data.js';
 import { S, view } from './store.js';
 import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
 import { Tags, seesMost } from './roles.jsx';
-import { POS, POSS, SHORT, STAT_TAB, ago, dayName, keyDate, lineText, localDay, pc, plural, sideOf, sky, teamName, time, wday, weekName, when } from './fmt.js';
+import { POS, POSS, SHORT, STAT_TAB, ago, dayName, findName, keyDate, lineText, localDay, pc, plural, sideOf, sky, teamName, time, wday, weekName, when } from './fmt.js';
 
 export function Top({ title, sub, right }) { return <header class="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{right}</header>; }
-export function Fresh() { const at = S.live?.at, m = minutesOld(at); return <button class={`fresh ${S.busy ? 'busy' : ''}`} onClick={() => refresh(true)} aria-label="Refresh lines and prices"><Icon n="refresh" size={17} /><span>{S.busy || !Number.isFinite(m) ? 'Updating' : ago(m)}</span></button>; }
+export function Fresh() { const f = minutesOld(S.live?.at), l = minutesOld(linesAt()), m = l > f + 45 ? l : f; return <button class={`fresh ${S.busy ? 'busy' : ''}`} onClick={() => refresh(true)} aria-label="Refresh lines and prices"><Icon n="refresh" size={17} /><span>{S.busy || !Number.isFinite(m) ? 'Updating' : ago(m)}</span></button>; }
 export const isOn = (g) => Date.parse(g.start) <= Date.now(), stateOf = (g) => S.scores.get(g.id) || null, isOver = (g) => stateOf(g)?.state === 'post' || Date.parse(g.start) < Date.now() - 5 * 3600e3;
 
 // ---------------------------------------------------------------- where a leg stands once its game is on
@@ -26,8 +26,8 @@ export function Prog({ l }) { const g = progress(l); if (!g) return null; const 
 export function whyFor(p) { const w = S.slate.players.get(p.pid); return reasons(S.base, { pid: p.pid, pl: w.pl, stat: p.s, opp: w.opp, team: w.team, outs: w.outs, oppOuts: w.oppOuts, game: w.game, status: w.status, line: p, qb: w.qb }); }
 export const Why = ({ list }) => <ul class="why">{list.map((r, i) => <li key={i} class={r.s > 0 ? 'up' : r.s < 0 ? 'down' : ''}><Icon n={r.s > 0 ? 'up' : r.s < 0 ? 'down' : 'flat'} size={15} w={2.2} /><span>{r.t}</span></li>)}</ul>;
 export function LineRow({ p, r, main = false }) {
-  const leg = legFrom(p, r), on = isOn(S.slate.players.get(p.pid).game), k = (r || p).k, what = p.s === 'TD' ? (k === 1 ? 'Any touchdown' : `${k}+ touchdowns`) : <>{r ? `${k}+` : `Over ${p.line}`} <em>{SHORT[p.s]}</em></>;
-  return <div class={`line ${main ? 'main' : ''}`}><span class="line-what">{what}</span><span class="line-p">{pc((r || p).p)}</span><span class="line-max">{!on && (r || p).max > 0 ? `up to ${(r || p).max}¢` : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={leg} />}</div>;
+  const leg = legFrom(p, r), on = isOn(S.slate.players.get(p.pid).game), res = on ? progress(leg)?.hit ?? null : null, k = (r || p).k, what = p.s === 'TD' ? (k === 1 ? 'Any touchdown' : `${k}+ touchdowns`) : <>{r ? `${k}+` : `Over ${p.line}`} <em>{SHORT[p.s]}</em></>;
+  return <div class={`line ${main ? 'main' : ''}`}><span class="line-what">{what}</span><span class="line-p">{pc((r || p).p)}</span><span class="line-max">{!on && (r || p).max > 0 ? `up to ${(r || p).max}¢` : ''}</span>{on ? <span class={`add off ${res ? 'soft' : res === false ? 'tough' : ''}`}>{res != null && <Icon n={res ? 'check' : 'close'} size={18} w={2.4} />}</span> : <AddBtn leg={leg} />}</div>;
 }
 // The two best reasons, one of them about how he's used if there is one, and the best argument against.
 const USE = ['route', 'slot', 'wide', 'no1'];
@@ -93,14 +93,14 @@ const moreScorers = (test) => S.slate.plays.filter(p => p.s === 'TD' && p.k === 
 
 const SORTS = [['match', 'Softest matchup'], ['chance', 'Most likely'], ['line', 'Biggest line'], ['form', 'Best last 10']], KSTATS = ['mine', 'RECY', 'REC', 'RUSH', 'CAR', 'R+R', 'PASS', 'PTD', 'CMP', 'ATT', 'INT', 'P+R', 'TD', 'LREC', 'LRSH', 'KP'];
 function All() {
-  const v = S.view, q = v.q.trim().toLowerCase(), by = { match: (a, b) => (b.rank ?? 0) - (a.rank ?? 0) || scoreOf(b) - scoreOf(a), chance: (a, b) => b.p - a.p, line: (a, b) => b.line - a.line, form: (a, b) => b.hits / Math.max(1, b.n) - a.hits / Math.max(1, a.n) || scoreOf(b) - scoreOf(a) }[v.allSort];
-  const list = S.slate.plays.filter(p => { const w = S.slate.players.get(p.pid); return inView(w.game) && (v.allStat === 'mine' ? p.kind && p.big : p.s === v.allStat) && (v.allPos === 'any' || w.pl.p === v.allPos) && (!q || w.pl.n.toLowerCase().includes(q) || teamName(w.team).toLowerCase().includes(q)); }).sort((a, b) => isOver(gameOf(a)) - isOver(gameOf(b)) || by(a, b)), n = 40 * v.more, has = new Set(S.slate.plays.map(p => p.s));
+  const v = S.view, q = v.q.trim(), by = { match: (a, b) => (b.rank ?? 0) - (a.rank ?? 0) || scoreOf(b) - scoreOf(a), chance: (a, b) => b.p - a.p, line: (a, b) => b.line - a.line, form: (a, b) => b.hits / Math.max(1, b.n) - a.hits / Math.max(1, a.n) || scoreOf(b) - scoreOf(a) }[v.allSort];
+  const list = S.slate.plays.filter(p => { const w = S.slate.players.get(p.pid); return inView(w.game) && (v.allStat === 'mine' ? p.kind && p.big : p.s === v.allStat) && (v.allPos === 'any' || w.pl.p === v.allPos) && (!q || findName(q, w.pl.n, w.team)); }).sort((a, b) => isOver(gameOf(a)) - isOver(gameOf(b)) || isOn(gameOf(a)) - isOn(gameOf(b)) || by(a, b)), n = 40 * v.more, has = new Set(S.slate.plays.map(p => p.s));
   return <><div class="filters"><label class="search"><Icon n="search" size={17} /><input type="search" placeholder="Player or team" value={v.q} onInput={(e) => view({ q: e.currentTarget.value, more: 1 })} aria-label="Search players or teams" /></label>
     <div class="chips">{KSTATS.filter(s => s === 'mine' || has.has(s)).map(s => <Chip key={s} on={v.allStat === s} onClick={() => view({ allStat: s, more: 1 })}>{s === 'mine' ? 'My kinds' : STAT_TAB[s]}</Chip>)}</div>
     <div class="chips"><Chip on={v.allPos === 'any'} onClick={() => view({ allPos: 'any' })}>Any position</Chip>{['Q', 'R', 'W', 'T'].map(p => <Chip key={p} on={v.allPos === p} onClick={() => view({ allPos: p })}>{POSS[p]}</Chip>)}<label class="pick"><span>Sort</span><select value={v.allSort} onChange={(e) => view({ allSort: e.currentTarget.value })}>{SORTS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label></div></div>
     {list.length ? <div class="group">{list.slice(0, n).map(p => <Row key={p.id} p={p} />)}</div> : S.slate.plays.some(p => inView(gameOf(p))) ? <Empty title="Nothing matches">Clear a filter or the search box.</Empty> : <Quiet><Empty title="No lines here yet">DraftKings posts most player lines a few days before a game.</Empty></Quiet>}{list.length > n && <div class="center"><Btn onClick={() => view({ more: v.more + 1 })}>Show 40 more of {list.length}</Btn></div>}</>;
 }
-export function Row({ p }) { const w = S.slate.players.get(p.pid), on = isOn(w.game), l = legFrom(p); return <div class="row"><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>{lineRow(p)}, {sideOf(w.game, w.team)} {teamName(w.opp)}</span></span><span class="row-side"><Rank rk={p.rank} /><strong>{pc(p.p)}</strong></span></button>{on ? <span class="add off" /> : <AddBtn leg={l} />}</div>; }
+export function Row({ p }) { const w = S.slate.players.get(p.pid), on = isOn(w.game), l = legFrom(p); return <div class="row"><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><Jersey t={w.team} num={w.pl.num} size={34} /><span class="row-text"><strong>{w.pl.n}</strong><span>{lineRow(p)}, {sideOf(w.game, w.team)} {teamName(w.opp)}{on ? `. ${isOver(w.game) ? 'Played' : 'Started'}` : ''}</span></span><span class="row-side"><Rank rk={p.rank} /><strong>{pc(p.p)}</strong></span></button>{on ? <span class="add off" /> : <AddBtn leg={l} />}</div>; }
 // Early in the week, before anyone posts a line: the softest spots by matchup alone.
 // No small stuff here either: he has to usually clear the smallest line the site would show.
 export function spots(games, min = 24, one = null) {

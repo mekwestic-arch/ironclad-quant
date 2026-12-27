@@ -1,7 +1,7 @@
 import { Component, render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { S, TABS, bootRoute, go, useStore, set } from './store.js';
-import { applyLook, flush, loadUser } from './user.js';
+import { applyLook, flush, loadUser, save } from './user.js';
 import { boot, lookNow, pollScores, rebuild, refresh, settle, update } from './data.js';
 import { Icon, Toast } from './ui.jsx';
 import { Week, pickLists } from './week.jsx';
@@ -28,4 +28,4 @@ function App() {
 }
 bootRoute(); S.user = null; const root = document.getElementById('app'); root.textContent = ''; render(<App />, root);
 loadUser().then(() => { applyLook(); settle(); }); matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook); window.addEventListener('pagehide', flush); boot();
-window.__ic = { S, set, refresh, rebuild, settle, pollScores, pickLists, readyNow, longNow, ask };
+window.__ic = { S, save, set, refresh, rebuild, settle, pollScores, pickLists, readyNow, longNow, ask };

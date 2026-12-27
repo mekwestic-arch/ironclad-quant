@@ -2,10 +2,13 @@
 import { TEAMS, teamName } from '../../engine/core/teams.mjs';
 import { STAT_NAME } from '../../engine/core/slate.mjs';
 import { centsToAm } from '../../engine/core/price.mjs';
-import { ordinal, weekName } from '../../engine/core/util.mjs';
+import { nameKey, ordinal, weekName } from '../../engine/core/util.mjs';
 export { STAT_NAME, ordinal, teamName, centsToAm, weekName };
 export const SHORT = { PASS: 'pass yards', PTD: 'pass TDs', CMP: 'completions', ATT: 'pass attempts', INT: 'interceptions', 'P+R': 'pass + rush yds', RUSH: 'rush yards', CAR: 'carries', 'R+R': 'rush + rec yards', RECY: 'rec yards', REC: 'catches', TD: 'touchdowns', LREC: 'longest catch', LRSH: 'longest run', KP: 'kicking points' };
 export const STAT_TAB = { PASS: 'Pass yards', PTD: 'Pass TDs', CMP: 'Completions', ATT: 'Attempts', INT: 'Interceptions', 'P+R': 'Pass + rush', RUSH: 'Rush yards', CAR: 'Carries', 'R+R': 'Rush + rec', RECY: 'Rec yards', REC: 'Catches', TD: 'Touchdowns', LREC: 'Longest catch', LRSH: 'Longest run', KP: 'Kicking pts' };
+// Finds "AJ Brown", "Ja’Marr" with a curly apostrophe, "st brown", "bucs" and "kansas city" as well as the exact spelling.
+const flat = (s) => ` ${nameKey(s)} `, MORE = { SF: 'niners 9ers', TB: 'bucs', NE: 'pats', JAX: 'jags', PHI: 'philly', MIA: 'fins', MIN: 'vikes', ARI: 'cards' };
+export const findName = (q, name, team) => { const k = flat(q).trim(), t = TEAMS[team]; if (!k) return true; return flat(name).includes(` ${k}`) || flat(name).replace(/ /g, '').includes(k.replace(/ /g, '')) || (!!t && [team, t[1], t[2], `${t[1]} ${t[2]}`, ...(MORE[team] || '').split(' ')].filter(Boolean).some(x => (k.length < 4 ? flat(x).trim() === k : flat(x).includes(` ${k}`)))); };
 export const POS = { Q: 'QB', R: 'RB', W: 'WR', T: 'TE', K: 'K' }, POSS = { Q: 'Quarterbacks', R: 'Running backs', W: 'Receivers', T: 'Tight ends', K: 'Kickers' };
 export const pc = (p, d = 0) => (p == null ? '' : `${(100 * p).toFixed(d)}%`);
 export const cents = (c) => `${c}¢`;

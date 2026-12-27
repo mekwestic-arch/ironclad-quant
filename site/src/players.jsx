@@ -4,7 +4,7 @@ import { S, view } from './store.js';
 import { Btn, Chip, Empty, Icon, Jersey, Section, TeamLink, openPlayer } from './ui.jsx';
 import { Fresh, Top, isOver } from './week.jsx';
 import { Roles, Tags } from './roles.jsx';
-import { POS, POSS, hurt, plural, signed, teamName } from './fmt.js';
+import { findName, POS, POSS, hurt, plural, signed, teamName } from './fmt.js';
 
 const MODES = [['next', 'Playing this week'], ['role', 'Receivers by role'], ['all', 'Everyone'], ['up', 'Role going up'], ['motor', 'Motor'], ['out', 'Out, and who gains']];
 export const busy = (p) => { const u = p.u || {}; return p.p === 'Q' ? .5 * (u.ATT || 0) + (u.CAR || 0) : p.p === 'K' ? 1 : (u.CAR || 0) + 1.7 * (u.TGT || 0); };
@@ -16,7 +16,7 @@ export const Duo = ({ pl }) => { const [a, an, ad, b, bn, bd] = NUM[pl.p], v = (
 const rise = (p) => Math.max(p.snap ? (p.snap[0] - p.snap[1]) / 12 : 0, p.ts?.[0] != null ? (p.ts[0] - p.ts[1]) / 6 : 0, p.cs?.[0] != null && p.p === 'R' ? (p.cs[0] - p.cs[1]) / 12 : 0);
 
 export function Players() {
-  const v = S.view, base = S.base; if (!base) return <><Top title="Players" /><Empty title="Loading" /></>; const all = Object.entries(base.players).map(([id, pl]) => [+id, pl]).filter(([, p]) => v.plPos === 'any' || p.p === v.plPos), q = v.plQ.trim().toLowerCase(), hit = ([, pl]) => !q || pl.n.toLowerCase().includes(q) || teamName(pl.t).toLowerCase().includes(q) || pl.t.toLowerCase() === q, mode = q ? 'all' : v.plSort, n = 50 * v.plMore;
+  const v = S.view, base = S.base; if (!base) return <><Top title="Players" /><Empty title="Loading" /></>; const all = Object.entries(base.players).map(([id, pl]) => [+id, pl]).filter(([, p]) => v.plPos === 'any' || p.p === v.plPos), q = v.plQ.trim(), hit = ([, pl]) => !q || findName(q, pl.n, pl.t), mode = q ? 'all' : v.plSort, n = 50 * v.plMore;
   let list = [], body = null; const by = (a, b) => busy(b[1]) - busy(a[1]);
   if (mode === 'next') list = all.filter(([id, p]) => S.slate?.players.has(id) && !isOver(S.slate.players.get(id).game) && p.p !== 'K').sort(by);
   if (mode === 'all') list = all.filter(hit).sort(by);

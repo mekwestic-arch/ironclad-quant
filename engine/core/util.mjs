@@ -41,3 +41,4 @@ export function gammaAbove(x, mean, sd) {
   if (v < a + 1) { let sum = 1 / a, term = sum; for (let n = 1; n < 300; n++) { term *= v / (a + n); sum += term; if (term < sum * 1e-10) break; } return clamp(1 - sum * front, 0, 1); }
   let b = v + 1 - a, c = 1e300, d = 1 / b, h = d; for (let i = 1; i < 300; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-10) break; } return clamp(front * h, 0, 1);
 }
+export const thisWeek = (at, now) => { const d = new Date(now), w = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 4) % 7); return Date.parse(at) >= w; };   // did it already practice since this week's Wednesday?

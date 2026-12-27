@@ -16,7 +16,7 @@ const counts = (r) => (r.x[B.pos] === 'Q' ? Math.max(.05, r.ps = playedShare(r))
 // files: [{ wk, games, names }] in any order; rosters: { teams: { KC: [[pid, name, num, pos, htIn, wt, age], ...] } }
 export function indexSeason(files, rosters = null) {
   const names = new Map(), games = files.flatMap(f => { Object.entries(f.names || {}).forEach(([id, n]) => names.set(+id, { name: n[0], pos: n[1], num: n[2], ht: n[3], wt: n[4], born: n[5] })); return f.games; }).sort((a, b) => a.d.localeCompare(b.d) || a.start.localeCompare(b.start) || a.id - b.id), byTeam = new Map(), byPlayer = new Map(), rosterOf = new Map();
-  Object.entries(rosters?.teams || {}).forEach(([t, l]) => l.forEach(([pid, name, num, pos, ht, wt, age]) => { rosterOf.set(pid, t); const old = names.get(pid); names.set(pid, { ...old, name: name || old?.name, pos: old?.pos || pos, num: num || old?.num || '', ht: ht || old?.ht, wt: wt || old?.wt, age }); }));
+  Object.entries(rosters?.teams || {}).forEach(([t, l]) => l.forEach(([pid, name, num, pos, ht, wt, age]) => { rosterOf.set(pid, t); const old = names.get(pid); names.set(pid, { ...old, name: name || old?.name, pos: old?.pos || pos, listed: pos, num: num || old?.num || '', ht: ht || old?.ht, wt: wt || old?.wt, age }); }));
   const put = (m, k, v) => { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]); };
   games.forEach(g => {
     [0, 1].forEach(s => put(byTeam, s ? g.away : g.home, { gid: g.id, wk: g.wk, d: g.d, o: s ? g.home : g.away, h: !s, side: s, pf: g.score[s], pa: g.score[1 - s], off: g.off?.[s] || null, def: g.off?.[1 - s] || null, fav: g.spread == null ? 0 : s ? g.spread : -g.spread, total: g.total, roof: g.roof, wind: g.wind, game: g }));

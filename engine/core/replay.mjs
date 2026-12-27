@@ -19,7 +19,9 @@ export function weekSlate(S, wk) {
 export const boxOf = (S, wk) => { const m = new Map(); S.games.filter(g => g.wk === wk).forEach(g => g.box.forEach(r => m.set(`${g.id}|${r[B.pid]}`, r))); return m; };
 // null = he didn't play (void)
 export function gradeLeg(l, box) { const r = box.get(`${l.gid}|${l.pid}`); if (!r) return { ...l, v: null, hit: null }; const v = statOf(r, l.s); return { ...l, v, hit: v >= l.k }; }
-export function gradeSlip(s, box) { const legs = s.legs.map(l => gradeLeg(l, box)), live = legs.filter(l => l.hit != null); return { ...s, legs, hit: !live.length ? null : live.every(l => l.hit) }; }
+// A leg whose player didn't play drops out, and the slip then pays as a smaller one. p: its chance without the dropped legs.
+export const withoutVoid = (p, legs) => Math.min(0.99, legs.filter(l => l.hit == null).reduce((s, l) => s / l.p, p));
+export function gradeSlip(s, box) { const legs = s.legs.map(l => gradeLeg(l, box)), live = legs.filter(l => l.hit != null); return { ...s, legs, p: live.length ? withoutVoid(s.p, legs) : s.p, hit: !live.length ? null : live.every(l => l.hit) }; }
 
 export const COST = 0.02;                                    // paper price = the fair chance plus 2 cents, about what crossing the spread costs
 export const pay = (p) => 1 / Math.min(0.99, p + COST);      // paid back per 1 risked, stake included
