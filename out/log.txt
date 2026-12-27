@@ -1,55 +1,41 @@
 webkit 27.2
-nba iphone15 version 4.6.0 tabs 6
-   Tonight 393 393 4843 ok Tonight Sat, Dec 26. All games started 7 min ago POR at WA
-   Players 393 393 2901 ok Players 105 players with lines for tonight. 7 min ago Pla
-   Defense 393 393 1296 ok Defense Softest first. 7 min ago Guards Forwards Centers O
-   Slips 393 393 1983 ok Slips Build your own or start from a ready-made one. 7 min
-   Record 393 393 2735 ok Record What the site said, and what happened. Dec 25 A go
-   More 393 393 4848 ok More Ask Ask Best matchups for forwards Worst defense agains
-   slips page: Slips Build your own or start from a ready-made one. 7 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Catching fire On now, and well on the way to a number that looked unlikely before tip. The live chance counts foul trouble and blowouts. Nobody yet. This checks every 40 seconds. Ready-made Built from the likeliest legs in good matchups, fro
+nba iphone15 version 4.7.0 tabs 6
+   Tonight 393 393 7697 ok Tonight Sun, Dec 27. 12 games from 12:30 PM 3 min ago OKC 
+   Players 393 393 3294 ok Players 133 players with lines for tonight. 3 min ago Pla
+   Defense 393 393 1828 ok Defense Softest first. 3 min ago Guards Forwards Centers O
+   Slips 393 393 2526 ok Slips Build your own or start from a ready-made one. 3 min
+   Record 393 393 2826 ok Record What the site said, and what happened. Dec 26 A go
+   More 393 393 4999 ok More Ask Ask Best matchups for forwards Worst defense agains
+   slips page: Slips Build your own or start from a ready-made one. 3 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Ready-made Built from the likeliest legs in good matchups, from different games when possible. So far none of these has clearly beaten the prices. Daily ladder Two or three likely legs. Together, about a coin flip. 54% 1 LaMelo Ball 20+ poin
+   novig tags ["none",10]
   errors []
-nba iphoneSE version 4.6.0 tabs 6
-   Tonight 320 320 4978 ok Tonight Sat, Dec 26. All games started 7 min ago POR at WA
-   Players 320 320 3397 ok Players 105 players with lines for tonight. 7 min ago Pla
-   Defense 320 320 1296 ok Defense Softest first. 7 min ago Guards Forwards Centers O
-   Slips 320 320 1983 ok Slips Build your own or start from a ready-made one. 7 min
-   Record 320 320 2735 ok Record What the site said, and what happened. Dec 25 A go
-   More 320 320 4848 ok More Ask Ask Best matchups for forwards Worst defense agains
-   slips page: Slips Build your own or start from a ready-made one. 7 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Catching fire On now, and well on the way to a number that looked unlikely before tip. The live chance counts foul trouble and blowouts. Nobody yet. This checks every 40 seconds. Ready-made Built from the likeliest legs in good matchups, fro
+nba iphoneSE version 4.7.0 tabs 6
+   Tonight 320 320 7697 ok Tonight Sun, Dec 27. 12 games from 12:30 PM 3 min ago OKC 
+   Players 320 320 3294 ok Players 133 players with lines for tonight. 3 min ago Pla
+   Defense 320 320 1828 ok Defense Softest first. 3 min ago Guards Forwards Centers O
+   Slips 320 320 2526 ok Slips Build your own or start from a ready-made one. 3 min
+   Record 320 320 2826 ok Record What the site said, and what happened. Dec 26 A go
+   More 320 320 4999 ok More Ask Ask Best matchups for forwards Worst defense agains
+   slips page: Slips Build your own or start from a ready-made one. 3 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Ready-made Built from the likeliest legs in good matchups, from different games when possible. So far none of these has clearly beaten the prices. Daily ladder Two or three likely legs. Together, about a coin flip. 54% 1 LaMelo Ball 20+ poin
+   novig tags ["none",10]
   errors []
-nfl iphone15 version 4.3.0 tabs 6
-   This week 393 393 6809 ok Week 16 1 on now, 10 of 16 games to come 28 min ago All we
-   Players 393 393 2518 ok Players 222 players with lines still to play. 28 min ago 
-   Defense 393 393 1577 ok Defense Softest first. 28 min ago QB RB WR TE Team Rush TD
-   Slips 393 393 3889 ok Slips Build your own or start from a ready-made one. 28 mi
+nfl iphone15 version 4.4.0 tabs 6
+   This week 393 393 7019 ok Week 16 6 on now, 4 of 16 games to come 6 min ago All week
+   Players 393 393 2515 ok Players 205 players with lines still to play. 6 min ago P
+   Defense 393 393 1443 ok Defense Softest first. 6 min ago QB RB WR TE Team Rush TDs
+   Slips 393 393 3848 ok Slips Build your own or start from a ready-made one. 6 min
    Record 393 393 2922 ok Record What the site said, and what happened. Week 16 Sti
-   More 393 393 4416 ok More Ask Ask Best matchups for running backs Slot receivers 
-   slips page: Slips Build your own or start from a ready-made one. 28 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Catching fire On now, and well on the way to a number that looked unlikely before kickoff. The live chance counts the time left and who's winning. 22 Jacory Croskey-Merritt 114 rush yards, 6:25 - 4th. 120+ was 3%. 48% for 120+ Ready-made Bui
+   More 393 393 4485 ok More Ask Ask Best matchups for running backs Slot receivers 
+   slips page: Slips Build your own or start from a ready-made one. 6 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Ready-made Built from the site's own lists. So far none of these has clearly beaten the prices. Weekly ladder Saved Fri 1:29 PM, before its first game. 50% 16 Trevor Lawrence 16+ completions 84% 44 Sean Tucker 50+ rushing yards 77% 12 RJ Har
+   novig tags ["read",21]
   errors []
-nfl iphoneSE version 4.3.0 tabs 6
-   This week 320 320 6809 ok Week 16 1 on now, 10 of 16 games to come 28 min ago All we
-   Players 320 320 2518 ok Players 222 players with lines still to play. 28 min ago 
-   Defense 320 320 1577 ok Defense Softest first. 28 min ago QB RB WR TE Team Rush TD
-   Slips 320 320 3889 ok Slips Build your own or start from a ready-made one. 28 mi
+nfl iphoneSE version 4.4.0 tabs 6
+   This week 320 320 7019 ok Week 16 6 on now, 4 of 16 games to come 6 min ago All week
+   Players 320 320 2515 ok Players 205 players with lines still to play. 6 min ago P
+   Defense 320 320 1443 ok Defense Softest first. 6 min ago QB RB WR TE Team Rush TDs
+   Slips 320 320 3848 ok Slips Build your own or start from a ready-made one. 6 min
    Record 320 320 2922 ok Record What the site said, and what happened. Week 16 Sti
-   More 320 320 4416 ok More Ask Ask Best matchups for running backs Slot receivers 
-   slips page: Slips Build your own or start from a ready-made one. 28 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Catching fire On now, and well on the way to a number that looked unlikely before kickoff. The live chance counts the time left and who's winning. 22 Jacory Croskey-Merritt 114 rush yards, 6:25 - 4th. 120+ was 3%. 48% for 120+ Ready-made Bui
-  errors []
-tennis iphone15 version 1.1.0 tabs 6
-   Today 393 393 1076 ok Today 15 min ago No matches in the next few days Next up: U
-   Players 393 393 2865 ok Players 15 min ago Playing soon Everyone Unlucky lately Und
-   Ranks 393 393 2994 ok Ranks Easiest to beat first. 15 min ago Men Women Hard Ind
-   Slips 393 393 1067 ok Slips Build your own or start from a ready-made one. 15 mi
-   Record 393 393 2232 ok Record What the site said, and what happened. Saturday, De
-   More 393 393 2773 ok More Ask Ask Who is underrated today? Best returners on clay
-   slips page: Slips Build your own or start from a ready-made one. 15 min ago Your slip Your slip is empty Tap + next to any player to add him or her. The chance that every leg wins updates as you go. Ready-made One set a day, by the date at the tournament. Built from the site's own lists, one leg a match. Once a slip's first match begins it stays as it is. Nothing to build from yet Ready-made slips appear once tomorrow's m
-  errors []
-tennis iphoneSE version 1.1.0 tabs 6
-   Today 320 320 1076 ok Today 15 min ago No matches in the next few days Next up: U
-   Players 320 320 2865 ok Players 15 min ago Playing soon Everyone Unlucky lately Und
-   Ranks 320 320 2994 ok Ranks Easiest to beat first. 15 min ago Men Women Hard Ind
-   Slips 320 320 1067 ok Slips Build your own or start from a ready-made one. 15 mi
-   Record 320 320 2232 ok Record What the site said, and what happened. Saturday, De
-   More 320 320 2773 ok More Ask Ask Who is underrated today? Best returners on clay
-   slips page: Slips Build your own or start from a ready-made one. 15 min ago Your slip Your slip is empty Tap + next to any player to add him or her. The chance that every leg wins updates as you go. Ready-made One set a day, by the date at the tournament. Built from the site's own lists, one leg a match. Once a slip's first match begins it stays as it is. Nothing to build from yet Ready-made slips appear once tomorrow's m
+   More 320 320 4485 ok More Ask Ask Best matchups for running backs Slot receivers 
+   slips page: Slips Build your own or start from a ready-made one. 7 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Ready-made Built from the site's own lists. So far none of these has clearly beaten the prices. Weekly ladder Saved Fri 1:29 PM, before its first game. 50% 16 Trevor Lawrence 16+ completions 84% 44 Sean Tucker 50+ rushing yards 77% 12 RJ Har
+   novig tags ["read",21]
   errors []
