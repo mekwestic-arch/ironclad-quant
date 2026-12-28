@@ -365,3 +365,8 @@ test('early lines: only a clear lead at a fair Novig price hours before tip, one
   const doc = {}; go({}, doc); go({ p: .56, ask: 58, tr: 30 }, doc); assert.equal(doc.early['g|1'][2], 0.5); assert.equal(doc.early['g|1'][7], 0.56, 'the price moved, the bet did not');
   const r = gradeEarly({ ...doc.early, 'g|2': ['REB', 8, .5, 50, .5, 9, '', null] }, (g, pid) => (pid === 1 ? 25 : null)), st = earlyStanding(r); assert.deepEqual([st.n, st.hits, st.state, st.moved], [1, 1, 'open', 6]); near(st.units, 100 / 51.75 - 1, 0.06); const many = (h) => earlyStanding(Array.from({ length: 200 }, (_, i) => ({ s: 'PTS', k: 10, p: .5, cost: 52, now: .5, v: i < h ? 10 : 9 }))).state; assert.equal(many(119), 'passed'); assert.equal(many(110), 'failed');
 });
+
+test('long shots are numbers Novig sells, from Dec 29 on', async () => {
+  const { longShots, LONG_FROM } = await import('../engine/core/lists.mjs'); const mk = (day, nov) => { const g = { id: 'g', nov }, w = { gid: 'g', game: g, team: 'NYK', pl: { u: [34], p: 'G', top: { PTS: [40, 38] } }, plays: [] }; return { day, games: [g], players: new Map([[1, w]]), plays: [{ id: 'g|1|PTS', gid: 'g', pid: 1, s: 'PTS', kind: true, big: true, z: .4, rank: 28, k: 22, p: .5, rungs: [[22, .5], [28, .19], [30, .15], [35, .06]].map(([k, p]) => ({ k, p, src: 'alt', max: 1 })) }] }; }, ks = (d, n) => longShots(mk(d, n)).map(p => p.leg.k), nov = { '1|PTS': [[30, 12, 16, 50, .03]] };
+  assert.deepEqual(ks('20261228', nov), [28]); assert.deepEqual(ks(LONG_FROM, nov), [30]); assert.deepEqual(ks(LONG_FROM, {}), [28]);
+});

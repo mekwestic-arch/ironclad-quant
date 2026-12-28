@@ -25,14 +25,15 @@ export function matchups(S, n = sizeFor(S, 1.6, 6, 15)) {
 // From Dec 28 on the number itself is one Novig sells at that moment, whenever Novig's prices for the game are in. Its steps are often not
 // Kalshi's or DraftKings'. Without Novig's prices the list works as before.
 export const NOVIG_FROM = '20261228';
-const sold = (S, p) => { const nov = S.players.get(p.pid).game.nov; return String(S.day) < NOVIG_FROM || !nov || !Object.keys(nov).length ? p : { ...p, rungs: (nov[`${p.pid}|${p.s}`] || []).map(r => chanceAt(p.rungs, r[0])).filter(Boolean) }; };
+const sold = (S, p, from = NOVIG_FROM) => { const nov = S.players.get(p.pid).game.nov; return String(S.day) < from || !nov || !Object.keys(nov).length ? p : { ...p, rungs: (nov[`${p.pid}|${p.s}`] || []).map(r => chanceAt(p.rungs, r[0])).filter(Boolean) }; };
 export function likely(S, n = sizeFor(S, 1.6, 6, 15)) {
   const c = S.plays.filter(p => p.kind && p.big && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && !(S.players.get(p.pid).def?.tough && p.s !== 'REB' && p.s !== 'AST')).map(p => ({ p, r: likelyRung(sold(S, p)) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
   return mixed(c.map(x => ({ ...x.p, leg: x.r })), n, S).sort((a, b) => b.leg.p - a.leg.p);
 }
 // Long shots: big nights that good matchups make a little less unlikely. He has to have done it this season.
+export const LONG_FROM = '20261229';                          // long shots follow the same rule a day later
 export function longShots(S, n = 8) {
-  const c = S.plays.filter(p => ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'].includes(p.s) && p.z != null && p.rank >= MATCH_MIN_RANK && ok(S, p)).flatMap(p => { const top = S.players.get(p.pid).pl.top?.[p.s] || [], r = p.rungs.filter(q => q.p >= 0.05 && q.p <= 0.2 && top.some(v => v >= q.k)).sort((a, b) => a.k - b.k)[0]; return r ? [{ ...p, leg: r, did: top.filter(v => v >= r.k).length }] : []; });
+  const c = S.plays.filter(p => ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'].includes(p.s) && p.z != null && p.rank >= MATCH_MIN_RANK && ok(S, p)).flatMap(p => { const top = S.players.get(p.pid).pl.top?.[p.s] || [], r = sold(S, p, LONG_FROM).rungs.filter(q => q.p >= 0.05 && q.p <= 0.2 && top.some(v => v >= q.k)).sort((a, b) => a.k - b.k)[0]; return r ? [{ ...p, leg: r, did: top.filter(v => v >= r.k).length }] : []; });
   return mixed(c.sort((a, b) => scoreOf(b) - scoreOf(a) || a.id.localeCompare(b.id)), n, S, { perTeam: 1 }).sort((a, b) => b.leg.p - a.leg.p);
 }
 

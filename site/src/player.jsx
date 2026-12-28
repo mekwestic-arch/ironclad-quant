@@ -12,7 +12,7 @@ import { save, uid } from './user.js';
 import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Seg, Sheet, TeamLink, legFrom } from './ui.jsx';
 import { PracticeBet } from './practice.jsx';
 import { Bars, Court } from './charts.jsx';
-import { Nov, Prog, Why, isOn, stateOf, whyFor } from './tonight.jsx';
+import { Nov, novigFor, onKalshi, Prog, Why, isOn, stateOf, whyFor } from './tonight.jsx';
 import { Minutes, Role, roleText } from './roles.jsx';
 import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, legText, ordinal, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
 
@@ -53,11 +53,11 @@ function Matchup({ pid, pl, s, opp, w, play, next }) {
   </Section>;
 }
 function Lines({ p, w }) {
-  const on = isOn(w.game), min = Math.min(LADDER_MIN[p.s] ?? 1, p.k), rows = p.rungs.filter(r => r.k >= min && r.p >= 0.04), from = (r) => (on ? '' : r.src === 'kal' ? `Kalshi asks ${Math.round(r.ask)}¢` : r.src === 'est' ? 'From Kalshi' : r.src === 'dk' ? `DraftKings ${p.over > 0 ? '+' : '−'}${Math.abs(p.over)}` : 'DraftKings'), [all, setAll] = useState(false), near = rows.findIndex(r => r.k === p.k), show = all ? rows : rows.filter((r, i) => Math.abs(i - near) <= 3 || r.p >= 0.7);
+  const on = isOn(w.game), min = Math.min(LADDER_MIN[p.s] ?? 1, p.k), rows = p.rungs.filter(r => r.k >= min && r.p >= 0.04), from = (r) => (on ? '' : r.src === 'kal' ? `Kalshi asks ${Math.round(r.ask)}¢` : r.src === 'est' ? 'DraftKings sells it' : r.src === 'dk' ? `DraftKings ${p.over > 0 ? '+' : '−'}${Math.abs(p.over)}` : 'DraftKings'), [all, setAll] = useState(false), near = rows.findIndex(r => r.k === p.k), buy = (r) => r.k === p.k || onKalshi(p.gid, p.pid, p.s, r.k) || novigFor(p.gid, p.pid, p.s, r.k)?.on, some = !on && rows.some(r => r.k !== p.k && buy(r)), show = all ? rows : some ? rows.filter(buy) : rows.filter((r, i) => Math.abs(i - near) <= 3 || r.p >= 0.7);
   const moved = p.open?.[0] != null && p.open[0] !== p.line ? `The line opened at ${p.open[0]} and moved to ${p.line}.` : null;
   return <Section title="Lines and chances" note={moved}>
     <div class="ladder" role="table"><div class="ladder-head" role="row"><span>{STAT_TAB[p.s]}</span><span>{on ? 'Before tip' : 'Chance'}</span><span>{on ? '' : 'Pay up to'}</span><span /></div>{show.map(r => <div key={r.k} role="row" class={`rung ${r.k === p.k ? 'main' : ''}`}><span><strong>{r.k === p.k ? `Over ${p.line}` : `${r.k}+`}</strong><em>{from(r)}</em><Nov gid={p.gid} pid={p.pid} s={p.s} k={r.k} p={r.p} max={r.max} /></span><span class="rung-p"><i style={{ width: `${100 * r.p}%` }} /><b>{pc(r.p)}</b></span><span>{!on && r.max > 0 ? <><strong>{r.max}¢</strong><em>{centsToAm(r.max)}</em></> : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={legFrom(p, r)} />}</div>)}</div>
-    {rows.length > show.length && <Btn kind="text" onClick={() => setAll(true)}>Show all {rows.length} lines</Btn>}{on && <Prog l={legFrom(p)} />}
+    {rows.length > show.length && <Btn kind="text" onClick={() => setAll(true)}>Show all {rows.length} lines{some ? ', DraftKings too' : ''}</Btn>}{on && <Prog l={legFrom(p)} />}
     <p class="note">“20+” is the same bet as Over 19.5. {p.rungs.some(r => r.src === 'kal' || r.src === 'est') ? 'Kalshi comes first because its prices were the best guide to the real chance all season.' : `Kalshi doesn't sell ${STAT_NAME[p.s]}, so these come from DraftKings with its margin taken out.`}</p></Section>;
 }
 const NOVIG_RATE = 0.03;                             // Novig's usual fee, used when its own number isn't in tonight's prices

@@ -291,5 +291,12 @@ console.log(JSON.stringify(best))"""
         x = his[0]; net.live['early'] = {f"{x['gid']}|{x['pid']}": [x['s'], x['k'], .5, 51.7, .62, 11.2, net.live['at'], .56]}
         pg = new(net, size=size, touch=touch); ready(pg); pg.click('.seg button:has-text("All props")'); pg.wait_for_timeout(250); t = pg.inner_text('main'); check('good and high prices are called', ', good price' in t and ', too high' in t, re.findall('Novig [^\n]*', t)[:12]); check('fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
         pg.evaluate("() => { location.hash = '#ideas'; }"); pg.wait_for_selector('.card.early'); pg.wait_for_timeout(300); e = pg.inner_text('.card.early'); check('the early play is there with its price then', 'Novig was 52¢' in e and 'Price rose' in e and '0 of 200' in e, e); check('Idea Lab fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')); pg.locator('.card.early').screenshot(path=f'/tmp/early_{name}.png') if name else None; pg.click('.card.early .row-main'); pg.wait_for_selector('.sheet'); check('no errors', not pg.errors, pg.errors); pg.context.close()
+
+    print('16. no number that neither Novig nor Kalshi sells')
+    net = Net(); net.live = copy.deepcopy(net.live)
+    for g in net.live['games']: g['nov'] = {}; g['novAt'] = net.live['at']
+    for x in pl:
+        g = next(q for q in net.live['games'] if q['id'] == x['gid']); g['nov'][f"{x['pid']}|{x['s']}"] = [[k, 1, round(100 * q), 50, .03] for k, q in x['r'] if k == x['k'] or (k % 5 == 0 and .1 < q < .95)]
+    pg = new(net); ready(pg); t = pg.inner_text('main'); check('cards only offer numbers one of them sells', 'Not on Novig or Kalshi' not in t, re.findall('.*Not on Novig or Kalshi', t)[:5]); pg.click('.play .play-hit'); pg.wait_for_selector('.sheet .ladder'); a_ = pg.inner_text('.sheet .ladder'); check('the player page too', 'Not on Novig or Kalshi' not in a_ and 'From Kalshi' not in a_, a_); check('no errors', not pg.errors, pg.errors); pg.context.close()
     b.close()
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(1 if OK[1] else 0)
