@@ -21,7 +21,7 @@ function Injuries() {
 const WORDS = [
   ['The matchup rank', 'All 30 defenses, ranked for one player and one stat. 1st is the toughest for him, 30th the softest. It mixes how the team defends his position, players with his style, its overall defense and its pace.'],
   ['The chance', 'How often this should hit. Kalshi’s middle price comes first because it was the best guide all season. DraftKings, with its margin taken out, fills the gaps.'],
-  ['Not on Novig', 'Nobody is selling this number on Novig right now. The Likely list picks from the numbers Novig does sell.'],
+['Good price, too high', 'Good price: Novig asks no more than “up to”, its fee included. Too high: more than 2¢ over the real chance. In between it says nothing.'],   ['Not on Novig', 'Nobody is selling this number on Novig right now. The Likely list picks from the numbers Novig does sell.'],
   ['Up to 43¢', 'The most to pay on Novig or Kalshi: 2¢ under the real chance, 3¢ if Kalshi’s number is estimated between two lines, 4¢ if only DraftKings has a price. Their small fee comes on top. Sellers nearly always ask more than this, so the way to get it is to leave an order at this price and wait.'],
   ['20+', 'Twenty or more. The same bet as Over 19.5.'],
   ['Likely', 'The biggest number he still has a 72 to 90% chance to reach, in a decent matchup.'],

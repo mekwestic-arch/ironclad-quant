@@ -9,7 +9,7 @@ import { clamp, dayGap } from './util.mjs';
 
 const U = { PTS: 1, REB: 2, AST: 3, '3PM': 4 }, AV = { PTS: 1, REB: 2, AST: 3, '3PM': 4 }, SPOT = { G: 0, F: 1, C: 2 }, OPEN = { spread: 0, total: 226 };
 const fade = (a, d) => { let s = 0, w = 0, k = 1; for (const v of a) { s += k * v; w += k; k *= d; } return w ? s / w : 0; }, avg = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0), mid = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-export const FACTS = ['u', 'e80', 'e60', 'last', 'last3', 'mid10', 'ten', 'season', 'rate', 'rate2', 'sd', 'isP', 'isR', 'isA', 'is3', 'pos', 'games', 'um', 'm80', 'm60', 'mlast', 'm3', 'mseason', 'mrange', 'shots80', 'shotsLast', 'usg', 'usgWeek', 'starts5', 'started', 'startShare', 'since', 'marginLast', 'rebRate', 'astRate', 'threeShare', 'rs', 'home', 'spread', 'gap', 'total', 'side', 'rest', 'oppRest', 'posDef', 'def', 'pace', 'ownPace', 'ownOff', 'up', 'down', 'missP', 'missR', 'missA', 'hereP', 'hereR', 'hereA', 'outN', 'missMin', 'missSpot', 'backSpot', 'left', 'share', 'rank', 'oppMissP', 'oppMissR', 'oppMissSpot', 'teamGames'];
+export const FACTS = ['u', 'e80', 'e60', 'last', 'last3', 'mid10', 'ten', 'season', 'rate', 'rate2', 'sd', 'isP', 'isR', 'isA', 'is3', 'pos', 'games', 'um', 'm80', 'm60', 'mlast', 'm3', 'mseason', 'mrange', 'shots80', 'shotsLast', 'usg', 'usgWeek', 'starts5', 'started', 'startShare', 'since', 'marginLast', 'rebRate', 'astRate', 'threeShare', 'rs', 'home', 'spread', 'gap', 'total', 'side', 'rest', 'oppRest', 'posDef', 'def', 'pace', 'ownPace', 'ownOff', 'up', 'down', 'missP', 'missR', 'missA', 'hereP', 'hereR', 'hereA', 'outN', 'missMin', 'missSpot', 'backSpot', 'left', 'share', 'rank', 'oppMissP', 'oppMissR', 'oppMissSpot', 'teamGames', 'minTonight', 'minExtra'];
 
 // -> one row of facts for one line, or null when there is too little to go on
 export function factsOf(base, slate, p) {
@@ -22,7 +22,8 @@ export function factsOf(base, slate, p) {
     avg(pl.log.slice(0, 5).map(l => l[13])), pl.log[0][13], pl.gs / Math.max(1, pl.g), Math.min(20, dayGap(day, pl.log[0][0])), Math.abs(pl.log[0][14]), pl.avg[2] / Math.max(1, pl.avg[0]), pl.avg[3] / Math.max(1, pl.avg[0]), 3 * pl.avg[4] / Math.max(1, pl.avg[1]), pl.rs,
     w.home ? 1 : 0, sp, Math.abs(sp), total, total / 2 - sp / 2, O.last ? Math.min(7, dayGap(day, O.last)) : 7, T.last ? Math.min(7, dayGap(day, T.last)) : 7, wt(k => T.pos[pl.p][k][0] - 1), T.def[0] / base.lg.rtg - 1, T.pace[0] / base.lg.pace - 1, O.pace[0] / base.lg.pace - 1, O.off[0] / base.lg.rtg - 1,
     p.out.up, p.out.down, ...[1, 2, 3].map(i => tot(gone, x => x.m.u[i] * x.sh)), ...[1, 2, 3].map(i => tot(here, x => x.m.u[i] * (1 - x.sh))), gone.length, tot(gone, x => x.m.u[0] * x.sh), tot(gone.filter(x => SPOT[x.m.p] === spot), x => x.m.u[0] * x.sh), tot(here.filter(x => SPOT[x.m.p] === spot), x => x.m.u[0] * (1 - x.sh)), pl.left?.[0] || 0, usual / Math.max(1, usual + tot(here, x => x.m.u[1])), 1 + here.filter(x => x.m.u[1] > usual).length,
-    tot(foes, x => x[1].u[1] * x[1].rs), tot(foes, x => x[1].u[2] * x[1].rs), tot(foes.filter(x => SPOT[x[1].p] === spot), x => x[1].u[0] * x[1].rs), O.w + O.l);
+    tot(foes, x => x[1].u[1] * x[1].rs), tot(foes, x => x[1].u[2] * x[1].rs), tot(foes.filter(x => SPOT[x[1].p] === spot), x => x[1].u[0] * x[1].rs), O.w + O.l,
+    w.mn?.[0] > 0 ? w.mn[0] / um : 1, w.mn?.[0] > 0 ? w.mn[0] - (w.mn[4] ?? um) : 0);   // tonight's predicted minutes, next to what he has been getting
 }
 void W;
 // The two lessons, both as "how far from his usual", in square roots of his usual so a rebound and a point can be compared.

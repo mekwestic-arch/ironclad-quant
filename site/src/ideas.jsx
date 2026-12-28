@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { openLab } from '../../engine/core/lab.mjs';
 import { IDEAS, PASS_Z, trial, trialWords } from '../../engine/core/trial.mjs';
+import { EARLY } from '../../engine/core/early.mjs';
 import { BEFORE, RULE } from '../../engine/core/handover.mjs';
 import { LADDER_MIN } from '../../engine/core/slate.mjs';
 import { judge } from '../../engine/core/price.mjs';
@@ -33,6 +34,16 @@ function Trials() {
     <div class="group folds"><Fold title="How an idea passes"><p>It needs its full number of plays, set before the first one. Then it has to beat what the prices implied by {PASS_Z} times normal luck, and make money at the price Novig asked just before tip.</p><p>The verdict is made once. Checking every night and stopping on a good one would let lucky ideas through.</p><p>With this many ideas running, the usual “95% sure” isn't enough, because one would pass by luck about 1 time in 6. This bar cuts that to about 1 in 20.</p><p>Gap is hits per 100 plays above or below what the prices implied. It turns green or red only when it's bigger than normal luck.</p></Fold></div></Section>;
 }
 
+// Overs bought hours before tip, when the trained version is well above the line. On trial at Novig's real price.
+export function Early() {
+  useEffect(() => { lazy('record'); }, []); const r = S.record?.early, list = Object.entries(S.live?.early || {}).map(([key, e]) => { const [gid, pid] = key.split('|'), w = S.slate?.players.get(+pid); return w ? { gid, pid: +pid, w, s: e[0], k: e[1], p: e[2], cost: e[3], h: e[5], now: e[7] } : null; }).filter(Boolean).sort((a, b) => a.w.game.start.localeCompare(b.w.game.start));
+  const [word, tone] = STATE[r?.state || 'open'], n = r?.n || 0, [a, b] = EARLY.before;
+  return <Section title="Early lines" note="Lines are softest right after they open. This tests buying then, when the trained version is well above the line."><article class="card early"><header><h3>Buy early, before the line moves</h3><strong class={`state ${tone}`}>{word}</strong></header>
+    <div class={`prog ${r?.state === 'passed' ? 'hit' : r?.state === 'failed' ? 'miss' : ''}`}><div class="prog-bar"><i style={{ width: `${Math.min(100, 100 * n / EARLY.need)}%` }} /></div><span>{n} of {EARLY.need} graded</span></div>
+    {n > 0 && <p class="note">{r.hits} of {n} hit, needing {pc(r.cost / n, 1)} at Novig's price then. {signed(r.units)} units.</p>}
+    {list.length ? <><p class="note">Today ({list.length})</p><div class="group">{list.map(x => <div class="row" key={`${x.gid}${x.pid}`}><button class="row-main" onClick={() => openPlayer(`${x.pid}.${x.s}`)}><span class="row-text"><strong>{x.w.pl.n}</strong><span>{legShort({ s: x.s, k: x.k })}. Novig was {x.cost.toFixed(0)}¢ {Math.round(x.h)} hours before tip</span></span>{x.now != null && Math.abs(x.now - x.p) >= .015 && <span class="row-side note">{x.now > x.p ? 'Price rose' : 'Price fell'}</span>}</button></div>)}</div></> : <p class="note">None found for today's games yet.</p>}
+    </article><div class="group folds"><Fold title="Where this comes from"><p>When DraftKings' lines had just opened, these Overs hit {pc(a[1], 1)} against {pc(a[2], 1)} priced last season ({a[0]} plays) and {pc(b[1], 1)} against {pc(b[2], 1)} this season ({b[0]}). The test only knew what was known at that hour.</p><p>The catch: Novig often asks several cents too much that early. So a play counts only if Novig asked at most {EARLY.over}¢ over the real chance, at least {EARLY.hours} hours before tip, and it is graded at that price.</p><p>It passes if it beats that price by {EARLY.z} times normal luck after {EARLY.need} plays. Until then it's a test, not a tip.</p></Fold></div></Section>;
+}
 // The second version of every number: how it is doing, and what it takes to take over.
 export function Rival() {
   useEffect(() => { lazy('record'); }, []); const r = S.record?.rival; if (!r) return null; const k = r.picks, t = r.practice, left = RULE.nights - r.nights, pct = (v) => (v == null ? '' : `${v}%`), of = (x) => `${x.hits} of ${x.n} (${x.exp.toFixed(1)} implied)`;
@@ -51,4 +62,4 @@ function Tonight() {
     {!rows.length ? <Empty title="No soft matchups for sale" /> : <>{!good.length && <p class="verdict">Nothing is cheap enough right now. These are the closest.</p>}<div class="group">{show.map(({ p, r, w, q, j }) => <div class="row nov" key={p.id}><button class="row-main" onClick={() => openPlayer(`${p.pid}.${p.s}`)}><span class="row-text"><strong><span class="pos">{w.pl.p}</span> {w.pl.n}</strong><span>{legShort({ s: p.s, k: r.k })} · <Rank rk={p.rank} /> · {(fitsOf(p) || []).length && r.k === p.k ? 'on trial' : `${q.share}% of the money wants it`}</span></span><span class="row-side"><strong class={j.good ? 'soft' : ''}>{q.cost.toFixed(1)}¢</strong><span>worth {Math.max(0, r.max)}¢</span></span></button><AddBtn leg={legFrom(p, r)} /></div>)}</div></>}
     <p class="note">Worth is the most to pay: a little under the real chance. {plural(every.filter(x => x.j.good).length, 'price')} of {every.length} on the board {every.filter(x => x.j.good).length === 1 ? 'is' : 'are'} at or under it.</p></Section>;
 }
-export function Ideas() { return <><Top title="Idea Lab" sub="Tonight picks the plays. This page finds out which kinds of picks are worth real money." /><Practice /><Trials /><Tonight /><Idea /><Rival /></>; }
+export function Ideas() { return <><Top title="Idea Lab" sub="Tonight picks the plays. This page finds out which kinds of picks are worth real money." /><Practice /><Early /><Trials /><Tonight /><Idea /><Rival /></>; }
