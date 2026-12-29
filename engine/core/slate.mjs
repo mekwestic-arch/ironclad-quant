@@ -36,7 +36,7 @@ export function buildSlate(base, live) {
       if (who.plays.length) players.set(pid, who);
     });
   });
-  return { at: live.at, day: live.day, games, players, plays, inj };
+  return { at: live.at, day: live.day, games, players, plays, inj, hold: live.hold || null };
 }
 
 // The likelier rung: the biggest number he still has a strong chance to reach.
