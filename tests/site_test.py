@@ -298,5 +298,11 @@ console.log(JSON.stringify(best))"""
     for x in pl:
         g = next(q for q in net.live['games'] if q['id'] == x['gid']); g['nov'][f"{x['pid']}|{x['s']}"] = [[k, 1, round(100 * q), 50, .03] for k, q in x['r'] if k == x['k'] or (k % 5 == 0 and .1 < q < .95)]
     pg = new(net); ready(pg); t = pg.inner_text('main'); check('cards only offer numbers one of them sells', 'Not on Novig or Kalshi' not in t, re.findall('.*Not on Novig or Kalshi', t)[:5]); pg.click('.play .play-hit'); pg.wait_for_selector('.sheet .ladder'); a_ = pg.inner_text('.sheet .ladder'); check('the player page too', 'Not on Novig or Kalshi' not in a_ and 'From Kalshi' not in a_, a_); check('no errors', not pg.errors, pg.errors); pg.context.close()
+
+    print('17. the settled Likely list, and all of it in one tap')
+    for name, size, touch in VIEW:
+        net = Net(); net.live = copy.deepcopy(net.live); pk = [x for x in lk if x['s'] in ('PTS', 'REB', 'AST', 'P+A', 'P+R')][:4]; net.live['hold'] = {'d': net.live['day'], 'at': net.live['at'], 'games': [], 'gone': {}, 'picks': [[x['gid'], x['pid'], x['s'], x['k']] for x in pk] + [[pk[0]['gid'], 999999, 'PTS', 15]]}
+        pg = new(net, size=size, touch=touch); ready(pg); pg.click('.seg button:has-text("Likely")'); pg.wait_for_timeout(250); t = pg.inner_text('main'); check('shows exactly the settled picks', pg.locator('.play').count() == 4 and all(x['n'] in t for x in pk), t[:300]); check('says so, and names the one that is missing', 'Settled at' in t and 'Not up right now' in t and 'line pulled for now' in t, t[:500]); check('the main line is marked', 'Main line, much harder to hit' in t); check('fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
+        pg.click('button:has-text("Put all 4 in a slip")'); pg.wait_for_timeout(250); d_ = pg.evaluate('window.__ic.S.user.draft.map(l => [l.gid, l.pid, l.s, l.k])'); check('every leg at its Likely number', sorted(map(str, d_)) == sorted(str([x['gid'], x['pid'], x['s'], x['k']]) for x in pk), d_); pg.click('button:has-text("Open your slip")'); pg.wait_for_timeout(250); check('and the slip is there', all(x['n'] in pg.inner_text('main') for x in pk)); check('no errors', not pg.errors, pg.errors); pg.context.close()
     b.close()
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(1 if OK[1] else 0)

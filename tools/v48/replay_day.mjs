@@ -1,0 +1,7 @@
+// replays whole days through the real saving code: what was shown, what was saved
+import cp from 'node:child_process';const sh=c=>cp.execSync(c,{cwd:'/tmp/wt',maxBuffer:1e9}).toString(),E='/home/claude/v4n/engine/core/',{buildSlate}=await import(E+'slate.mjs'),{likely}=await import(E+'lists.mjs'),{updateNight,closeNight}=await import(E+'night.mjs');const b=JSON.parse(sh('git show 5802fa53:data/site/base.json'));
+const C=sh('git log --reverse --since="2026-12-25T20:00:00-08:00" --until="2026-12-28T21:00:00-08:00" --format=%H origin/kalshi-live').trim().split('\n');const N={},shown={},T={};
+for(const h of C){let l;try{l=JSON.parse(sh(`git show ${h}:live.json`));}catch{continue;}const real=l.day;if(real<'20261226')continue;const S=buildSlate(b,l),now=Date.parse(l.at);S.day=real;
+ const fake=real;S.day='20261229';const D0=Date.UTC(2026,11,+real.slice(6),13);const t=now-D0+Date.UTC(2026,11,29,13);const open=(x)=>x; S.games.forEach(g=>g.start=new Date(Date.parse(g.start)-D0+Date.UTC(2026,11,29,13)).toISOString());
+ N[real]=updateNight(N[real],S,t);if(N[real].hold){const s=likely(S).map(p=>`${S.players.get(p.pid).pl.n.split(' ').at(-1)} ${p.leg.k}${p.s}`).sort();(shown[real]=shown[real]||[]).push(s);T[real]=l.at;}}
+for(const d in N){const v=[...new Set((shown[d]||[]).map(x=>x.join(', ')))];console.log(d,'readings after 5 AM',shown[d]?.length,'different lists',v.length);v.slice(0,4).forEach(x=>console.log('   ',x));const c=closeNight(N[d]);console.log('  saved',c.lists.likely.map(p=>b.players[p.pid].n.split(' ').at(-1)+' '+p.k+p.s).sort().join(', '));}

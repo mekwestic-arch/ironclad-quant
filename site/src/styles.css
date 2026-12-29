@@ -155,3 +155,4 @@ select { padding-right: 32px; text-overflow: ellipsis; background-image: linear-
 
 .nvp { display: block; font-size: 13px; line-height: 1.3; font-weight: 400; color: var(--ink2); } .nvp.on { color: var(--ink); font-weight: 600; }
 .nvp.good { color: var(--soft-ink); } .nvp.high { color: var(--tough-ink); }
+.allin { margin: 0 0 16px; } .allin .note { margin-top: 8px; } .mainline { margin: 10px 0 0; font-size: 13px; color: var(--ink2); }

@@ -6,7 +6,9 @@ import { tonightFits, IDEAS } from '../../engine/core/trial.mjs';
 import { NOVIG_STAT, novigAt } from '../../engine/core/novig.mjs';
 import { chanceAt, judge } from '../../engine/core/price.mjs';
 import { linesAt, minutesOld, liveStat, refresh } from './data.js';
-import { S, go, view } from './store.js';
+import { S, go, toast, view } from './store.js';
+import { save } from './user.js';
+import { isOut } from '../../engine/core/espn.mjs';
 import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
 import { Role, isStart, minsOf, roleOf } from './roles.jsx';
 import { POS, POSS, SHORT, STAT_TAB, ago, dayTitle, findName, legShort, longDate, midDate, pc, plural, signed, teamName, time } from './fmt.js';
@@ -57,7 +59,8 @@ export function PlayCard({ p, leg = null }) {
     <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.hus?.[1] ? <span class="gold">Hustle</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span><Role pid={p.pid} /> {w.home ? 'vs' : 'at'} <TeamLink t={w.opp} />, {on ? stateOf(w.game)?.detail || 'on now' : time(w.game.start)}</p></div></div>
     <div class="play-rank"><Rank rk={p.rank} long /><Ruler rk={p.rank} /></div>
     {show.length ? <Why list={show} /> : <p class="note">Nothing stands out about this matchup.</p>}
-    <div class="lines">{leg ? <><LineRow p={p} r={leg} main /><LineRow p={p} /></> : <><LineRow p={p} main />{rung && <LineRow p={p} r={rung} />}</>}{near && <LineRow p={p} r={near} />}</div>
+    {w.status && !on && <p class="tie"><strong class="tough">{w.status}.</strong> Check that he's playing before you bet.</p>}
+    <div class="lines">{leg ? <><LineRow p={p} r={leg} main /><p class="mainline">Main line, much harder to hit</p><LineRow p={p} /></> : <><LineRow p={p} main />{rung && <LineRow p={p} r={rung} />}</>}{near && <LineRow p={p} r={near} />}</div>
     {!on && <div class="ties"><OnNovig p={p} r={leg} /><Tie p={p} /></div>}{on && <Prog l={l} />}
   </article>;
 }
@@ -70,7 +73,7 @@ function Games() {
 
 // ---------------------------------------------------------------- the lists
 const LISTS = [['matchups', 'Matchups'], ['likely', 'Likely'], ['all', 'All props']];
-// Until a game starts, its picks follow the prices. From tip-off on they are the ones saved at the tip, so the record can't drift.
+// Until a game starts, Matchups follow the prices; Likely is settled in the morning (see lists.mjs). From tip-off on they are the ones saved at the tip, so the record can't drift.
 export function pickLists() { const sl = S.slate; if (sl._lists) return sl._lists; const saved = S.saved?.day === sl.day ? S.saved.by : {}, begun = sl.games.filter(g => (g.lock || isOn(g)) && saved[g.id]), ids = new Set(begun.map(g => g.id)), at = new Map(sl.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p]));
   const fix = (list, key) => (!ids.size ? list : [...list.filter(p => !ids.has(p.gid)), ...begun.flatMap(g => (saved[g.id][key] || []).map(([pid, s, k, pr, src]) => { const p = at.get(`${g.id}|${pid}|${s}`); return !p ? null : key === 'match' ? p : { ...p, leg: chanceAt(p.rungs, k) || { k, p: pr, src, max: 0 } }; }).filter(Boolean))]);
   const mt = fix(matchups(sl), 'match'), have = new Set(mt.map(p => p.pid)), best = new Map(); sl.plays.filter(p => p.kind && p.big && p.rank >= SOFT && !have.has(p.pid) && (sl.players.get(p.pid).pl.u?.[0] ?? 0) >= 16).forEach(p => { const h = best.get(p.pid); if (!h || scoreOf(p) > scoreOf(h)) best.set(p.pid, p); }); return (sl._lists = { mt, more: [...best.values()].sort((a, b) => b.rank - a.rank || scoreOf(b) - scoreOf(a)), lk: fix(likely(sl), 'likely') }); }
@@ -81,7 +84,13 @@ function Matchups() {
   if (!mt.length) return <NoLines />; const extra = v.more > 1 ? more : [];
   return <><Cards list={mt} />{more.length > 0 && (extra.length ? <><h2 class="minor">More soft matchups</h2><div class="cards">{extra.map(p => <PlayCard key={p.id} p={p} />)}</div></> : <div class="center"><Btn onClick={() => view({ more: 2 })}>Show {plural(more.length, 'more soft matchup')}</Btn></div>)}</>;
 }
-function Likely() { const v = S.view, list = pickLists().lk.filter(p => !v.game || p.gid === v.game); return list.length ? <Cards list={list} leg /> : v.game ? <Empty title="No likely legs in this game">Try another game, or All props.</Empty> : <NoLines />; }
+// The whole list with one tap, every leg at its Likely number.
+function AllIn({ list }) {
+  const legs = list.filter(p => !isOn(S.slate.players.get(p.pid).game)).map(p => legFrom(p, p.leg)).slice(0, 15), was = S.user.draft; if (legs.length < 2) return null;
+  const hold = S.slate.hold, off = (hold?.picks || []).filter(([gid, pid, s]) => { const g = S.slate.games.find(x => x.id === gid); return g && !isOn(g) && !S.slate.plays.some(p => p.pid === pid && p.s === s); }).map(([, pid, s, k]) => `${S.base.players[pid]?.n || 'A player'} ${legShort({ s, k })} (${isOut(S.slate.inj.get(pid)?.status) ? 'ruled out' : 'line pulled for now'})`); const done = legs.length === was.length && legs.every(l => was.some(x => x.id === l.id)), go2 = () => { save({ draft: legs }); toast(`${legs.length} likely legs are in your slip.`, () => save({ draft: was })); };
+  return <div class="allin">{done ? <Btn onClick={() => go('slips')}>Open your slip</Btn> : <Btn onClick={go2}>Put all {legs.length} in a slip</Btn>}<p class="note">{S.slate.hold ? `Settled at ${time(S.slate.hold.at)}. These stay until their games are over, unless a player is ruled out. This is what gets graded.` : 'Still moving with the prices. The list settles at 5 AM Pacific on game day.'}</p>{off.length > 0 && <p class="note"><strong>Not up right now:</strong> {off.join(', ')}.</p>}</div>;
+}
+function Likely() { const v = S.view, list = pickLists().lk.filter(p => !v.game || p.gid === v.game); return list.length ? <><AllIn list={list} /><Cards list={list} leg /></> : v.game ? <Empty title="No likely legs in this game">Try another game, or All props.</Empty> : <NoLines />; }
 
 const SORTS = [['match', 'Softest matchup'], ['chance', 'Most likely'], ['line', 'Biggest line'], ['form', 'Best last 10']], KSTATS = ['mine', 'PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA', 'R+A', 'STL', 'BLK'];
 function All() {
