@@ -44,6 +44,6 @@ export function Minutes({ pid, pl }) {
   return <Section title={m.on ? 'Minutes' : 'Minutes tonight'}><p class="lead"><strong>{m.n}</strong> expected{!m.on && isQuestionable(S.slate.inj.get(+pid)?.status) ? ' if he plays' : ''}, {change(m.d)}{Math.abs(m.d) >= 1.5 ? ` (${m.usual.toFixed(0)})` : ''}.{m.real != null ? <> {m.done ? 'He played ' : 'So far '}<strong>{m.real}</strong>.</> : null}</p><MinStrip m={m} log={pl.log} />
     {why.length > 0 && <ul class="why">{why.map((r, i) => <li key={i} class={r.s > 0 ? 'up' : r.s < 0 ? 'down' : ''}><Icon n={r.s > 0 ? 'up' : r.s < 0 ? 'down' : 'flat'} size={15} w={2.2} /><span>{r.t}</span></li>)}</ul>}
     {!m.on && sit.map(x => <p key={x.q}>If <button class="link" onClick={() => openPlayer(x.q)}>{S.base.players[x.q].n}</button> sits: about <strong>{Math.round(x.v)}</strong>.</p>)}
-    <p class="note">Shaded: where he lands about 8 nights in 10, {m.lo} to {m.hi}. Small marks: his last {pl.log.length} games.</p></Section>;
+    <p class="note">Shaded: where he lands about 8 nights in 10, {m.lo} to {m.hi}. Small marks: his last {pl.log.length === 1 ? 'game' : `${pl.log.length} games`}.</p></Section>;
 }
 export { teamName };

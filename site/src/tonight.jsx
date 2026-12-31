@@ -11,7 +11,7 @@ import { save } from './user.js';
 import { isOut } from '../../engine/core/espn.mjs';
 import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
 import { Role, isStart, minsOf, roleOf } from './roles.jsx';
-import { POS, POSS, SHORT, STAT_TAB, ago, dayTitle, findName, legShort, longDate, midDate, pc, plural, signed, teamName, time } from './fmt.js';
+import { POS, POSS, SHORT, STAT_TAB, ago, dayTitle, findName, legShort, longDate, midDate, pc, plural, signed, teamName, time, tip } from './fmt.js';
 
 export function Top({ title, sub, right }) { return <header class="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{right}</header>; }
 export function Fresh() { const f = minutesOld(S.live?.at), l = minutesOld(linesAt()), m = l > f + 45 ? l : f; return <button class={`fresh ${S.busy ? 'busy' : ''}`} onClick={() => refresh(true)} aria-label="Refresh lines and prices"><Icon n="refresh" size={17} /><span>{S.busy || !Number.isFinite(m) ? 'Updating' : ago(m)}</span></button>; }
@@ -56,7 +56,7 @@ export function PlayCard({ p, leg = null }) {
   const w = S.slate.players.get(p.pid), all = whyFor(p), ups = all.filter(x => x.s > 0), down = all.find(x => x.s < 0), show = [...ups.slice(0, 2), ...(down ? [down] : [])], rung = leg || rungFor(p), on = isOn(w.game), l = legFrom(p, leg), near = rung ? novigNear(p, rung) : null;
   return <article class="card play">
     <button class="play-hit" onClick={() => openPlayer(`${p.pid}.${p.s}`)} aria-label={`Open ${w.pl.n}`} />
-    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.hus?.[1] ? <span class="gold">Hustle</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span><Role pid={p.pid} /> {w.home ? 'vs' : 'at'} <TeamLink t={w.opp} />, {on ? stateOf(w.game)?.detail || 'on now' : time(w.game.start)}</p></div></div>
+    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.hus?.[1] ? <span class="gold">Hustle</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span><Role pid={p.pid} /> {w.home ? 'vs' : 'at'} <TeamLink t={w.opp} />, {on ? stateOf(w.game)?.detail || 'on now' : tip(w.game)}</p></div></div>
     <div class="play-rank"><Rank rk={p.rank} long /><Ruler rk={p.rank} /></div>
     {show.length ? <Why list={show} /> : <p class="note">Nothing stands out about this matchup.</p>}
     {w.status && !on && <p class="tie"><strong class="tough">{w.status}.</strong> Check that he's playing before you bet.</p>}
@@ -68,7 +68,7 @@ export function PlayCard({ p, leg = null }) {
 // ---------------------------------------------------------------- games across the top
 function Games() {
   const v = S.view, gs = S.slate.games; return <div class="games" role="group" aria-label="Games">{gs.map(g => { const sc = stateOf(g), live = sc && sc.state !== 'pre', fav = g.spread == null ? null : g.spread < 0 ? g.home : g.away; return <button key={g.id} class={`game ${v.game === g.id ? 'on' : ''}`} aria-pressed={v.game === g.id} onClick={() => view({ game: v.game === g.id ? null : g.id, more: 1 })}>
-    <strong>{g.away} <i>at</i> {g.home}</strong><span>{live ? `${sc.score[1]} to ${sc.score[0]}` : time(g.start)}</span><span>{live ? sc.detail : fav ? `${g.spread ? `${fav} −${Math.abs(g.spread)}` : 'Even'}${g.total ? `, ${g.total}` : ''}` : 'No spread yet'}</span></button>; })}</div>;
+    <strong>{g.away} <i>at</i> {g.home}</strong><span>{live ? `${sc.score[1]} to ${sc.score[0]}` : g.tbd ? 'Time not set' : time(g.start)}</span><span>{live ? sc.detail : fav ? `${g.spread ? `${fav} −${Math.abs(g.spread)}` : 'Even'}${g.total ? `, ${g.total}` : ''}` : 'No spread yet'}</span></button>; })}</div>;
 }
 
 // ---------------------------------------------------------------- the lists
@@ -108,7 +108,7 @@ function Bridge() { const { mt } = pickLists(), up = mt.filter(p => !isOn(S.slat
 export function Tonight() {
   const v = S.view, sl = S.slate; if (!sl) return <><Top title="Tonight" right={<Fresh />} /><Waiting /></>; const first = sl.games[0], left = sl.games.filter(g => !isOn(g)).length, title = dayTitle(sl.day, sl.games);
   const later = Date.parse(sl.games.at(-1)?.start) < Date.now() - 6 * 3600e3 && (S.base?.sched || []).find(g => Date.parse(g.start) > Date.now());
-  const sub = !first ? null : `${midDate(sl.day)}. ${left === sl.games.length ? `${plural(sl.games.length, 'game')} from ${time(first.start)}` : left ? `${left} of ${plural(sl.games.length, 'game')} to come` : `All games started${later ? `. Next games: ${longDate(later.d)}` : ''}`}`;
+  const sub = !first ? null : `${midDate(sl.day)}. ${left === sl.games.length ? `${plural(sl.games.length, 'game')}${first.tbd ? '' : ` from ${time(first.start)}`}` : left ? `${left} of ${plural(sl.games.length, 'game')} to come` : `All games started${later ? `. Next games: ${longDate(later.d)}` : ''}`}`;
   return <><Top title={title} sub={sub} right={<Fresh />} /><Games /><Seg items={LISTS} value={v.list} onPick={(list) => view({ list, more: 1 })} label="Which list" />
     <p class="note key">{v.list === 'all' ? 'Ranks are the matchup: 30th is the softest.' : '% is the chance, worked out from the betting prices. “Up to” is the most to pay.'}</p>
     {v.list === 'matchups' && !v.game && <Bridge />}{v.list === 'matchups' ? <Matchups /> : v.list === 'likely' ? <Likely /> : <All />}</>;

@@ -13,6 +13,7 @@ export const POS = { G: 'Guard', F: 'Forward', C: 'Center' }, POSS = { G: 'Guard
 export const pc = (p, d = 0) => (p == null ? '' : `${(100 * p).toFixed(d)}%`);
 export const cents = (c) => `${c}¢`;
 export const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+export const tip = (g) => (g.tbd ? 'time not set yet' : time(g.start));
 export const keyDate = (k) => new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8));
 export const shortDate = (k) => keyDate(k).toLocaleDateString([], { month: 'short', day: 'numeric' });
 export const midDate = (k) => keyDate(k).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
@@ -26,6 +27,6 @@ export const legText = (l) => (l.side === 'U' ? `Under ${l.k - 0.5} ${STAT_NAME[
 export const legShort = (l) => (l.side === 'U' ? `Under ${l.k - 0.5} ${SHORT[l.s] || l.s}` : `${l.k}+ ${SHORT[l.s] || l.s}`);
 export const height = (inches) => (inches ? `${Math.floor(inches / 12)}'${inches % 12}"` : '');
 export const plural = (n, w, ws = `${w}s`) => `${n} ${n === 1 ? w : ws}`;
-export const signed = (v, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
+export const signed = (v, d = 1) => { const t = Math.abs(v).toFixed(d); return +t === 0 ? t : `${v > 0 ? '+' : '−'}${t}`; };
 export const colors = (t) => { const x = TEAMS[t]; return x ? [`#${x[3]}`, `#${x[4]}`] : ['#8e8e93', '#ffffff']; };
 export const multi = (p) => (p > 0 ? `${(1 / p).toFixed(1 / p < 10 ? 2 : 1)}x` : '');
