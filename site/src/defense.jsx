@@ -7,7 +7,7 @@ import { Fresh, Row, Top, bestEach, isOver } from './week.jsx';
 import { perCarry } from '../../engine/core/matchup.mjs';
 import { Duo, busy } from './players.jsx';
 import { Against } from './roles.jsx';
-import { POSS, SHORT, STAT_TAB, ordinal, plural, shortDate, signed, sky, teamName, when, wkShort } from './fmt.js';
+import { POSS, SHORT, STAT_TAB, ordinal, plural, kick, shortDate, signed, sky, teamName, wkShort } from './fmt.js';
 
 // What each position can be judged on. RTD is every rushing touchdown a team allows, whoever scores it.
 const STATS = { Q: ['PASS', 'PTD', 'CMP', 'RUSH'], R: ['RTD', 'RUSH', 'CAR', 'REC', 'RECY'], W: ['RECY', 'REC', 'TD', 'no1', 'slot', 'wide', 'rt'], T: ['RECY', 'REC', 'TD'], D: ['pa', 'ypd', 'ypc', 'RTD', 'per.ptd', 'sack'] };
@@ -42,7 +42,7 @@ const GRID = [['Quarterbacks', ['Q.PASS', 'Q.CMP', 'Q.PTD']], ['Receivers', ['W.
 export function TeamSheet({ id }) {
   const base = S.base, T = base?.teams[id]; if (!T) return <Sheet title="Team"><p class="note">That team isn't in the data.</p></Sheet>; const g = gameFor(id), foe = foeOf(id), rec = g?.rec?.[g.home === id ? 0 : 1] || `${T.w}-${T.l}${T.tie ? `-${T.tie}` : ''}`, facing = foe && !isOver(g) ? bestEach(p => S.slate.players.get(p.pid).opp === id).slice(0, 8) : [];
   const roster = Object.entries(base.players).filter(([, p]) => p.t === id && busy(p) >= 4 && p.p !== 'K' && !p.old).sort((a, b) => busy(b[1]) - busy(a[1])).slice(0, 12), tile = (t, v, rk, note) => <div key={t}><dt>{t}</dt><dd>{v}<em>{rk ? `${ordinal(rk)}${note ? `, ${note}` : ''}` : note}</em></dd></div>;
-  return <Sheet title={teamName(id)} head={<div class="sheet-head"><Jersey t={id} size={56} /><div><h2>{teamName(id)}</h2><p>{rec}{foe ? `. ${g.home === id ? 'Home against' : 'Away at'} the ${teamName(foe)}, ${isOver(g) ? 'played' : when(g.start)}` : ''}</p>{g && !isOver(g) && sky(g) && <p>{sky(g)}</p>}</div></div>}>
+  return <Sheet title={teamName(id)} head={<div class="sheet-head"><Jersey t={id} size={56} /><div><h2>{teamName(id)}</h2><p>{rec}{foe ? `. ${g.home === id ? 'Home against' : 'Away at'} the ${teamName(foe)}, ${isOver(g) ? 'played' : kick(g)}` : ''}</p>{g && !isOver(g) && sky(g) && <p>{sky(g)}</p>}</div></div>}>
     <Section title="Their defense" note="Ranks: 32nd is the softest."><dl class="tiles">{tile('Points allowed', T.pa.toFixed(1), T.rk.pa)}{tile('Rush TDs allowed', T.per.rtd[0].toFixed(1), T.rk['per.rtd'])}{tile('Pass TDs allowed', T.per.ptd[0].toFixed(1), T.rk['per.ptd'])}{tile('Yards a carry', perCarry(T).toFixed(1), T.rk.ypc)}{tile('Pass yards', T.per.py[0].toFixed(0), T.rk.ypd, 'per throw')}{tile('Rush yards', T.per.ry[0].toFixed(0), T.per.ry[1])}{tile('Sacks', T.per.sk[0].toFixed(1), T.rk.sack)}{tile('Interceptions', T.per.int[0].toFixed(1), T.per.int[1])}</dl><p class="note">A game, all season. Last {T.l4.n} games: {T.l4.pa} points, {T.l4.py.toFixed(0)} passing and {T.l4.ry.toFixed(0)} rushing yards, {T.l4.rtd.toFixed(1)} rushing and {T.l4.ptd.toFixed(1)} passing touchdowns.</p></Section>
     <Section title="By position" note="What each position gets against them, next to its usual."><table class="heat"><thead><tr><th /><th scope="col">Yards</th><th scope="col">Catches or carries</th><th scope="col">TDs</th></tr></thead><tbody>{GRID.map(([n, k]) => <tr key={n}><th scope="row">{n}</th>{k.map((x, i) => { if (!x) return <td key={i} />; const [, rk, raw] = T.pos[x]; return <td key={i} class={heat(rk)}><strong>{signed(100 * (raw - 1), 0)}%</strong><em>{ordinal(rk)}</em></td>; })}</tr>)}</tbody></table></Section>
     <Against t={id} />

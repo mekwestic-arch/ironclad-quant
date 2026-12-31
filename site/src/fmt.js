@@ -19,6 +19,7 @@ export const shortDate = (k) => keyDate(k).toLocaleDateString([], { month: 'shor
 export const localDay = (t) => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
 export const wday = (iso) => new Date(iso).toLocaleDateString([], { weekday: 'short' });
 export const when = (iso) => (localDay(iso) === localDay(Date.now()) ? `today, ${time(iso)}` : `${wday(iso)} ${time(iso)}`);
+export const kick = (g) => (g.tbd ? 'time not set yet' : when(g.start));
 export function dayName(day) { const today = localDay(Date.now()); return day === today ? 'Today' : keyDate(day).toLocaleDateString([], { weekday: 'long' }); }
 export const wkShort = (wk) => { const w = wk % 100; return w <= 18 ? `Wk ${w}` : { 19: 'WC', 20: 'Div', 21: 'Conf', 22: 'SB' }[w]; };
 export const ago = (min) => (!Number.isFinite(min) ? 'never' : min < 1.5 ? 'just now' : min < 60 ? `${Math.round(min)} min ago` : min < 60 * 36 ? `${Math.round(min / 60)} hour${Math.round(min / 60) === 1 ? '' : 's'} ago` : `${Math.round(min / 1440)} days ago`);

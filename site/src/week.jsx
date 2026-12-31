@@ -8,7 +8,7 @@ import { linesAt, minutesOld, liveStat, refresh } from './data.js';
 import { S, view } from './store.js';
 import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
 import { Tags, seesMost } from './roles.jsx';
-import { POS, POSS, SHORT, STAT_TAB, ago, dayName, findName, keyDate, lineText, localDay, pc, plural, sideOf, sky, teamName, time, wday, weekName, when } from './fmt.js';
+import { POS, POSS, SHORT, STAT_TAB, ago, dayName, findName, keyDate, kick, lineText, localDay, pc, plural, sideOf, sky, teamName, time, wday, weekName } from './fmt.js';
 
 export function Top({ title, sub, right }) { return <header class="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{right}</header>; }
 export function Fresh() { const f = minutesOld(S.live?.at), l = minutesOld(linesAt()), m = l > f + 45 ? l : f; return <button class={`fresh ${S.busy ? 'busy' : ''}`} onClick={() => refresh(true)} aria-label="Refresh lines and prices"><Icon n="refresh" size={17} /><span>{S.busy || !Number.isFinite(m) ? 'Updating' : ago(m)}</span></button>; }
@@ -38,7 +38,7 @@ export function PlayCard({ p, leg = null }) {
   const w = S.slate.players.get(p.pid), all = whyFor(p), ups = all.filter(x => x.s > 0), down = all.find(x => x.s < 0), use = ups.findIndex(x => USE.includes(x.k)), show = [...(use > 1 ? [ups[0], ups[use]] : ups.slice(0, 2)), ...(down ? [down] : [])], who = w.pl.p === 'W' ? seesMost(w.pl, w.opp, w.oppOuts) : null, rung = leg || (p.s === 'TD' ? p.rungs.find(r => r.k === 2) : likelyRung(p)), on = isOn(w.game), l = legFrom(p, leg), sc = stateOf(w.game), theirs = missing(p, p.k) ? novigMain(p) : null, near = rung && p.s !== 'TD' ? novigNear(p, rung) : null;   // Novig's own number, when it isn't the site's
   return <article class="card play">
     <button class="play-hit" onClick={() => openPlayer(`${p.pid}.${p.s}`)} aria-label={`Open ${w.pl.n}`} />
-    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.mot?.[1] ? <span class="gold">Motor</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span> {sideOf(w.game, w.team)} <TeamLink t={w.opp} />, {on ? sc?.detail || 'on now' : when(w.game.start)}</p><Tags pl={w.pl} n={3} /></div></div>
+    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.mot?.[1] ? <span class="gold">Motor</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span> {sideOf(w.game, w.team)} <TeamLink t={w.opp} />, {on ? sc?.detail || 'on now' : kick(w.game)}</p><Tags pl={w.pl} n={3} /></div></div>
     <div class="play-rank"><Rank rk={p.rank} long /><Ruler rk={p.rank} /></div>
     {show.length || who ? <Why list={who ? [...show, { s: 0, t: who }] : show} /> : <p class="note">Nothing stands out about this matchup.</p>}
     <div class="lines">{leg ? <><LineRow p={p} r={leg} main /><LineRow p={p} /></> : <><LineRow p={p} main />{rung && <LineRow p={p} r={rung} />}</>}{near && <LineRow p={p} r={near} />}{theirs && theirs.k !== rung?.k && theirs.k !== near?.k && <LineRow p={p} r={theirs} />}</div>
@@ -56,7 +56,7 @@ function Days() {
 }
 function Games() {
   const v = S.view, gs = S.slate.games.filter(g => !v.day || localDay(g.start) === v.day), sorted = [...gs.filter(g => !isOver(g)), ...gs.filter(isOver)]; return <div class="games" role="group" aria-label="Games">{sorted.map(g => { const sc = stateOf(g), live = sc && sc.state !== 'pre', fav = g.spread == null ? null : g.spread < 0 ? g.home : g.away, wet = !live && (g.rain || g.wind >= 15); return <button key={g.id} class={`game ${v.game === g.id ? 'on' : ''}`} aria-pressed={v.game === g.id} onClick={() => view({ game: v.game === g.id ? null : g.id, more: 1 })}>
-    <strong>{g.away} <i>{g.neutral ? 'vs' : 'at'}</i> {g.home}</strong><span>{live ? `${sc.score[1]} to ${sc.score[0]}` : `${v.day ? '' : `${wday(g.start)} `}${time(g.start)}`}</span><span>{live ? sc.detail : fav ? `${g.spread ? `${fav} −${Math.abs(g.spread)}` : 'Even'}${g.total ? `, ${g.total}` : ''}` : 'No spread yet'}</span><span class={wet ? 'wet' : ''}>{live && sc.state === 'in' && sc.sit?.poss ? `${sc.sit.poss} ball${sc.sit.t ? `, ${sc.sit.t.split(' at ')[0]}` : ''}` : sky(g)}</span></button>; })}</div>;
+    <strong>{g.away} <i>{g.neutral ? 'vs' : 'at'}</i> {g.home}</strong><span>{live ? `${sc.score[1]} to ${sc.score[0]}` : g.tbd ? 'Time not set' : `${v.day ? '' : `${wday(g.start)} `}${time(g.start)}`}</span><span>{live ? sc.detail : fav ? `${g.spread ? `${fav} −${Math.abs(g.spread)}` : 'Even'}${g.total ? `, ${g.total}` : ''}` : 'No spread yet'}</span><span class={wet ? 'wet' : ''}>{live && sc.state === 'in' && sc.sit?.poss ? `${sc.sit.poss} ball${sc.sit.t ? `, ${sc.sit.t.split(' at ')[0]}` : ''}` : sky(g)}</span></button>; })}</div>;
 }
 
 // ---------------------------------------------------------------- the lists
@@ -114,7 +114,7 @@ export function earlyLook(n = 16, games = S.slate.games) {
 }
 const Early = ({ list, tail = '' }) => list.length ? <><h2 class="minor">Early look</h2><p class="note key">The softest matchups so far, by defense alone.</p><div class="group">{list.map(x => <div class="row" key={x.pid}><button class="row-main" onClick={() => openPlayer(`${x.pid}.${x.s}${tail}`)}><Jersey t={x.t} num={x.pl.num} size={34} /><span class="row-text"><strong>{x.pl.n}</strong><span>Usually {x.u.toFixed(x.u < 10 ? 1 : 0)} {SHORT[x.s]}, {sideOf(x.g, x.t)} {teamName(x.opp)}</span></span><span class="row-side"><Rank rk={x.rank} /></span></button></div>)}</div></> : null;
 // The week after this one: who plays whom, and where the soft spots are, before any lines exist.
-function Ahead() { const g = nextGames(); return <><div class="games" role="group" aria-label={`${weekName(g[0].wk)} games`}>{g.map(x => <div class="game" key={x.id || x.start + x.home}><strong>{x.away} <i>at</i> {x.home}</strong><span>{wday(x.start)} {time(x.start)}</span></div>)}</div><Early list={earlyLook(20, g)} tail=".n" /></>; }
+function Ahead() { const g = nextGames(); return <><div class="games" role="group" aria-label={`${weekName(g[0].wk)} games`}>{g.map(x => <div class="game" key={x.id || x.start + x.home}><strong>{x.away} <i>at</i> {x.home}</strong><span>{x.tbd ? 'Time not set' : `${wday(x.start)} ${time(x.start)}`}</span></div>)}</div><Early list={earlyLook(20, g)} tail=".n" /></>; }
 export function NoLines() {
   const g = S.slate?.games || [], list = g.length ? earlyLook() : [];
   return <><Empty title={g.length ? 'Lines are not posted yet' : 'No games soon'}>{g.length ? 'DraftKings and Kalshi post most player lines a few days before a game. They show up here by themselves.' : 'The schedule is empty for now.'}</Empty>
@@ -123,9 +123,9 @@ export function NoLines() {
 
 export function Week() {
   const v = S.view, sl = S.slate; if (!sl) return <><Top title="This week" right={<Fresh />} /><Waiting /></>; const left = sl.games.filter(g => !isOn(g)), on = sl.games.filter(g => isOn(g) && !isOver(g)).length;
-  const sub = left.length && left.length === sl.games.length ? `${plural(sl.games.length, 'game')}, first one ${when(left[0].start)}` : left.length ? `${on ? `${on} on now, ` : ''}${left.length} of ${plural(sl.games.length, 'game')} to come${on ? '' : `, next ${when(left[0].start)}`}` : on ? `${plural(on, 'game')} on now` : 'All games played';
+  const sub = left.length && left.length === sl.games.length ? `${plural(sl.games.length, 'game')}, first one ${kick(left[0])}` : left.length ? `${on ? `${on} on now, ` : ''}${left.length} of ${plural(sl.games.length, 'game')} to come${on ? '' : `, next ${kick(left[0])}`}` : on ? `${plural(on, 'game')} on now` : 'All games played';
   const nx = v.day === 'next' ? nextGames() : []; if (v.day && (v.day === 'next' ? !nx.length : !sl.games.some(g => localDay(g.start) === v.day))) v.day = null;   // a new week began: that day is gone
-  return <><Top title={weekName(nx.length ? nx[0].wk : sl.wk)} sub={nx.length ? `${plural(nx.length, 'game')}, first one ${new Date(nx[0].start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}` : sub} right={<Fresh />} /><Days />{v.day === 'next' ? <Ahead /> : <><Games /><Seg items={LISTS} value={v.list} onPick={(list) => view({ list, more: 1 })} label="Which list" fit />
+  return <><Top title={weekName(nx.length ? nx[0].wk : sl.wk)} sub={nx.length ? `${plural(nx.length, 'game')}, ${nx.some(g => g.tbd) ? `${nx.every(g => g.tbd) ? '' : 'some '}days and times not set yet` : `first one ${new Date(nx[0].start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`}` : sub} right={<Fresh />} /><Days />{v.day === 'next' ? <Ahead /> : <><Games /><Seg items={LISTS} value={v.list} onPick={(list) => view({ list, more: 1 })} label="Which list" fit />
     {sl.plays.length > 0 && <p class="note key">{v.list === 'all' ? 'Ranks are the matchup: 32nd is the softest.' : v.list === 'td' ? 'Any rushing, receiving or return touchdown counts.' : '% is the real chance, “up to” the most to pay.'}</p>}
     {v.list === 'matchups' ? <Matchups /> : v.list === 'likely' ? <Scoped list={pickLists().lk} extra={moreLikely} empty="Try another game, or All props." /> : v.list === 'td' ? <Scoped list={pickLists().td} extra={moreScorers} empty="Touchdown prices come from Kalshi, usually a few days before a game." /> : <All />}</>}</>;
 }

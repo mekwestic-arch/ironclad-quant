@@ -11,7 +11,7 @@ import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Sheet, TeamLink,
 import { Bars, Field, whole } from './charts.jsx';
 import { LineRow, Nov, Prog, Why, isOn, stateOf, whyFor } from './week.jsx';
 import { LinesUp, RoutesHands } from './roles.jsx';
-import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, hurt, ordinal, pc, plural, shortDate, signed, sky, teamName, weekName, when, wkShort } from './fmt.js';
+import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, hurt, ordinal, pc, plural, kick, shortDate, signed, sky, teamName, weekName, wkShort } from './fmt.js';
 
 const ORDER = { Q: ['PASS', 'PTD', 'CMP', 'ATT', 'RUSH', 'TD', 'P+R', 'INT', 'CAR', 'LRSH'], R: ['RUSH', 'R+R', 'REC', 'TD', 'CAR', 'RECY', 'LRSH', 'LREC'], W: ['RECY', 'REC', 'TD', 'LREC', 'R+R', 'RUSH', 'CAR'], T: ['RECY', 'REC', 'TD', 'LREC', 'R+R', 'RUSH'], K: ['KP'] };
 const statusOf = (pid) => S.slate?.inj.get(pid) || (S.live?.inj || []).find(i => i.pid === pid) || null;
@@ -21,7 +21,7 @@ export function PlayerSheet({ id }) {
   if (!pl) return <Sheet title="Player"><p class="note">He isn't in this season's data yet.</p></Sheet>;
   const order = ORDER[pl.p], stats = w ? order.filter(s => w.plays.some(p => p.s === s)) : pl.p === 'K' ? ['KP'] : order.slice(0, 4), s = stats.includes(pick) ? pick : stats.find(k => KINDS[pl.p].includes(k)) || stats[0], play = w?.plays.find(p => p.s === s) || null, inj = statusOf(pid), hw = [height(pl.ht), pl.wt ? `${pl.wt} lb` : ''].filter(Boolean).join(', ');
   const g = ahead ? null : w?.game || S.live?.games.find(x => x.home === pl.t || x.away === pl.t) || null, later = g ? null : (S.base.sched || []).find(x => (x.home === pl.t || x.away === pl.t) && x.wk > (S.live?.wk || 0)), at = g || later, opp = at ? (at.home === pl.t ? at.away : at.home) : null, spot = at?.neutral ? 'Against' : at?.home === pl.t ? 'Home against' : 'Away at';
-  return <Sheet title={pl.n} head={<div class="sheet-head"><Jersey t={pl.t} num={pl.num} size={56} /><div><h2>{pl.n}</h2><p>{POS[pl.p]}, <TeamLink t={pl.t} />{hw ? `. ${hw}` : ''}</p>{at && <p>{spot} the <TeamLink t={opp} />, {g ? (isOn(g) ? stateOf(g)?.detail || 'on now' : when(g.start)) : weekName(later.wk)}{g && !isOn(g) && sky(g) ? `. ${sky(g)}` : ''}</p>}</div></div>}>
+  return <Sheet title={pl.n} head={<div class="sheet-head"><Jersey t={pl.t} num={pl.num} size={56} /><div><h2>{pl.n}</h2><p>{POS[pl.p]}, <TeamLink t={pl.t} />{hw ? `. ${hw}` : ''}</p>{at && <p>{spot} the <TeamLink t={opp} />, {g ? (isOn(g) ? stateOf(g)?.detail || 'on now' : kick(g)) : weekName(later.wk)}{g && !isOn(g) && sky(g) ? `. ${sky(g)}` : ''}</p>}</div></div>}>
     {inj && <p class={`banner ${isOut(inj.status) ? 'bad' : 'warn'}`}><strong>{hurt(inj)}.</strong> {inj.note}</p>}
     {stats.length > 0 && <div class="chips tight" role="group" aria-label="Stat">{stats.map(k => <Chip key={k} on={k === s} onClick={() => setPick(k)}>{STAT_TAB[k]}</Chip>)}</div>}
     {opp && pl.u && <Matchup pid={pid} pl={pl} s={s} opp={opp} w={w} play={play} next={g ? null : later} />}
