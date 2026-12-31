@@ -27,6 +27,10 @@ export function hustle(rows, D, pos) {
 
 // ---------------------------------------------------------------- the file
 const LEFT = 0.45;                                  // how much a traded teammate counts as missing
+// A player who was traded brings numbers made with other teammates. Until the last night of 2026 those games counted as games "without" his
+// new ones, so he looked 20% worse off than he was (four seasons: the formula said 10% under his average, he finished 0.3% under it).
+// own: how much of his usual was made with this team, in percent. Only written for someone who moved. From the games of this day on.
+export const OWN_FROM = '20270101';
 export function playerFloor(pts) {
   const m = mean(pts), swing = m > 0 ? round(Math.sqrt(mean(pts.map(v => (v - m) ** 2))) / m, 3) : 9, miss = 1 - (swing < MAX_SWING ? STEADY_NEED : STREAKY_NEED);
   return { swing, at: (v) => [...v].sort((a, b) => a - b)[Math.floor(miss * v.length + 1e-9)] };
@@ -74,7 +78,7 @@ export function buildBase(S, D, { defenders = null, upcoming = [], logN = 10, on
     const here = been.get(t) || new Map(), big = (u) => u && u.min >= 15, rot = ids.filter(id => players[id].u?.[0] >= 15).sort((a, b) => players[b].u[0] - players[a].u[0] || a - b), on = new Set(ids), gone = [...here.keys()].filter(q => !on.has(q)).map(q => [q, usualOf(playerState(S, q, D))]).filter(([, u]) => big(u)); teams[t].rot = rot;
     ids.filter(id => players[id].u).forEach(id => {
       const mine = before(S.byPlayer.get(id), D).filter(r => r.x[B.min] >= MIN_MIN).reverse(), w = mine.map((_, i) => DECAY_USUAL ** i), tot = sum(w), share = (q) => { const g = here.get(q); return g ? sum(mine.map((r, i) => (r.t === t && g.has(r.gid) ? w[i] : 0))) / tot : 0; };
-      players[id].mates = rot.map(q => (q === id ? 100 : Math.round(100 * share(q)))); const left = [0, 0, 0]; gone.forEach(([q, u]) => { const s = LEFT * share(q); if (s > 0.02) ['PTS', 'REB', 'AST'].forEach((k, i) => { left[i] += s * u[k]; }); }); if (left[0] >= 0.5) players[id].left = left.map(v => round(v, 1));
+      players[id].mates = rot.map(q => (q === id ? 100 : Math.round(100 * share(q)))); const own = sum(mine.map((r, i) => (r.t === t ? w[i] : 0))) / tot; if (own < 0.995 && (D || S.through) >= OWN_FROM) players[id].own = Math.round(100 * own); const left = [0, 0, 0]; gone.forEach(([q, u]) => { const s = LEFT * share(q); if (s > 0.02) ['PTS', 'REB', 'AST'].forEach((k, i) => { left[i] += s * u[k]; }); }); if (left[0] >= 0.5) players[id].left = left.map(v => round(v, 1));
     });
   });
   // Regulars who are healthy but whom the coach left on the bench in each of the team's last two games. Nobody should be told they are "back".
