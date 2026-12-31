@@ -1,0 +1,36 @@
+# GitHub starts scheduled jobs late, and sometimes not at all. Every 15 minutes this looks at the jobs that keep the three sites fresh. If one
+# isn't running and hasn't started for too long (minutes after the colon), it is started from here. It saves nothing.
+name: Watchdog
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/watchdog.yml']
+
+permissions:
+  actions: write
+
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Make sure the other jobs are running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for job in kalshi-live.yml:50 nfl-live.yml:50 tennis-live.yml:50 nightly.yml:1020 nfl-nightly.yml:900 tennis-nightly.yml:900 practice.yml:11000; do
+            w=${job%:*}; most=${job#*:}
+            runs=$(gh run list -R "$GITHUB_REPOSITORY" -w "$w" -L 6 --json status,createdAt) || { echo "$w: could not check"; continue; }
+            busy=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+            age=$(jq '((now - ([.[].createdAt | fromdateiso8601] | max // 0)) / 60) | floor' <<<"$runs")
+            echo "$w: $busy running or waiting, last started $age minutes ago"
+            if [ "$busy" = 0 ] && [ "$age" -gt "$most" ]; then gh workflow run "$w" -R "$GITHUB_REPOSITORY" --ref main && echo "  started it"; fi
+          done

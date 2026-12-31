@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { gameCode, nameKey } from './kalshi.mjs';
+import { gameCode, nameKey } from './kalshi_names.mjs';
 
 const API = 'https://external-api.kalshi.com/trade-api/v2', ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard';
 export const SERIES = { KXNBAPTS: 'PTS', KXNBAREB: 'REB', KXNBAAST: 'AST', KXNBA3PT: '3PM', KXNBAPRA: 'PRA' };

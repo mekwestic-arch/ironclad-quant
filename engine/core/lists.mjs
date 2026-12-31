@@ -58,8 +58,11 @@ export function holdLikely(was, S, now, open) {
 // Price is part of the pick (also from Jan 1): a number Novig asks more than 2 cents over the chance for, fee included, gives way to his next one
 // down that is fairly priced, and a player with only dear numbers comes after everyone else. Among the rest every cent counts a little, the
 // matchup still counts most. Chosen on cost alone, never on results: 1.6% given up per leg instead of 2.0% on the first six nights with Novig's prices.
-export const DEAR = 2, PER_CENT = 0.3;
-const over = (S, p, r) => { const q = r && novigAt(S.players.get(p.pid).game.nov, p.pid, p.s, r.k); return q ? q.cost - 100 * r.p : 0; }, dear = (S, p, r) => over(S, p, r) > DEAR;   // cents over the chance, 0 when Novig's price isn't known
+export const DEAR = 2, PER_CENT = 0.3, USUAL = 2, FAR = 5;   // USUAL: what a leg costs over its chance on an ordinary day, in cents
+// Only a number Kalshi sells itself can prove a bargain. Where the chance comes from DraftKings or is worked out between two prices, a cheap
+// Novig price mostly means that chance is too high (those "bargains" hit 4 to 8 points under it on six nights), so it counts as an ordinary
+// price, unless Novig asks far more.
+const over = (S, p, r) => { const q = r && novigAt(S.players.get(p.pid).game.nov, p.pid, p.s, r.k); if (!q) return USUAL; const v = q.cost - 100 * r.p; return r.src === 'kal' || v > FAR ? v : USUAL; }, dear = (S, p, r) => over(S, p, r) > DEAR;   // cents over the chance
 function reachable(S, p) { if (!sure(S)) return likelyRung(p); const rungs = p.rungs.filter(r => reached(S, p, r.k)); return likelyRung({ ...p, rungs: rungs.filter(r => !dear(S, p, r)) }, SURE_LOW) || likelyRung({ ...p, rungs }, SURE_LOW); }
 function freshLikely(S, n) {
   const rate = (x) => scoreOf(x.p) + (x.r.src === 'kal' ? 0.03 : 0) - (sure(S) ? PER_CENT * Math.max(-1, over(S, x.p, x.r)) : 0);
