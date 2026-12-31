@@ -381,3 +381,13 @@ test('the Likely list settles at 5 AM: kept all day at its number, only out or l
   [n, b] = run(n, { mix: 2, maybe: [a[0]] }, 60); assert.deepEqual(b, a, 'questionable stays'); [n, b] = run(n, { mix: 2, gone: [a[1]] }, 75); assert.deepEqual(b, a.filter(x => x !== a[1])); assert.deepEqual(ids(n), a, 'a short gap loses nothing'); [n, b] = run(n, { mix: 2 }, 90); assert.deepEqual(b, a);
   [n, b] = run(n, { mix: 2, out: [a[2]] }, 105); assert.equal(b.length, 6); assert.ok(!b.includes(a[2]) && a.filter(x => x !== a[2]).every(x => b.includes(x)), 'one out, one in'); const six = b; [n, b] = run(n, { mix: 4, out: [a[2]], begun: [0, 1] }, 700); assert.deepEqual(b, six); [n, b] = run(n, { mix: 1, out: [a[2]], begun: [0, 1, 2] }, 760); assert.deepEqual(ids(n), six, 'what was shown is what is graded');
 });
+
+test('Unreliable players stay off the lists from SURE_FROM on', async () => {
+  const L = await import('../engine/core/lists.mjs'); const mk = (day) => { const g = { id: 'g' }, players = new Map(), plays = []; const add = (pid, pl, s = 'PTS', rungs = [{ k: 10, p: 0.88, src: 'kal' }, { k: 15, p: 0.78, src: 'kal' }, { k: 20, p: 0.5, src: 'kal' }]) => { players.set(pid, { pid, pl: { p: 'G', u: [32, 20, 5, 5, 2], ...pl }, team: 'T' + pid, opp: 'X', gid: 'g' + pid, game: { ...g, id: 'g' + pid }, plays: [] }); plays.push({ id: `g${pid}|${pid}|${s}`, pid, gid: 'g' + pid, s, line: 19.5, k: 20, p: 0.5, src: 'kal', rungs, rank: 28, z: 1, kind: true, big: true }); };
+    add(1, { swing: 0.2, sure: { PTS: 16 } }); add(2, { swing: 0.5, sure: { PTS: 12 } }); add(3, { swing: 0.5, sure: { PTS: 8 } }); add(3078576, { swing: 0.1, sure: { PTS: 30 } }); add(4, {}, 'REB'); return { day, players, plays, games: [], inj: new Map() }; };
+  const who = (l) => l.map(p => [p.pid, p.leg?.k ?? p.k]).sort((a, b) => a[0] - b[0]);
+  assert.equal(L.likely(mk('20261231')).length, 5); assert.equal(L.matchups(mk('20261231')).length, 5);   // the day before: as it was
+  assert.deepEqual(who(L.likely(mk(L.SURE_FROM))), [[1, 15], [2, 10], [4, 15]]);                          // 2 drops to a number he really reaches, 3 has none
+  assert.deepEqual(who(L.matchups(mk(L.SURE_FROM))), [[1, 20], [4, 20]]);
+  assert.ok(!L.longShots(mk(L.SURE_FROM)).some(p => p.pid === 3078576));
+});

@@ -48,6 +48,10 @@ export function buildBase(S, D, { defenders = null, upcoming = [], logN = 10, on
       avg: [r => r.x[B.min], r => r.x[B.pts], r => r.x[B.reb], r => r.x[B.ast], r => r.x[B.tpm], r => r.x[B.stl], r => r.x[B.blk], r => r.x[B.tov], r => r.x[B.fga], r => r.x[B.fta]].map(avg),
       log: rows.slice(-logN).reverse().map(logRow), rs: round(last4[team].filter(id => mine.some(r => r.gid === id)).length / Math.max(1, last4[team].length), 2) };
     o.top = Object.fromEntries(['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'].map(s => [s, rows.map(r => statOf(r.x, s)).sort((a, b) => b - a).slice(0, 5)]));
+    const real = rows.filter(r => r.x[B.min] >= MIN_MIN); if (real.length >= 8) {   // sure: the most he reached in at least 4 of every 5 games. swing: how much his points jump around, as a share of his average
+      const vals = (s) => real.map(r => statOf(r.x, s)); o.sure = Object.fromEntries(['PTS', 'REB', 'AST', 'P+A', 'P+R'].map(s => [s, vals(s).sort((a, b) => a - b)[Math.floor(0.2 * real.length + 1e-9)]]));
+      const pts = vals('PTS'), m = mean(pts); o.swing = m > 0 ? round(Math.sqrt(mean(pts.map(v => (v - m) ** 2))) / m, 3) : 9;
+    }
     if (u) { o.u = [u.min, u.PTS, u.REB, u.AST, u['3PM']].map(v => round(v, 2)); o.sd = Object.fromEntries(['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'R+A', 'PRA'].map(s => [s, round(sdOf(rows.slice(-25).map(r => statOf(r.x, s))), 2)])); }
     const wk = rows.filter(r => r.d >= week); o.usg = [round(usage(rows)), wk.length >= 2 ? round(usage(wk)) : null, wk.length]; o.wk = wk.length ? [r => r.x[B.min], r => r.x[B.pts], r => r.x[B.fga]].map(f => round(mean(wk.map(f)), 1)) : null;
     if (sh) {

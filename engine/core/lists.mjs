@@ -7,7 +7,15 @@ import { KINDS, LADDER_MIN, likelyRung, scoreOf } from './slate.mjs';
 
 export const MATCH_MIN_RANK = 19, LIKELY_MIN_RANK = 15, MIN_MINUTES = 22, MIN_TONIGHT = 20;   // his recent average, and what he is expected to play tonight
 const SHARE = 0.4;
-const ok = (S, p) => { const w = S.players.get(p.pid); return w && !w.status && (w.pl.u?.[0] ?? 0) >= MIN_MINUTES && (w.mn?.[0] ?? MIN_TONIGHT) >= MIN_TONIGHT; };
+// Players the owner can't rely on (from Dec 31, 2026). OFF: his own call, on no list at all. Matchups also skips everyone whose points swing as
+// much as theirs from game to game (over 36% of his average; Shai is at 22%, Derrick White at 38%). A Likely number has to be one he reached in
+// at least 4 of every 5 games this season, at a chance of 74% or better. Both need 8 games to go by; before that nothing is held against him.
+export const SURE_FROM = '20270101', OFF = new Set([3078576, 4432639]), MAX_SWING = 0.36, SURE_LOW = 0.74;   // Derrick White, Jabari Smith Jr.
+const sure = (S) => String(S.day) >= SURE_FROM;
+const steady = (S, p) => !sure(S) || (S.players.get(p.pid)?.pl.swing ?? 0) < MAX_SWING;
+export const onLists = (S, p) => !sure(S) || (!OFF.has(+p.pid) && steady(S, p));   // for the longer list of soft matchups too
+const reached = (S, p, k) => { const v = S.players.get(p.pid)?.pl.sure?.[p.s]; return !sure(S) || v == null || k <= v; };
+const ok = (S, p) => { const w = S.players.get(p.pid); return w && !(sure(S) && OFF.has(+p.pid)) && !w.status && (w.pl.u?.[0] ?? 0) >= MIN_MINUTES && (w.mn?.[0] ?? MIN_TONIGHT) >= MIN_TONIGHT; };
 
 function mixed(cands, n, S, { perTeam = 2 } = {}) {        // cands: best first; takes turns so no stat, team or game takes over
   const out = [], stat = {}, team = {}, game = {}, used = new Set(), half = Math.ceil(n / 2), isCombo = (s) => s.includes('+') || s === 'PRA'; let combos = 0; const games = new Set(cands.map(c => c.gid)).size || 1, cap = Math.max(2, Math.ceil(n * SHARE)), perGame = Math.max(3, Math.ceil(1.6 * n / games));
@@ -18,7 +26,7 @@ const sizeFor = (S, per, lo, hi) => Math.max(lo, Math.min(hi, Math.round(per * n
 
 // Best matchups: his kinds of plays against defenses that are soft for that exact player.
 export function matchups(S, n = sizeFor(S, 1.6, 6, 15)) {
-  const base = S.plays.filter(p => p.kind && p.big && p.z != null && ok(S, p)), rank = (min) => base.filter(p => p.rank >= min).sort((a, b) => scoreOf(b) - scoreOf(a) || a.id.localeCompare(b.id));
+  const base = S.plays.filter(p => p.kind && p.big && p.z != null && ok(S, p) && steady(S, p)), rank = (min) => base.filter(p => p.rank >= min).sort((a, b) => scoreOf(b) - scoreOf(a) || a.id.localeCompare(b.id));
   const shown = (a) => [...a].sort((x, y) => y.rank - x.rank || scoreOf(y) - scoreOf(x) || x.id.localeCompare(y.id)), first = mixed(rank(MATCH_MIN_RANK), n, S); if (first.length >= Math.min(6, n)) return shown(first);
   const have = new Set(first.map(p => p.pid)); return shown([...first, ...mixed(rank(14).filter(p => !have.has(p.pid)), Math.min(6, n) - first.length, S)]);   // a one- or two-game night can lack soft spots
 }
@@ -42,8 +50,9 @@ export function holdLikely(was, S, now, open) {
   const here = new Set(heldPicks(S, h).map(p => p.pid)); let taken = 0; h.picks.forEach(([gid, pid]) => { if (here.has(pid) || !open.has(gid)) { delete h.gone[pid]; taken++; return; } h.gone[pid] = h.gone[pid] || now; const hurt = isOut(S.inj.get(pid)?.status); if (!hurt && now - h.gone[pid] < 45 * 60e3) taken++; });
   const free = size - taken; if (free > 0) add(freshLikely(only(new Set(lined)), size + h.picks.length), free); return h;
 }
+const reachable = (S, p) => (sure(S) ? likelyRung({ ...p, rungs: p.rungs.filter(r => reached(S, p, r.k)) }, SURE_LOW) : likelyRung(p));
 function freshLikely(S, n) {
-  const c = S.plays.filter(p => p.kind && p.big && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && !(S.players.get(p.pid).def?.tough && p.s !== 'REB' && p.s !== 'AST')).map(p => ({ p, r: likelyRung(sold(S, p)) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
+  const c = S.plays.filter(p => p.kind && p.big && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && !(S.players.get(p.pid).def?.tough && p.s !== 'REB' && p.s !== 'AST')).map(p => ({ p, r: reachable(S, sold(S, p)) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
   return mixed(c.map(x => ({ ...x.p, leg: x.r })), n, S).sort((a, b) => b.leg.p - a.leg.p);
 }
 // Long shots: big nights that good matchups make a little less unlikely. He has to have done it this season.
