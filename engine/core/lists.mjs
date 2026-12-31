@@ -1,7 +1,12 @@
 // The lists on the site. One play per player, softest matchups first, never more than 40% of one stat, never more than half combos
 // (points + assists and the like), nothing on tiny lines.
+//
+// THE RULES IN THIS FILE ARE FROZEN from the games of Jan 1, 2027. On Dec 31, 2026 it turned out that 49 versions tried on the same nights had
+// found no more than luck finds. A rule changes to fix a bug, or after it has beaten this one on nights that came after the idea.
+// tests/engine.test.mjs holds a fingerprint of the rules.
 import { chanceAll } from './slips.mjs';
 import { chanceAt } from './price.mjs';
+import { novigAt } from './novig.mjs';
 import { isOut } from './espn.mjs';
 import { KINDS, LADDER_MIN, likelyRung, scoreOf } from './slate.mjs';
 
@@ -50,9 +55,15 @@ export function holdLikely(was, S, now, open) {
   const here = new Set(heldPicks(S, h).map(p => p.pid)); let taken = 0; h.picks.forEach(([gid, pid]) => { if (here.has(pid) || !open.has(gid)) { delete h.gone[pid]; taken++; return; } h.gone[pid] = h.gone[pid] || now; const hurt = isOut(S.inj.get(pid)?.status); if (!hurt && now - h.gone[pid] < 45 * 60e3) taken++; });
   const free = size - taken; if (free > 0) add(freshLikely(only(new Set(lined)), size + h.picks.length), free); return h;
 }
-const reachable = (S, p) => (sure(S) ? likelyRung({ ...p, rungs: p.rungs.filter(r => reached(S, p, r.k)) }, SURE_LOW) : likelyRung(p));
+// Price is part of the pick (also from Jan 1): a number Novig asks more than 2 cents over the chance for, fee included, gives way to his next one
+// down that is fairly priced, and a player with only dear numbers comes after everyone else. Among the rest every cent counts a little, the
+// matchup still counts most. Chosen on cost alone, never on results: 1.6% given up per leg instead of 2.0% on the first six nights with Novig's prices.
+export const DEAR = 2, PER_CENT = 0.3;
+const over = (S, p, r) => { const q = r && novigAt(S.players.get(p.pid).game.nov, p.pid, p.s, r.k); return q ? q.cost - 100 * r.p : 0; }, dear = (S, p, r) => over(S, p, r) > DEAR;   // cents over the chance, 0 when Novig's price isn't known
+function reachable(S, p) { if (!sure(S)) return likelyRung(p); const rungs = p.rungs.filter(r => reached(S, p, r.k)); return likelyRung({ ...p, rungs: rungs.filter(r => !dear(S, p, r)) }, SURE_LOW) || likelyRung({ ...p, rungs }, SURE_LOW); }
 function freshLikely(S, n) {
-  const c = S.plays.filter(p => p.kind && p.big && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && !(S.players.get(p.pid).def?.tough && p.s !== 'REB' && p.s !== 'AST')).map(p => ({ p, r: reachable(S, sold(S, p)) })).filter(x => x.r).sort((a, b) => scoreOf(b.p) + (b.r.src === 'kal' ? 0.03 : 0) - scoreOf(a.p) - (a.r.src === 'kal' ? 0.03 : 0) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
+  const rate = (x) => scoreOf(x.p) + (x.r.src === 'kal' ? 0.03 : 0) - (sure(S) ? PER_CENT * Math.max(-1, over(S, x.p, x.r)) : 0);
+  const c = S.plays.filter(p => p.kind && p.big && p.z != null && p.rank >= LIKELY_MIN_RANK && ok(S, p) && !(S.players.get(p.pid).def?.tough && p.s !== 'REB' && p.s !== 'AST')).map(p => ({ p, r: reachable(S, sold(S, p)) })).filter(x => x.r).sort((a, b) => (sure(S) ? dear(S, a.p, a.r) - dear(S, b.p, b.r) : 0) || rate(b) - rate(a) || a.p.id.localeCompare(b.p.id));   // small nod to legs Kalshi really sells
   return mixed(c.map(x => ({ ...x.p, leg: x.r })), n, S).sort((a, b) => b.leg.p - a.leg.p);
 }
 // Long shots: big nights that good matchups make a little less unlikely. He has to have done it this season.

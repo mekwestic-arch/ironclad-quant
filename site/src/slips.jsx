@@ -11,7 +11,7 @@ import { S, closeSheet, go, openSheet, toast } from './store.js';
 import { save, uid } from './user.js';
 import { Btn, Empty, Icon, Jersey, Section, Sheet, legFrom, openPlayer, toggleLeg, AddBtn } from './ui.jsx';
 import { Fan } from './charts.jsx';
-import { Fresh, Nov, Prog, Top, isOn, pickLists, progress, stateOf } from './tonight.jsx';
+import { Fresh, Nov, Prog, Top, isOn, novigFor, pickLists, progress, stateOf } from './tonight.jsx';
 import { SHORT, legShort, legText, multi, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
 
 const legMax = (l) => Math.max(1, l.max ?? Math.floor(100 * l.p - (MARGIN[l.src] ?? 4)));
@@ -36,6 +36,12 @@ export const gone = (l) => { const x = S.slate?.inj.get(l.pid); return !!x && is
 export function Leg({ l, remove = null, prog = false }) { return <li class="leg"><button class="leg-main" onClick={() => l.pid && openPlayer(`${l.pid}.${l.s}`)}><Jersey t={l.t} num={l.num || S.base?.players[l.pid]?.num} size={32} /><span class="row-text"><strong>{l.n}</strong><span>{legText(l)}{l.start && !prog ? `, ${time(l.start)}` : ''}</span>{gone(l) && <span class="tough">Ruled out</span>}{!prog && !l.void && <Nov gid={l.gid} pid={l.pid} s={l.s} k={l.k} p={l.p} max={l.max} />}</span></button>{l.void ? <span class="note">Void</span> : prog && l.hit != null ? <strong class={l.hit ? 'soft' : 'tough'}>{l.hit ? 'Hit' : 'Missed'}{l.v != null ? `, ${l.v}` : ''}</strong> : <strong>{l.p != null ? pc(l.p) : ''}</strong>}{remove && <button class="icon-btn" aria-label={`Remove ${l.n}`} onClick={remove}><Icon n="close" size={17} w={2.2} /></button>}{prog && l.hit == null && !l.void && <Prog l={l} />}</li>; }
 
 // ---------------------------------------------------------------- the slip you're building
+// What the slip gives up at Novig's prices for the single legs, fee included, and which leg is the dearest for its chance.
+export function slipCost(legs) {
+  const q = legs.map(l => ({ l, q: novigFor(l.gid, l.pid, l.s, l.k) })).map(({ l, q }) => (q?.on && l.p ? { l, cost: q.cost, over: q.cost / (100 * l.p) } : null)); if (!q.length || q.some(x => !x)) return null;
+  const top = [...q].sort((a, b) => b.over - a.over)[0]; return { give: 1 - q.reduce((s, x) => s / x.over, 1), top };
+}
+const giveText = (g) => `about ${Math.round(100 * g)}¢ of every dollar`;
 export function Draft({ inSheet = false }) {
   const d = draftNow(), [stake, setStake] = useState(''), [pay, setPay] = useState(''), [split, setSplit] = useState(false), key = d.map(l => l.id).join(), now = d.map(l => l.p).join(), m = useMemo(() => (d.length ? slipMath(d) : null), [key, now, S.slate]), two = useMemo(() => (split && d.length >= 4 ? splitTwo(d, S.slate) : null), [split, key, now]);
   useEffect(() => { setPay(''); setSplit(false); }, [key]);      // a payout belongs to one slip
@@ -46,12 +52,14 @@ export function Draft({ inSheet = false }) {
   return <div class="slip"><ul class="legs">{d.map(l => <Leg key={l.id} l={l} remove={() => toggleLeg(l)} />)}</ul>
     <div class="slip-sum"><p class="hero"><strong>{pc(m.p, m.p < 0.1 ? 1 : 0)}</strong> <span>chance {d.length === 1 ? 'it hits' : d.length === 2 ? 'both hit' : `all ${d.length} hit`}</span></p>
       <p>A fair payout is <strong>{multi(m.p)}</strong>. {lim >= 2 ? <>Take it at <strong>{multi(m.limit)} or better</strong> ({lim}¢ or less).</> : null}</p>
+      {!late.length && <SlipCost legs={d} />}
       <p class="note">{d.length > 1 ? `The weakest leg is ${m.weak.n}, ${legShort(m.weak)} (${pc(m.weak.p)}). ` : ''}{m.same ? 'Legs from the same game are already figured together. ' : ''}{late.length ? `${late.map(l => l.n).join(' and ')} already started. ` : ''}{old.length ? `${old.map(l => l.n).join(' and ')}: this line isn't posted right now, so that's its last price. ` : ''}</p>{d.some(gone) && <p class="verdict bad">{d.filter(gone).map(l => l.n).join(' and ')} {d.filter(gone).length > 1 ? 'are' : 'is'} ruled out. Remove that leg.</p>}</div>
     {d.length >= 4 && (two ? <div class="split"><h3>Split in two</h3>{[['First', two.a, two.pa], ['Second', two.b, two.pb]].map(([t, legs, p]) => <p key={t}><strong>{t} slip, {pc(p)}:</strong> {legs.map(l => `${l.n} ${legShort(l)}`).join('; ')}.</p>)}<p>At least one hits <strong>{pc(two.any)}</strong> of the time, both {pc(two.both)}. As one slip it's {pc(m.p)}. Each half gets half the stake (${half}), so if only one hits you get back about ${(half * usualPay(two.a, two.pa)).toFixed(0)} of your ${risk}.</p><div class="btns"><Btn onClick={keepTwo}>Save both on paper</Btn><Btn kind="text" onClick={() => setSplit(false)}>Keep it as one</Btn></div></div> : <Btn onClick={() => setSplit(true)}>Split it in two</Btn>)}
     <form class="save-slip" onSubmit={(e) => { e.preventDefault(); keep(); }}><label><span>Stake</span><input inputmode="decimal" value={stake} placeholder="$10" onInput={(e) => setStake(e.currentTarget.value.replace(/[^\d.]/g, ''))} /></label><label><span>Payout</span><input inputmode="decimal" value={pay} placeholder={`${normal.toFixed(2)}x`} onInput={(e) => setPay(e.currentTarget.value.replace(/[^\d.+\-−¢cx]/gi, ''))} /></label><Btn kind="fill">Save on paper</Btn></form>
-    <p class="note">{typed ? `That pays ${typed.toFixed(2)}x: $${(risk * typed).toFixed(2)} back on $${risk}.` : pay.trim() ? 'Type the payout like 3.2x, +220 or 31¢.' : `Leave the payout empty to use ${normal.toFixed(2)}x, about what a slip like this really pays.`}</p>
+    <p class="note">{typed ? `That pays ${typed.toFixed(2)}x: $${(risk * typed).toFixed(2)} back on $${risk}. ${typed * m.p >= 0.995 ? 'That is as good as fair, or better.' : `On average it gives up ${giveText(1 - typed * m.p)}.`}` : pay.trim() ? 'Type the payout like 3.2x, +220 or 31¢.' : `Leave the payout empty to use ${normal.toFixed(2)}x, about what a slip like this really pays.`}</p>
     <div class="btns"><Btn kind="text" onClick={() => { const was = S.user.draft; clear(); save({ draft: [] }); toast('Slip cleared.', () => save({ draft: [...was, ...S.user.draft.filter(l => !was.some(x => x.id === l.id))].slice(0, 10) })); }}>Clear</Btn></div></div>;
 }
+function SlipCost({ legs }) { const c = slipCost(legs); if (!c) return null; return <p>{c.give < 0.005 ? <>At Novig's prices right now this slip costs you <strong>next to nothing</strong>.</> : <>At Novig's prices right now it gives up <strong>{giveText(c.give)}</strong> on average.</>}{legs.length > 1 && c.top.over > 1.02 ? ` The dearest leg is ${c.top.l.n}: ${c.top.cost.toFixed(0)}¢ for a leg that hits ${pc(c.top.l.p)} of the time.` : ''}</p>; }
 export const SlipSheet = () => <Sheet title="Your slip" head={<div class="sheet-head"><div><h2>Your slip</h2></div></div>}><Draft inSheet /></Sheet>;
 export function SlipBar() { const d = draftNow(); if (!d.length || S.tab === 'slips' || S.sheet) return null; const p = chanceAll(d, S.slate); return <button class="slip-bar" onClick={() => openSheet('s', 'draft')}><span><strong>{plural(d.length, 'leg')}</strong> on your slip</span><strong>{pc(p, p < 0.1 ? 1 : 0)}</strong></button>; }
 
