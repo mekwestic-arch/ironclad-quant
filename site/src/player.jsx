@@ -16,7 +16,7 @@ export function PlayerSheet({ id }) {
     {p.last && day - p.last > 21 && <p class="banner"><strong>No match in {Math.round(day - p.last)} days.</strong> Players coming back after three weeks or more win a little less than their prices say.</p>}
     {p.S != null && <Level id={id} p={p} sf={cur} pick={setSf} />}
     {l != null && Math.abs(l) >= .03 && <Section title={l < 0 ? 'Better than the results' : 'Luckier than the points'}><p class="lead">{l < 0 ? `Lately ${h.he} has won enough points to deserve about ${Math.abs(100 * l).toFixed(0)} more wins in every 100 matches than ${h.he} got. That tends to even out, and prices are slow to see it.` : `Lately ${h.he} has won about ${(100 * l).toFixed(0)} more matches in every 100 than ${h.his} points deserved. That tends to even out the other way.`}</p></Section>}
-    <Section title="Last 12 months" note={p.wl ? `${p.wl[0]} wins and ${p.wl[1]} losses in tour${id[0] === 'm' ? ', qualifying and Challenger' : ''} matches.` : null}><Numbers ids={[id]} /></Section>
+    <Section title="Last 12 months" note={p.wl ? `${plural(p.wl[0], 'win')} and ${plural(p.wl[1], 'loss', 'losses')} in tour${id[0] === 'm' ? ', qualifying and Challenger' : ''} matches.` : null}><Numbers ids={[id]} /></Section>
     {p.sf && <Surfaces p={p} id={id} />}
     <RecentMatches pid={id} name={p.n} all />
   </Sheet>;

@@ -22,7 +22,7 @@ export const dayShort = (k) => (k === localDay(Date.now()) ? 'Today' : keyDate(k
 export const when = (m, about = true) => { const iso = m.start || m, k = localDay(iso), far = Date.parse(iso) - Date.now() > 6 * 864e5, t = m.sure === 0 && m.rough !== false ? (about ? `about ${time(iso)}` : time(iso)) : time(iso); return far ? new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' }) : k === localDay(Date.now()) ? `${new Date(iso).getHours() >= 18 ? 'tonight' : 'today'}, ${t}` : k === next() ? `tomorrow, ${t}` : `${wday(iso)}, ${t}`; };
 export const ago = (min) => (!Number.isFinite(min) ? 'never' : min < 1.5 ? 'just now' : min < 60 ? `${Math.round(min)} min ago` : min < 60 * 36 ? `${Math.round(min / 60)} hour${Math.round(min / 60) === 1 ? '' : 's'} ago` : `${Math.round(min / 1440)} days ago`);
 export const plural = (n, w, ws = `${w}s`) => `${n} ${n === 1 ? w : ws}`;
-export const signed = (v, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
+export const signed = (v, d = 1) => { const t = Math.abs(v).toFixed(d); return +t === 0 ? t : `${v > 0 ? '+' : '−'}${t}`; };
 export const multi = (p) => (p > 0 ? `${(1 / p).toFixed(1 / p < 10 ? 2 : 1)}x` : '');
 export const ROUND = { 1: 'Qualifying, round 1', 2: 'Qualifying, round 2', 3: 'Final qualifying round', 4: 'First round', 5: 'Second round', 6: 'Third round', 7: 'Fourth round', 8: 'Group stage', 9: 'Quarterfinal', 10: 'Semifinal', 11: 'Third-place match', 12: 'Final' };
 // Kalshi names rounds by how many players are left, everybody else by number

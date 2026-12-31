@@ -8,7 +8,7 @@ def check(name, cond, info=''):
 def part(n, title): 
     if ONLY and n not in ONLY: return False
     print(f'{n}. {title}'); return True
-LIVE = load('live.json'); BASE = load('base.json'); BY = {m['id']: m for m in LIVE['matches']}; NAMES = ['Today', 'Players', 'Ranks', 'Slips', 'Record', 'More']; BAD = r'undefined|NaN|null|Infinity|\[object|\+-|--|\b-?\d+\.\d{4,}| ,|(?<!\.)\.\.(?!\.)|\b0th|\b100% chance'
+LIVE = load('live.json'); BASE = load('base.json'); BY = {m['id']: m for m in LIVE['matches']}; NAMES = ['Today', 'Players', 'Ranks', 'Slips', 'Record', 'More']; BAD = r'undefined|NaN|null|Infinity|\[object|\+-|--|\b-?\d+\.\d{4,}| ,|(?<!\.)\.\.(?!\.)|\b0th|\b100% chance|(?<![\d.,])1 (?:wins|losses|games|carries|catches|points|rebounds|assists|yards|touchdowns|minutes)\b'
 def later(pg, iso): pg.clock.set_fixed_time(iso)
 def TAB(pg, t): pg.click(f'.tabs button:has-text("{t}")'); pg.wait_for_timeout(180)
 def LIST(pg, l): pg.click(f'main .seg button:text-is("{l}")'); pg.wait_for_timeout(150)
@@ -182,5 +182,11 @@ with sync_playwright() as p:
     print('links that were cut on the way, or lead nowhere')
     for h in ('#today/p/%E0%A4%A', '#x/%/%', '#today/p/constructor', '#today/m/__proto__.0', '#today/p/m99999999'):
         pg = new(path=h); pg.wait_for_timeout(1500); check(f'opens from {h}', not pg.errors and 'hit a problem' not in pg.inner_text('body') and len(pg.inner_text('main')) > 200, (pg.errors, pg.inner_text('body')[:200])); pg.context.close()
+    print('plain questions that got the wrong answer, or none')
+    pg = new(); ready(pg); TAB(pg, 'More')
+    def say(q): pg.fill('.check input', q); pg.click('.check .btn'); pg.wait_for_timeout(220); a = pg.inner_text('.answers li >> nth=0')[len(q):].strip(); check(f'ask: {q}: nothing odd', not re.search(BAD, a) and not pg.errors, a); return a
+    one = next(p['n'] for p in BASE['players'].values() if p.get('wl') and p['wl'][0] == 1 and p['wl'][1] > 1 and p.get('rk') and len(p['n'].split()) == 2); a = say(one); check('one win, not one wins', '1 win and' in a or 'to beat' in a, a)
+    for q, want, never in [('best time to bet', 'measured for tennis yet', 'Underrated right now'), ('second tier', 'Second tier: ', "didn't catch"), ('does the site make money', '18 months of replayed matches', "didn't catch"), ('what does up to mean', 'Up to 62¢: The most to pay', "didn't catch")]: a = say(q); check(f'ask: {q}', want in a and never not in a, a)
+    say('sakkari kostyuk'); c = pg.evaluate("[...[...document.querySelectorAll('.answers li')][0].querySelectorAll('.chip')].map(c => c.innerText)"); check('the buttons under an answer have different names', len(c) == 3 and len(set(c)) == 3 and any(' v ' in x for x in c), c); pg.context.close()
     b.close()
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(1 if OK[1] else 0)
