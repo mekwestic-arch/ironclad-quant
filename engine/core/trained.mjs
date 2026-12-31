@@ -33,5 +33,12 @@ export const lessons = (p, v) => { const r = Math.sqrt(p.u); return [clamp((line
 export const numberFrom = (model, x) => { const u = x[0]; return Math.max(0.05, u + Math.sqrt(u) * (add(model.line, x) + add(model.stat, x)) / 2); };
 // -> { 'pid|PTS': 24.3, ... } for every line on the slate
 export function trainedNumbers(model, base, slate) { const out = {}; if (!model?.line || !model.stat || model.facts?.join() !== FACTS.join()) return out; slate.plays.forEach(p => { const x = factsOf(base, slate, p); if (x) out[`${p.pid}|${p.s}`] = +numberFrom(model, x).toFixed(2); }); return out; }
-// The formula's number for tonight, for comparison: his usual, the defense, who is missing and who is back.
-export const formulaNumber = (p) => Math.max(0.05, p.u * (1 + (p.lift || 0) + p.out.v));
+// The formula's number for tonight, and what each part of it is worth: his usual, the defense, who is missing, who is back, and (since Dec 31,
+// 2026) the minutes he is expected to play against his recent ones. Sizes learned on 2023 to 2025, then tried on this season: 37% of the way
+// from his usual to the closing line, against 23% before, closer on 51 of 54 nights. Part of what a missing teammate is worth is the extra
+// minutes, so those parts are smaller when the minutes are known. mn: [expected, , , , recent average], or nothing.
+export function numberParts(p, mn) {
+  const m = mn?.[0] > 0 && mn?.[4] > 0 ? clamp(mn[0] / mn[4] - 1, -0.5, 0.6) : null, [up, down] = m == null ? [0.85, 0.65] : [0.62, 0.42];
+  const t = { opp: 0.9 * (p.lift || 0) * p.u, up: up * p.out.up * p.u, down: down * p.out.down * p.u, min: m == null ? 0 : 0.63 * m * p.u }; return { ...t, all: Math.max(0.05, p.u + t.opp + t.up + t.down + t.min) };
+}
+export const formulaNumber = (p, mn) => numberParts(p, mn).all;

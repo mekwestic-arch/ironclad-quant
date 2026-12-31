@@ -5,6 +5,7 @@ import { posOf } from './season.mjs';
 import { sum } from './util.mjs';
 import { novigAt } from './novig.mjs';
 import { measure, standing } from './handover.mjs';
+import { formulaNumber } from './trained.mjs';
 import { earlyStanding, gradeEarly } from './early.mjs';
 import { addUp, gradeMinutes } from './minutes.mjs';
 
@@ -33,6 +34,10 @@ export function labRow(slate, base, p, { d, day = 0, pid = () => 0, v = 0, nov =
   return [day, pid(), LAB_STATS.indexOf(p.s), 'GFC'.indexOf(pl.p), Math.round(p.line * 2), Math.round(p.p * 1000), Math.min(255, v), p.rank, T.pos[pl.p][main][1], sty, T.def[1], T.pace[1],
     (w.home ? 1 : 0) | (base.teams[w.team].last === prev(d) ? 2 : 0) | (sp < 0 ? 4 : 0) | (p.out.up >= 0.03 ? 8 : 0) | (w.def?.tough ? 16 : 0) | (pl.log[0]?.[13] ? 32 : 0) | (p.src !== 'dk' ? 64 : 0) | (p.kind && p.big ? 128 : 0), p.hits, Math.max(0, Math.min(255, Math.round(100 * p.u / p.line))), Math.min(255, Math.round(pl.u[0] * 4)), Math.max(0, Math.min(255, Math.round(sp * 2) + 100)), i, nv ? Math.round(nv.cost * 100) : 0, nv ? nv.share + 1 : 0, w.mn ? Math.max(1, Math.min(239, Math.round(4 * (w.mn[0] - w.mn[4])) + 120)) : 0];
 }
+// The formula got the expected minutes on Dec 31, 2026. The nights before are measured with the better formula too, worked out from the minutes
+// saved at the tip, so the trained version is always up against the best one.
+const NEW_FORMULA = '20270101';
+const withNew = (L, slate) => { const at = new Map(slate.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p])); return Object.fromEntries(Object.entries(L.tr).map(([gid, g]) => [gid, { ...g, tr: (g.tr || []).map(r => { const p = at.get(`${gid}|${r[0]}|${r[1]}`); return p?.u == null ? r : [...r.slice(0, 5), +formulaNumber({ ...p, u: r[4] }, L.mn?.[gid]?.[r[0]]).toFixed(2), ...r.slice(6)]; }) }])); };
 // before: { day: { game: { pid: [minutes, recent average] } } }, the nights before minutes went live, called by a version that had only seen past seasons
 export function buildRecord(S, defenders, { from, live = {}, before = {}, log = () => {} } = {}) {
   const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], early = [], rows = [], pids = [], duel = [], mins = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
@@ -41,7 +46,7 @@ export function buildRecord(S, defenders, { from, live = {}, before = {}, log = 
     const n = nightSlate(S, d, defenders); if (!n) return; const box = boxOf(S, d), L = live[d]?.lists ? live[d] : null, seen = before?.[d]; if (seen && !L?.mn) n.slate.players.forEach((w, pid) => { const b = seen[w.gid]?.[pid]; if (b) w.mn = [b[0], 0, 0, 0, b[1]]; });
     const lists = L ? L.lists : nightLists(n.slate);
     const boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeNight(lists, box, boardLegs), games = n.slate.games.length;
-    if (L?.early) early.push(...gradeEarly(L.early, (gid, pid, s) => { const r = box.get(`${gid}|${pid}`); return r ? statOf(r, s) : null; })); const num = L?.tr ? measure(L.tr, box) : [], other = num.length ? tally(L.alt.map(l => gradeLeg(l, box))) : null; if (num.length) duel.push({ d, num, ...(L.by === 't' ? { own: other, alt: g.lists.match } : { own: g.lists.match, alt: other }) });   // own: the formula's list, alt: the trained one's
+    if (L?.early) early.push(...gradeEarly(L.early, (gid, pid, s) => { const r = box.get(`${gid}|${pid}`); return r ? statOf(r, s) : null; })); const num = L?.tr ? measure(d < NEW_FORMULA ? withNew(L, n.slate) : L.tr, box) : [], other = num.length ? tally(L.alt.map(l => gradeLeg(l, box))) : null; if (num.length) duel.push({ d, num, ...(L.by === 't' ? { own: other, alt: g.lists.match } : { own: g.lists.match, alt: other }) });   // own: the formula's list, alt: the trained one's
     if (L?.mn && Object.keys(L.mn).length) mins.push({ d, t: S.games.filter(q => q.d === d && L.mn[q.id]).map(q => gradeMinutes(L.mn[q.id], q)) }); n.slate.players.forEach((w, pid) => { const m = L?.mn?.[w.gid]?.[pid], b = before?.[d]?.[w.gid]?.[pid]; w.mn = m || (b ? [b[0], 0, 0, 0, b[1]] : null); });
     nights.push({ d, src: L ? 'live' : 'replay', games, ...(L ? { saved: L.saved, clv: L.clv } : {}), ...g, check: checklist({ saved: L ? L.saved : null, games, lists: [g.lists.match, g.lists.likely], board: g.board, clv: L ? L.clv : null }) });
     [...g.picks.match, ...g.picks.likely, ...g.picks.long, ...g.slips.flatMap(s => s.legs)].forEach(a => { names[a[0]] = S.names.get(a[0])?.name || String(a[0]); });
