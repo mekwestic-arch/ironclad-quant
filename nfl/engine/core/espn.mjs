@@ -1,7 +1,7 @@
 // ESPN's free pages -> small rows. No network here; every function takes the page's JSON.
 import { B, BOX } from './box.mjs';
 import { abbr } from './teams.mjs';
-import { isNum, wkOf } from './util.mjs';
+import { etHour, isNum, wkOf } from './util.mjs';
 
 export const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
 export const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events';
@@ -11,13 +11,16 @@ export const weekUrl = (wk) => { const y = Math.floor(wk / 100), w = wk % 100; r
 export const nextWeek = (wk) => (wk % 100 >= 22 ? null : wk + 1);
 
 // ---------------------------------------------------------------- one week's schedule
+// A game whose time isn't set yet (all of Week 18 until the week before): ESPN then says midnight Eastern, which is the evening before on the
+// West Coast. Keep the day, count on early afternoon, and mark it so the page doesn't show a time nobody announced.
+export const kickoff = (c, date) => (c.timeValid === false ? { start: etHour(date) < 3 ? new Date(Date.parse(date) + 13 * 3600e3).toISOString().replace(':00.000Z', 'Z') : date, tbd: 1 } : { start: date });
 const WET = /rain|shower|snow|sleet|flurr|storm|ice|drizzle/i;
 export function parseScoreboard(sb) {
   return (sb?.events || []).map(e => {
     const c = e.competitions?.[0]; if (!c || c.competitors?.length !== 2) return null; const type = +e.season?.type || 2; if (type !== 2 && type !== 3) return null;
     const h = c.competitors.find(t => t.homeAway === 'home') || c.competitors[0], a = c.competitors.find(t => t !== h), st = e.status || c.status || {}, o = c.odds?.[0], home = abbr(h.team.abbreviation), away = abbr(a.team.abbreviation), w = e.weather || {}, sit = c.situation, lp = sit?.lastPlay?.probability;
     return {
-      id: String(e.id), wk: wkOf(+e.season.year, type, +e.week?.number || +sb?.week?.number || 1), start: e.date, home, away, state: st.type?.state || 'pre', done: !!st.type?.completed, off: /postponed|canceled|cancelled/i.test(st.type?.name || ''),
+      id: String(e.id), wk: wkOf(+e.season.year, type, +e.week?.number || +sb?.week?.number || 1), ...kickoff(c, e.date), home, away, state: st.type?.state || 'pre', done: !!st.type?.completed, off: /postponed|canceled|cancelled/i.test(st.type?.name || ''),
       detail: st.type?.shortDetail || '', period: +st.period || 0, clock: +st.clock || 0, score: [+h.score || 0, +a.score || 0], neutral: !!c.neutralSite, indoor: !!c.venue?.indoor, spread: homeSpread(o?.details, home, away), total: isNum(+o?.overUnder) && +o.overUnder > 0 ? +o.overUnder : null,
       tv: (c.broadcasts || []).filter(b => b.market === 'national').flatMap(b => b.names || []).slice(0, 2), rec: [h, a].map(t => (t.records || []).find(r => /total|overall/i.test(r.type || r.name || ''))?.summary || t.records?.[0]?.summary || ''),
       temp: isNum(+w.temperature) && w.temperature != null ? +w.temperature : null, sky: String(/^\d+$/.test(w.displayValue || '') ? w.conditionId || '' : w.displayValue || ''), wet: WET.test(`${w.displayValue} ${w.conditionId}`), wp: isNum(lp?.homeWinPercentage) ? lp.homeWinPercentage : null, sit: st.type?.state === 'in' ? { t: sit?.downDistanceText || '', poss: sit?.possession ? (String(sit.possession) === String(h.team.id) ? home : away) : null } : null
