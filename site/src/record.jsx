@@ -3,13 +3,13 @@ import { unpackLeg } from '../../engine/core/record.mjs';
 import { openLab, runIdea, verdict } from '../../engine/core/lab.mjs';
 import { BEFORE, RULE } from '../../engine/core/handover.mjs';
 import { lazy } from './data.js';
-import { S, toast, view } from './store.js';
-import { save } from './user.js';
+import { S, view } from './store.js';
+
 import { Btn, Chip, Empty, Fold, Icon, Seg, Section, openPlayer } from './ui.jsx';
 import { HonestChart, LuckChart } from './charts.jsx';
 import { Top } from './week.jsx';
 import { SLIP_NAME } from './slips.jsx';
-import { WHY } from './player.jsx';
+
 import { SHORT, STAT_TAB, legText, pc, plural, signed, teamName, weekName, wkShort } from './fmt.js';
 
 const LISTS = [['match', 'Matchups'], ['likely', 'Likely'], ['td', 'Touchdowns'], ['long', 'Long shots']];
@@ -67,18 +67,7 @@ function Idea() {
 
 // ---------------------------------------------------------------- your own calls
 const wk = (r) => (r.wk ? weekName(r.wk) : 'Earlier'), item = (r, tail, drop = null) => <li key={r.id} class={r.hit == null ? 'na' : r.hit ? 'yes' : 'no'}><Icon n={r.hit == null ? 'flat' : r.hit ? 'check' : 'close'} size={15} w={2.4} /><strong>{r.n}</strong><span>{wk(r)}, {legText(r)}{tail}</span>{drop ? <span class="end"><strong>{r.void ? "didn't play" : r.v ?? 'waiting'}</strong><button class="icon-btn" aria-label={`Remove the check on ${r.n}`} onClick={() => drop(r)}><Icon n="trash" size={15} /></button></span> : <strong>{r.void ? "didn't play" : r.v ?? 'waiting'}</strong>}</li>;
-function Reads() {
-  const all = S.user?.reads || []; if (!all.length) return <Section title="Your reads"><Empty title="Nothing yet">Open a player and tap “I like…” when you see something. This shows which kinds of reads you win.</Empty></Section>; const st = (l) => { const g = l.filter(r => r.hit != null); return { n: g.length, w: g.filter(r => r.hit).length, e: g.reduce((s, r) => s + (r.p ?? 0.5), 0) }; }, t = st(all), left = 100 - t.n;
-  return <Section title="Your reads" note={left > 0 ? `${left} more graded before this means much. Until then it's mostly luck.` : 'Enough to take seriously. Trust a reason whose hit rate stays above what prices implied.'}><div class="scroll"><table class="data"><thead><tr><th scope="col">Reason</th><th scope="col">Won</th><th scope="col">Rate</th><th scope="col">Implied</th></tr></thead><tbody>{[['All of them', all], ...WHY.map(([k, n]) => [n, all.filter(r => r.why === k || (k === 'other' && !WHY.some(x => x[0] === r.why)))])].filter(x => x[1].length).map(([n, l]) => { const s = st(l); return <tr key={n}><td>{n}</td><td>{s.w} of {s.n}</td><td>{s.n ? pc(s.w / s.n) : ''}</td><td>{s.n ? pc(s.e / s.n) : ''}</td></tr>; })}</tbody></table></div>
-    <Fold title="Each read"><ul class="results">{all.slice(0, 40).map(r => item(r, ''))}</ul></Fold></Section>;
-}
-export function checkStats(all) { const by = new Map(); [...all].reverse().forEach(c => { const k = `${c.gid}|${c.pid}|${c.s}|${c.k}`; if (!by.has(k)) by.set(k, []); by.get(k).push(c); }); const first = [...by.values()].map(l => l[0]), good = [...by.values()].map(l => l.find(c => c.good)).filter(Boolean), g = good.filter(c => c.hit != null), cl = good.filter(c => c.close != null); return { props: by.size, cheap: first.filter(c => c.good).length, gap: first.length ? first.reduce((s, c) => s + 100 * c.p - c.cents - (c.fee || 0), 0) / first.length : 0, good: good.length, n: g.length, w: g.filter(c => c.hit).length, paid: g.length ? g.reduce((s, c) => s + c.cents + (c.fee || 0), 0) / g.length : 0, cn: cl.length, beat: cl.filter(c => 100 * c.close > c.cents + (c.fee || 0)).length }; }
-function Checks() {
-  const all = S.user?.checks || []; if (!all.length) return <Section title="Novig price checks"><Empty title="Nothing yet">On a player's page, type what Novig is asking and tap Check. This shows how often Novig is really cheaper, and whether that wins.</Empty></Section>; const s = checkStats(all);
-  return <Section title="Novig price checks" note={s.n < 100 ? `${100 - s.n} more graded good prices before the record means much. Beating Kalshi's last price before kickoff is the earlier sign.` : 'Enough to judge. The hit rate should be above the average price paid.'}><dl class="tiles"><div><dt>Checked</dt><dd>{s.props}<em>{s.cheap} at a good price</em></dd></div><div><dt>Novig against the real chance</dt><dd>{Math.abs(s.gap).toFixed(1)}¢<em>{s.gap >= 0 ? 'cheaper on average' : 'dearer on average'}</em></dd></div><div><dt>Good prices</dt><dd>{s.n ? `${s.w} of ${s.n}` : '0'}<em>{s.n ? `hit; needed ${s.paid.toFixed(0)}%` : `${s.good} waiting`}</em></dd></div><div><dt>Beat the last price</dt><dd>{s.cn ? `${s.beat} of ${s.cn}` : '0'}<em>good prices only</em></dd></div></dl>
-    <Fold title="Each check"><ul class="results">{all.slice(0, 40).map(r => item(r, ` at ${r.cents}¢, ${r.good ? 'good' : 'skip'}`, (x) => { const was = S.user.checks; save({ checks: was.filter(q => q.id !== x.id) }); toast('Check removed.', () => save({ checks: was })); }))}</ul></Fold></Section>;
-}
 export function Record() {
   useEffect(() => { lazy('record'); }, []); const rec = S.record, bins = rec ? rec.cal.filter(c => c[1] >= 50).map(c => ({ n: c[1], said: c[2], hit: c[3] })) : [];
-  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><OneWeek rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section><Rival rec={rec} /></>}<Idea /><Reads /><Checks /></>;
+  return <><Top title="Record" sub="What the site said, and what happened." />{!rec ? <Empty title="Loading the season" /> : <><OneWeek rec={rec} /><SeasonRecord rec={rec} /><Section title="Are the chances honest?" note="Dots on the line mean a 70% really happens 70% of the time."><HonestChart bins={bins} /></Section><Rival rec={rec} /></>}<Idea /></>;
 }

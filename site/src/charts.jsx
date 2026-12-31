@@ -50,12 +50,3 @@ export function HonestChart({ bins }) {               // [{ said, hit, n }]
     </svg></div>;
 }
 // Where a bankroll could end up: the middle run, and the range eight runs in ten land in.
-export function Fan({ days, lo, mid, hi, start }) {
-  const ref = useRef(null), w = useWidth(ref), [i, setI] = useState(null), h = 180, foot = 22, right = 48, n = mid.length, top = Math.max(...hi, start) * 1.08, X = (k) => k / (n - 1) * (w - right), Y = (v) => (h - foot) * (1 - v / top) + 4, k = i ?? n - 1, money = (v) => `$${Math.round(v).toLocaleString()}`;
-  const band = `${path(hi.map((v, q) => [X(q), Y(v)]))}${path([...lo].reverse().map((v, q) => [X(n - 1 - q), Y(v)])).replace('M', 'L')}z`, tick = top > 2000 ? 1000 : top > 800 ? 400 : top > 300 ? 100 : top > 120 ? 50 : 25;
-  return <div class="chart" ref={ref}><p class="readout">After {k === 0 ? 'week 0' : `${k} week${k === 1 ? '' : 's'}`}: usually around <strong>{money(mid[k])}</strong>, anywhere from {money(lo[k])} to {money(hi[k])}.</p>
-    <svg width={w} height={h} role="img" aria-label={`After ${days} weeks: middle ${money(mid[n - 1])}, low ${money(lo[n - 1])}, high ${money(hi[n - 1])}`} {...scrub(n, setI)}>
-      <path d={band} class="band blue" />{Array.from({ length: Math.floor(top / tick) + 1 }, (_, q) => q * tick).filter((v, q, a) => a.length < 7 || q % 2 === 0).map(v => <g key={v}><line x1="0" x2={w - right} y1={Y(v)} y2={Y(v)} class="grid" /><text x={w} y={Y(v) + 4} text-anchor="end" class="tick">{money(v)}</text></g>)}
-      <line x1="0" x2={w - right} y1={Y(start)} y2={Y(start)} class="refline" /><path d={path(mid.map((v, q) => [X(q), Y(v)]))} class="line" /><circle cx={X(k)} cy={Y(mid[k])} r="4.5" class="mark" />
-    </svg></div>;
-}

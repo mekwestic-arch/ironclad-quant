@@ -1,19 +1,18 @@
 import { useState } from 'preact/hooks';
 import { KINDS, LADDER_MIN } from '../../engine/core/slate.mjs';
 import { PARTS, built, corners, envLift, lift, matchRank, outLift, usual } from '../../engine/core/matchup.mjs';
-import { chanceAt, judge, readPrice } from '../../engine/core/price.mjs';
+
 import { L, logStat } from '../../engine/core/base.mjs';
 import { isOut } from '../../engine/core/espn.mjs';
-import { S, toast } from './store.js';
+import { S } from './store.js';
 import { missing, novigMain } from './novig.js';
-import { save, uid } from './user.js';
+
 import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Sheet, TeamLink, legFrom } from './ui.jsx';
 import { Bars, Field, whole } from './charts.jsx';
 import { LineRow, Nov, Prog, Why, isOn, stateOf, whyFor } from './week.jsx';
 import { LinesUp, RoutesHands } from './roles.jsx';
-import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, hurt, legText, ordinal, pc, plural, shortDate, signed, sky, teamName, weekName, when, wkShort } from './fmt.js';
+import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, hurt, ordinal, pc, plural, shortDate, signed, sky, teamName, weekName, when, wkShort } from './fmt.js';
 
-export const WHY = [['matchup', 'The matchup'], ['role', 'A bigger role'], ['out', 'Someone is out'], ['script', 'How the game will go'], ['other', 'Something else']];
 const ORDER = { Q: ['PASS', 'PTD', 'CMP', 'ATT', 'RUSH', 'TD', 'P+R', 'INT', 'CAR', 'LRSH'], R: ['RUSH', 'R+R', 'REC', 'TD', 'CAR', 'RECY', 'LRSH', 'LREC'], W: ['RECY', 'REC', 'TD', 'LREC', 'R+R', 'RUSH', 'CAR'], T: ['RECY', 'REC', 'TD', 'LREC', 'R+R', 'RUSH'], K: ['KP'] };
 const statusOf = (pid) => S.slate?.inj.get(pid) || (S.live?.inj || []).find(i => i.pid === pid) || null;
 
@@ -28,8 +27,6 @@ export function PlayerSheet({ id }) {
     {opp && pl.u && <Matchup pid={pid} pl={pl} s={s} opp={opp} w={w} play={play} next={g ? null : later} />}
     {play && <Lines p={play} w={w} />}
     <RoutesHands pl={pl} opp={opp} />
-    {play && !isOn(w.game) && <PriceCheck key={play.id} p={play} />}
-    {play && !isOn(w.game) && <Call p={play} />}
     <Recent pl={pl} s={s} line={play?.line ?? null} />
     {opp && pl.zs && <Section title={pl.p === 'Q' ? 'Where he throws' : 'Where he gets the ball'} note={`Green spots are where the ${teamName(opp)} give up the most yards. 32nd is the softest.`}><Field ranks={S.base.teams[opp].zone.map(z => z[1])} depth={S.base.teams[opp].depth} shares={whole(pl.zs)} what={pl.p === 'Q' ? 'his throws' : 'his targets'} /></Section>}
     {opp && pl.dir && ['RUSH', 'CAR', 'R+R', 'LRSH', 'TD'].includes(s) && <Runs pl={pl} opp={opp} />}
@@ -58,21 +55,6 @@ function Lines({ p, w }) {
     <div class="ladder" role="table"><div class="ladder-head" role="row"><span>{STAT_TAB[p.s]}</span><span>{on ? 'Before kickoff' : 'Chance'}</span><span>{on ? '' : 'Pay up to'}</span><span /></div>{show.map(r => <div key={r.k} role="row" class={`rung ${r.k === p.k ? 'main' : ''}`}><span><strong>{name(r.k)}</strong><em>{from(r)}</em><Nov gid={p.gid} pid={p.pid} s={p.s} k={r.k} /></span><span class="rung-p"><i style={{ width: `${100 * r.p}%` }} /><b>{pc(r.p)}</b></span><span>{!on && r.max > 0 ? <><strong>{r.max}¢</strong><em>{centsToAm(r.max)}</em></> : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={legFrom(p, r)} />}</div>)}</div>
     {rows.length > show.length && <Btn kind="text" onClick={() => setAll(true)}>Show all {rows.length} lines</Btn>}{on && <Prog l={legFrom(p)} />}
     <p class="note">{p.s === 'TD' ? 'Rushing, receiving and return touchdowns count. Throwing one does not. ' : '“50+” is the same bet as Over 49.5. '}{p.rungs.some(r => r.src !== 'line') ? 'Chances come from Kalshi, whose prices were right to within about two points at every level this season.' : "Only DraftKings' line is up so far, without a price. The chance shown is how often lines like this go over, until Kalshi posts."}</p></Section>;
-}
-const NOVIG_RATE = 0.03, feeOf = (c) => +(NOVIG_RATE * c * (1 - c / 100)).toFixed(2);      // Novig's usual fee
-function PriceCheck({ p }) {
-  const rows = p.rungs.filter(r => r.k >= Math.min(LADDER_MIN[p.s] ?? 1, p.k) && r.p >= 0.08), td = p.s === 'TD', [k, setK] = useState(String(p.k)), [own, setOwn] = useState(''), [text, setText] = useState(''), [msg, setMsg] = useState(null), any = k === 'own', want = any ? Math.floor(+own) + 1 : +k, r = any && !(+own > 0) ? null : chanceAt(p.rungs, want, p.s), clear = () => setMsg(null);
-  const go = (e) => {
-    e.preventDefault(); if (!r) { setMsg({ bad: true, t: any && !(+own > 0) ? 'Type the line first, like 62.5.' : 'That line is too far from any posted price to judge.' }); return; } if (r.src === 'line') { setMsg({ bad: true, t: "Kalshi hasn't priced this one yet, so there's nothing solid to compare with. Try again closer to the game." }); return; } const c = readPrice(text); if (c == null) { setMsg({ bad: true, t: 'Type a price like 52, -108 or +120.' }); return; }
-    const fee = feeOf(c), j = judge(c + fee, r), l = legFrom(p, r), abs = Math.abs(j.gap), it = `The real chance is about ${pc(r.p)}, and Novig's fee makes that price ${(c + fee).toFixed(1)}¢.`; setMsg({ good: j.good, leg: l, t: j.good ? `Good price: ${abs}¢ under. ${it}` : j.gap > 0 ? `Skip: only ${abs}¢ under, and it needs ${j.need}¢. ${it}` : j.gap === 0 ? `Skip: no room at all. ${it}` : `Skip: ${abs}¢ too expensive. ${it}` });
-    const last = S.user.checks.find(x => x.gid === l.gid && x.pid === l.pid && x.s === l.s && x.k === l.k), redo = last && Date.now() - Date.parse(last.at) < 10 * 60e3; if (!last || last.cents !== c) save({ checks: [{ id: uid(), at: new Date().toISOString(), gid: l.gid, pid: l.pid, n: l.n, t: l.t, o: l.o, s: l.s, k: l.k, p: l.p, src: l.src, cents: c, fee, good: j.good, start: l.start, wk: l.wk, v: null, hit: null, close: null }, ...S.user.checks.filter(x => !(redo && x === last))] });   // typed again within ten minutes: a correction
-  };
-  return <Section title="Check a Novig price" note="Type what Novig is asking for the same bet. Its fee is added for you. Check bad ones too, so you learn how often Novig is cheaper."><form class="check" onSubmit={go}><select value={k} onChange={(e) => { setK(e.currentTarget.value); clear(); }} aria-label="Which line">{rows.map(x => <option key={x.k} value={x.k}>{td ? (x.k === 1 ? 'Any touchdown' : `${x.k}+ touchdowns`) : `${x.k === p.k ? `Over ${p.line}` : `${x.k}+`} ${STAT_NAME[p.s]}`}</option>)}{!td && <option value="own">Another line</option>}</select>{any && <input value={own} onInput={(e) => { setOwn(e.currentTarget.value.replace(/[^\d.]/g, '')); clear(); }} inputmode="decimal" placeholder="Over 62.5" aria-label="The line" />}<input value={text} onInput={(e) => { setText(e.currentTarget.value); clear(); }} autocomplete="off" autocapitalize="off" placeholder="52, -108 or +120" aria-label="Novig's price" /><Btn kind="fill">Check</Btn></form>{msg && <div class={`verdict ${msg.good ? 'good' : msg.bad ? 'warn' : 'bad'}`} role="status"><span>{msg.t}</span>{msg.leg && <AddBtn leg={msg.leg} />}</div>}</Section>;
-}
-function Call({ p }) {
-  const l = legFrom(p), have = S.user?.reads.find(r => r.gid === l.gid && r.pid === l.pid && r.s === l.s && r.hit == null), [open, setOpen] = useState(false), say = (x) => (x.s === 'TD' && x.k === 1 ? 'him to score' : legText(x));
-  const add = (why) => { save({ reads: [{ id: uid(), at: new Date().toISOString(), gid: l.gid, pid: l.pid, n: l.n, t: l.t, o: l.o, s: l.s, k: l.k, p: l.p, src: l.src, why, rank: p.rank, start: l.start, wk: l.wk, v: null, hit: null, close: null }, ...S.user.reads] }); setOpen(false); toast('Saved. It gets graded after the game.'); }, undo = () => save({ reads: S.user.reads.filter(r => r !== have) });
-  return <Section title="Your read" note={have ? null : 'When you see something, call it here. The Record tab shows which kinds of reads you win.'}>{have ? <p class="verdict good">You like {say(have)}: {(WHY.find(x => x[0] === have.why) || WHY[4])[1].toLowerCase()}. <button class="link" onClick={undo}>Undo</button></p> : open ? <div class="chips wrap">{WHY.map(([k, t]) => <Chip key={k} onClick={() => add(k)}>{t}</Chip>)}</div> : <Btn onClick={() => setOpen(true)}>I like {say(l)}</Btn>}</Section>;
 }
 // The columns of the game log, by position.
 const COLS = { Q: [['Comp', r => `${r[L.cmp]}/${r[L.att]}`], ['Yds', r => r[L.pyd]], ['TD', r => r[L.ptd]], ['Int', r => r[L.int]], ['Rush', r => r[L.ryd]], ['Rush TD', r => r[L.rtd]]], R: [['Car', r => r[L.car]], ['Rush', r => r[L.ryd]], ['Tgt', r => r[L.tgt]], ['Rec', r => r[L.rec]], ['Rec yds', r => r[L.cyd]], ['TD', r => logStat(r, 'TD')], ['Snaps', r => `${r[L.snap]}%`]], W: [['Tgt', r => r[L.tgt]], ['Rec', r => r[L.rec]], ['Yds', r => r[L.cyd]], ['TD', r => logStat(r, 'TD')], ['Long', r => r[L.clg]], ['Snaps', r => `${r[L.snap]}%`]], K: [['Points', r => r[L.kpt]]] }; COLS.T = COLS.W;

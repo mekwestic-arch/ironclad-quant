@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { isOut } from '../../engine/core/espn.mjs';
 import { longShots, readySlips } from '../../engine/core/lists.mjs';
 import { slipsNow } from '../../engine/core/week.mjs';
-import { chanceAll, links, rng, splitTwo } from '../../engine/core/slips.mjs';
+import { chanceAll, links, splitTwo } from '../../engine/core/slips.mjs';
 import { MARGIN, centsToAm, chanceAt, readPay } from '../../engine/core/price.mjs';
 import { liveChance, meanFor } from '../../engine/core/live.mjs';
 import { liveStat } from './data.js';
 import { S, closeSheet, openSheet, toast } from './store.js';
 import { save, uid } from './user.js';
 import { Btn, Empty, Icon, Jersey, Section, Sheet, legFrom, openPlayer, toggleLeg, AddBtn } from './ui.jsx';
-import { Fan } from './charts.jsx';
 import { Fresh, Nov, Prog, Top, inView, isOn, pickLists, progress, stateOf } from './week.jsx';
 import { SHORT, legShort, legText, multi, pc, plural, sideOf, signed, teamName, time, weekName, when } from './fmt.js';
 
@@ -60,7 +59,7 @@ export const SLIP_NAME = { ladder: 'Weekly ladder', stack: 'Quarterback stack', 
 const useSlip = (legs) => { const was = S.user.draft; save({ draft: legs }); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Loaded into your slip.', was.length ? () => save({ draft: was }) : undefined); };
 function Ready() {
   const saved = savedReady(), list = useMemo(readyNow, [S.slate, openGames().size]); if (!list.length && !saved.length) return <Empty title={S.slate && !openGames().size ? 'All games have started' : 'Nothing to build from yet'}>Ready-made slips appear once the next prices are posted.</Empty>;
-  const line = S.record?.sum.slips || {}, runs = (S.record?.weeks || []).map(n => n.slips.find(s => s.key === 'ladder')?.hit).filter(h => h != null).reverse(), streak = runs.findIndex(h => !h) < 0 ? runs.length : runs.findIndex(h => !h), season = (k) => { const r = line[k]; return r?.n ? ` Hit ${r.hits} of ${plural(r.n, 'week')} this season, nearly all replayed; prices implied ${Math.round(r.exp)}.${k === 'ladder' && streak >= 2 ? ` It has hit ${streak} weeks in a row.` : ''}` : ''; };
+  const line = S.record?.sum.slips || {}, season = (k) => { const r = line[k]; return r?.n ? ` Hit ${r.hits} of ${plural(r.n, 'week')} this season, nearly all replayed; prices implied ${Math.round(r.exp)}.` : ''; };
   const Card = ({ s, extra }) => { const legs = s.legs.map(l => { const p = S.slate.plays.find(x => x.gid === l.gid && x.pid === l.pid && x.s === l.s), q = p.rungs.find(x => x.k === l.k); return legFrom(p, q); }).sort((a, b) => b.p - a.p); return <article class="card ready"><header><div><h3>{s.name}</h3><p class="note">{s.note}</p></div><strong class="ready-p">{pc(s.p)}</strong></header><ul class="legs">{legs.map(l => <Leg key={l.id} l={l} />)}</ul><p class="note">Fair payout {multi(s.p)}.{extra ? '' : season(s.key)}</p><Btn onClick={() => useSlip(legs)}>Use this slip</Btn></article>; };
   const Done = ({ s }) => { const v = s.legs.some(l => l.hit === false) ? false : s.legs.every(l => l.hit || l.void) && s.legs.some(l => l.hit) ? true : null; return <article class="card ready counted"><header><div><h3>{s.name}</h3><p class="note">Saved {when(s.at)}, before its first game.</p></div><strong class={`ready-p ${v ? 'soft' : v === false ? 'tough' : ''}`}>{v ? 'Hit' : v === false ? 'Missed' : pc(s.p)}</strong></header><ul class="legs">{s.legs.map(l => <Leg key={l.id} l={l} prog />)}</ul><p class="note">This is the one the record counts.{season(s.key)}</p></article>; };
   const have = new Set(saved.map(s => s.key)), main = list.filter(s => !have.has(s.key)), more = list.filter(s => have.has(s.key));
@@ -89,21 +88,9 @@ function Saved() {
     {done.length > 0 && <Section title="Finished slips" note={graded.length ? `${graded.filter(s => s.hit).length} of ${graded.length} won, ${signed(total, 0).replace(/^([+−])/, '$1$')} on paper.` : null}><div class="cards">{done.slice(0, 12).map(s => <One key={s.id} s={s} />)}</div>{done.length > 12 && <p class="note">Showing the latest 12 of {done.length}.</p>}</Section>}</>;
 }
 
-// ---------------------------------------------------------------- what could happen
-export function simulate({ roll, stake, per, days, p, pay, runs = 4000, seed = 7 }) {
-  const r = rng(seed), N = Math.max(1, Math.min(60, Math.round(days))), end = Array.from({ length: N + 1 }, () => new Float64Array(runs)); let broke = 0, bets = 0;
-  for (let i = 0; i < runs; i++) { let b = roll; end[0][i] = b; for (let d = 1; d <= N; d++) { for (let k = 0; k < per; k++) { if (b < stake) break; bets++; b += r() < p ? stake * (pay - 1) : -stake; } end[d][i] = b; } if (b < stake) broke++; }
-  const at = (d, q) => { const a = end[d]; return a[Math.min(runs - 1, Math.floor(q * runs))]; }; end.forEach(a => a.sort()); const line = (q) => end.map((_, d) => at(d, q)); return { lo: line(0.1), mid: line(0.5), hi: line(0.9), broke: broke / runs, up: end[N].filter(v => v > roll).length / runs, days: N, mean: roll + bets / runs * stake * (p * pay - 1) };   // only the bets it could still afford
-}
 // What a slip like this really pays: every leg costs a couple of cents over its chance, starting from the chance of all of them together.
 export const usualPay = (legs, p = chanceAll(legs, S.slate)) => 1 / Math.min(0.98, legs.reduce((s, l) => s * Math.min(0.99, l.p + 0.02) / l.p, p));
-function What() {
-  const b = S.user?.bank || {}, d = draftNow(), lad = useMemo(() => readyNow().find(s => s.key === 'ladder'), [S.slate, openGames().size]), legs = d.length ? d : lad?.legs, p = legs ? chanceAll(legs, S.slate) : 0.5, normal = legs ? usualPay(legs, p) : 1.92, num = (k, lo, hi) => Math.max(lo, Math.min(hi, +b[k] || lo)), own = b.pay ? readPay(b.pay, 1 / p) : null, pay = own || normal;
-  const args = { roll: num('roll', 1, 1e6), stake: num('stake', 0.1, 1e5), per: num('per', 1, 20), days: num('days', 3, 60), p, pay }, r = useMemo(() => simulate(args), [JSON.stringify(args)]), F = (k, t, ph = '') => <label key={k}><span>{t}</span><input inputmode="decimal" value={b[k] ?? ''} placeholder={ph} onInput={(e) => save({ bank: { ...S.user.bank, [k]: e.currentTarget.value.replace(k === 'pay' ? /[^\d.+\-−¢cx]/gi : /[^\d.]/g, '') } })} /></label>, diff = Math.abs(r.mean - args.roll);
-  return <Section title="What could happen" note={`Bets ${d.length ? 'the slip you are building' : 'a slip like the Weekly ladder'} (${pc(p)} to hit) again and again, 4,000 times over. It shows how far luck can swing, not what will happen. Up to 20 slips a week and 60 weeks.`}><div class="fields">{F('roll', 'Bankroll, $')}{F('stake', 'Each slip, $')}{F('per', 'Slips a week')}{F('days', 'Weeks')}{F('pay', 'It pays', `${normal.toFixed(2)}x`)}</div><Fan days={r.days} lo={r.lo} mid={r.mid} hi={r.hi} start={args.roll} />
-    <p>{pc(r.up)} of runs finish ahead. {r.broke >= 0.005 ? `${pc(r.broke)} run out of money.` : 'Almost none run out of money.'} On average you {r.mean >= args.roll ? 'gain' : 'lose'} ${diff < 1 ? diff.toFixed(2) : Math.round(diff)}, because {pay * p >= 1 ? `${pay.toFixed(2)}x is more than the fair ${multi(p)}` : `${own ? 'your' : 'a usual'} payout (${pay.toFixed(2)}x) is under the fair ${multi(p)}`}.</p></Section>;
-}
 export function Slips() {
-  return <><Top title="Slips" sub="Build your own or start from a ready-made one." right={<Fresh />} />{matchMedia('(min-width: 1360px)').matches ? null : <Section title="Your slip"><Draft /></Section>}<Saved /><Fire /><Section title="Ready-made" note="Built from the site's own lists. So far none of these has clearly beaten the prices."><Ready /></Section><Section title="Long shots" note="Big days the prices give a 5 to 20% chance, against soft defenses."><Long /></Section><What /></>;
+  return <><Top title="Slips" sub="Build your own or start from a ready-made one." right={<Fresh />} />{matchMedia('(min-width: 1360px)').matches ? null : <Section title="Your slip"><Draft /></Section>}<Saved /><Fire /><Section title="Ready-made" note="Built from the site's own lists. So far none of these has clearly beaten the prices."><Ready /></Section><Section title="Long shots" note="Big days the prices give a 5 to 20% chance, against soft defenses."><Long /></Section></>;
 }
 void inView;
