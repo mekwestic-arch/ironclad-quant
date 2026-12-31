@@ -16,7 +16,7 @@ import { trainedNumbers } from '../core/trained.mjs';
 import { bookOf, gameMinutes, lastSeason, usable } from '../core/minutes.mjs';
 import { buildSeason } from '../core/season.mjs';
 import { fetchProps } from './fetch_season.mjs';
-import { getJson, listDays, pool, readJson, sleep, writeJson } from './net.mjs';
+import { getJson, listDays, otherVersion, pool, readJson, sleep, writeJson } from './net.mjs';
 import { NOVIG_STAT, NOVIG_URL } from '../core/novig.mjs';
 import { SERIES, buildDoc } from '../../scripts/kalshi_live.mjs';
 
@@ -49,7 +49,7 @@ export async function minutesKit(root, now, { get = getJson, log = console.log }
 }
 // prevNight: the night as saved so far, or a function that reads it for a given day.
 export async function reading({ base, prev, prevNight, model = null, kit = null, now = Date.now(), log = console.log }) {
-  const boards = await schedule(now), day = pickDay(boards), last = prev?.games?.length ? Math.max(...prev.games.map(g => Date.parse(g.start))) : 0;
+  const boards = await schedule(now), day = pickDay(boards, now), last = prev?.games?.length ? Math.max(...prev.games.map(g => Date.parse(g.start))) : 0;
   if (prev?.day && boards[prev.day] && !boards[prev.day].length && now - last < 5 * H) throw new Error(`ESPN shows no games on ${prev.day}, which had ${prev.games.length}; trying again`);   // one empty answer must not end the night
   if (!day) return { none: true }; const saved = typeof prevNight === 'function' ? prevNight(day) : prevNight;
   const list = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
@@ -87,7 +87,7 @@ async function main() {
       if (!(gap < AHEAD)) { console.log('next game is more than 14 hours away; one reading is enough'); break; }
       wait = gap < 3 * H ? 5 * MIN : 15 * MIN;
     } catch (e) { fails++; console.log('failed:', e.message); wait = (fails < 4 ? 2 : 5) * MIN; }   // an outage passes; giving up would leave nobody watching
-    if (process.env.ONCE) break; await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
+    if (process.env.ONCE) break; const v = otherVersion(root); if (v) { console.log(`version ${v} is out; the next run carries on with it`); break; } await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
   }
   if (fails >= 6) throw new Error(`the last ${fails} readings failed`);
 }

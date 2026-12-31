@@ -9,6 +9,7 @@ import { chanceAt } from './price.mjs';
 import { novigAt } from './novig.mjs';
 import { isOut } from './espn.mjs';
 import { KINDS, LADDER_MIN, likelyRung, scoreOf } from './slate.mjs';
+import { etTime } from './util.mjs';
 
 export const MATCH_MIN_RANK = 19, LIKELY_MIN_RANK = 15, MIN_MINUTES = 22, MIN_TONIGHT = 20;   // his recent average, and what he is expected to play tonight
 const SHARE = 0.4;
@@ -42,17 +43,17 @@ export const NOVIG_FROM = '20261228';
 const sold = (S, p, from = NOVIG_FROM) => { const nov = S.players.get(p.pid).game.nov; return String(S.day) < from || !nov || !Object.keys(nov).length ? p : { ...p, rungs: (nov[`${p.pid}|${p.s}`] || []).map(r => chanceAt(p.rungs, r[0])).filter(Boolean) }; };
 // From Dec 29 on the Likely list is settled in the morning. A pick that has been shown keeps its place, its stat and its number until his game
 // is over, so what you saw is what gets graded. Only a player who is ruled out or doubtful, or whose line has been gone
-// for 45 minutes, gives up his place; the next best takes the free spot. A questionable player stays and is marked. Games that have begun never take spots from the others.
-export const HOLD_FROM = '20261229', HOLD_HOUR = 13;           // 13:00 UTC, 5 AM Pacific in winter
+// for 45 minutes (a game that is called off counts), gives up his place; the next best takes the free spot. A questionable player stays and is marked. Games that have begun never take spots from the others.
+export const HOLD_FROM = '20261229', HOLD_HOUR = 8;            // 8 AM Eastern, 5 AM Pacific, summer and winter
 export function likely(S, n = sizeFor(S, 1.6, 6, 15)) { return S.hold?.d === S.day ? heldPicks(S, S.hold).sort((a, b) => b.leg.p - a.leg.p) : freshLikely(S, n); }
 const heldPicks = (S, hold) => { const at = new Map(S.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p])); return hold.picks.map(([gid, pid, s, k]) => { const p = at.get(`${gid}|${pid}|${s}`), leg = p && chanceAt(p.rungs, k); return leg ? { ...p, leg } : null; }).filter(Boolean); };
 // open: the games that haven't begun. Returns the list to keep: { d, at, games, picks: [[game, player, stat, number], ...] }.
 export function holdLikely(was, S, now, open) {
-  const old = was?.d === S.day ? was : null, d = S.day; if (d < HOLD_FROM || (!old && now < Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6), HOLD_HOUR))) return null;
+  const old = was?.d === S.day ? was : null, d = S.day; if (d < HOLD_FROM || (!old && now < etTime(d, HOLD_HOUR))) return null;
   const lined = [...new Set(S.plays.map(p => p.gid))], size = sizeFor(S, 1.6, 6, 15), only = (ids) => ({ ...S, hold: null, plays: S.plays.filter(p => open.has(p.gid) && ids.has(p.gid)) }), h = old ? { ...old, games: [...old.games], picks: [...old.picks], gone: { ...old.gone } } : { gone: {}, d, at: new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z'), games: [], picks: [] };
   const add = (list, max) => { const team = {}; heldPicks(S, h).forEach(p => { const t = S.players.get(p.pid).team; team[t] = (team[t] || 0) + 1; }); for (const p of list) { if (max <= 0) break; const t = S.players.get(p.pid).team; if (h.picks.some(x => x[1] === p.pid) || (team[t] || 0) >= 3) continue; h.picks.push([p.gid, p.pid, p.s, p.leg.k]); team[t] = (team[t] || 0) + 1; max--; } };
   const fresh = lined.filter(g => !h.games.includes(g) && open.has(g)), first = !h.games.length; if (fresh.length) { add(freshLikely(only(new Set(fresh)), size), first ? size : Math.max(1, Math.round(size * fresh.length / lined.length))); h.games.push(...fresh); }   // a game whose lines come later brings its own share
-  const here = new Set(heldPicks(S, h).map(p => p.pid)); let taken = 0; h.picks.forEach(([gid, pid]) => { if (here.has(pid) || !open.has(gid)) { delete h.gone[pid]; taken++; return; } h.gone[pid] = h.gone[pid] || now; const hurt = isOut(S.inj.get(pid)?.status); if (!hurt && now - h.gone[pid] < 45 * 60e3) taken++; });
+  const here = new Set(heldPicks(S, h).map(p => p.pid)), on = new Set(S.games.map(g => g.id)); let taken = 0; h.picks.forEach(([gid, pid]) => { if (here.has(pid) || (on.has(gid) && !open.has(gid))) { delete h.gone[pid]; taken++; return; } h.gone[pid] = h.gone[pid] || now; const hurt = isOut(S.inj.get(pid)?.status); if (!hurt && now - h.gone[pid] < 45 * 60e3) taken++; });
   const free = size - taken; if (free > 0) add(freshLikely(only(new Set(lined)), size + h.picks.length), free); return h;
 }
 // Price is part of the pick (also from Jan 1): a number Novig asks more than 2 cents over the chance for, fee included, gives way to his next one

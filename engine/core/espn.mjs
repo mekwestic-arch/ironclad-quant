@@ -84,6 +84,10 @@ export function parseSummary(s) {
   };
 }
 
+// A game that was called off or moved to another day. Betting sites give the money back, so a leg on it drops out instead of waiting for the
+// make-up game weeks later. g: its game page (parseSummary), start: the tip the bet was made for.
+export const calledOff = (g, start, now) => !!g && !g.done && (/postponed|cancell?ed/i.test(g.detail || '') || (g.state === 'pre' && Math.abs(Date.parse(g.start) - Date.parse(start)) > 20 * 3600e3) || now - Date.parse(start) > 4 * 864e5);
+
 // ---------------------------------------------------------------- DraftKings prices
 export const american = (v) => { const s = String(v ?? '').trim(); if (/^even$/i.test(s)) return 100; const x = Number(s.replace(/^\+/, '')); return s && Number.isFinite(x) && Math.abs(x) >= 100 ? x : null; };
 const athlete = (it) => +(String(it?.athlete?.$ref || '').match(/athletes\/(\d+)/) || [])[1] || null;

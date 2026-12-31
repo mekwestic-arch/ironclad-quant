@@ -8,15 +8,16 @@ import { novigByGame } from './novig.mjs';
 
 const KEEP_MILES = new Set(['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA']);
 export const started = (g, now) => g.state !== 'pre' || Date.parse(g.start) <= now;
-// The night to show: the first day that still has a game to play or running. Games count as over once ESPN says so.
-export function pickDay(boards) { for (const d of Object.keys(boards).sort()) { if (boards[d].some(g => !g.done && !g.off && TEAMS[g.home] && TEAMS[g.away])) return d; } return null; }
+// The night to show: the first day that still has a game to play or running. Games count as over once ESPN says so. One that was stopped halfway
+// and never got finished doesn't keep the site on yesterday: nine hours after its tip it no longer counts.
+export function pickDay(boards, now) { for (const d of Object.keys(boards).sort()) { if (boards[d].some(g => !g.done && !g.off && TEAMS[g.home] && TEAMS[g.away] && now - Date.parse(g.start) < 9 * 3600e3)) return d; } return null; }
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 export const kalshiCode = (day, away, home) => `${day.slice(2, 4)}${MON[+day.slice(4, 6) - 1]}${day.slice(6)}${away}${home}`;
 export function pidByName(base, teams) { const m = new Map(), set = new Set(teams); Object.entries(base?.players || {}).forEach(([id, p]) => { if (set.has(p.t)) m.set(nameKey(p.n), +id); }); return m; }
 
 // props: { gameId: { main, miles } } fresh ones only. kal: { code: { q: { 'name|PTS': [[k, bid, ask]] } } }. prev: the last live file.
 export function buildLive({ base, boards, props = {}, injuries = null, kal = null, kalAt = null, nov = null, novAt = null, prev = null, now = Date.now() }) {
-  const day = pickDay(boards); if (!day) return null; const old = new Map((prev?.day === day ? prev.games : []).map(g => [g.id, g])), iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const day = pickDay(boards, now); if (!day) return null; const old = new Map((prev?.day === day ? prev.games : []).map(g => [g.id, g])), iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z');
   const outNow = (teams) => (injuries || prev?.inj || []).filter(x => isOut(x.status) && teams.includes(base?.players?.[x.pid]?.t || x.team)).map(x => x.pid).sort((a, b) => a - b);
   const onNovig = nov ? novigByGame(nov, base, boards[day]) : null;   // nov: Novig's markets as they come
   const games = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]).sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id).map(g => {
