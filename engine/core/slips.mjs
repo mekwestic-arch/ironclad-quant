@@ -1,18 +1,16 @@
-// The chance that every leg of a slip hits. Different players barely move together (measured on 320,000 same-game pairs), but two
+// The chance that every leg of a slip hits. Different players barely move together, but two
 // stats from the same player do, so same-game legs are simulated together instead of multiplied.
-import { clamp } from './util.mjs';
+import { clamp, invNorm } from './util.mjs';
+export { invNorm };
 const ORDER = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'];
 const SAME = [[1, .27, .16, .66, .96, .95, .92], [.27, 1, .19, .11, .31, .55, .56], [.16, .19, 1, .09, .41, .20, .41], [.66, .11, .09, 1, .63, .61, .58], [.96, .31, .41, .63, 1, .93, .96], [.95, .55, .20, .61, .93, 1, .97], [.92, .56, .41, .58, .96, .97, 1]];
 export function rho(a, b, team = () => null) {
   if (a.gid !== b.gid) return 0; const i = ORDER.indexOf(a.s), j = ORDER.indexOf(b.s);
   if (a.pid === b.pid) return i < 0 || j < 0 ? 0.3 : i === j ? 0.98 : SAME[i][j];
-  const ta = team(a.pid), tb = team(b.pid), pts = (s) => s === 'PTS' || s === '3PM' || s === 'P+A' || s === 'P+R' || s === 'PRA'; if (ta && ta === tb) return (a.s === 'AST' && pts(b.s)) || (b.s === 'AST' && pts(a.s)) ? 0.06 : 0; return 0.02;
-}
-// Inverse of the normal curve (Acklam), good to 1e-9.
-export function invNorm(p) {
-  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239], b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572], c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783], d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
-  if (p < 0.02425) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
-  if (p > 0.97575) return -invNorm(1 - p); const q = p - 0.5, r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  // different players, from 200,000 pairs this season: teammates share the ball, so their points work a little against each other, while a passer and a scorer help each other
+  const ta = team(a.pid), tb = team(b.pid), pts = (s) => s === 'PTS' || s === '3PM' || s === 'P+A' || s === 'P+R' || s === 'PRA', x = a.s, y = b.s;
+  if (!ta || ta !== tb) return x === 'REB' && y === 'REB' ? 0.02 : x === 'REB' || y === 'REB' ? -0.02 : 0;
+  if (pts(x) && pts(y)) return -0.05; if (x === 'AST' && y === 'AST') return -0.04; if (x === 'REB' && y === 'REB') return -0.03; return (x === 'AST' && pts(y)) || (y === 'AST' && pts(x)) ? 0.05 : 0;
 }
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };

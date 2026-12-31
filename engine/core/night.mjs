@@ -13,7 +13,7 @@ export const unslim = (a) => ({ pid: a[0], s: a[1], k: a[2], p: a[3], src: a[4],
 // offered is what gets graded. Before the first tip nothing is left out.
 export function slipsNow(slate, open, { lk = likely(slate), mt = matchups(slate) } = {}) { const on = (p) => open.has(p.gid); return readySlips(slate, { lk: lk.filter(on), mt: mt.filter(on) }); }
 // use: which version runs the lists (base.use). Both versions' numbers are written down with the picks, so they can be compared afterwards.
-const both = (slate, gid) => slate.plays.filter(p => p.gid === gid && p.tr != null && p.u != null).map(p => [p.pid, p.s, p.k, +p.p.toFixed(3), +p.u.toFixed(2), +formulaNumber(p).toFixed(2), p.tr]);
+const both = (slate, gid) => slate.plays.filter(p => p.gid === gid && p.tr != null && p.u != null).map(p => [p.pid, p.s, p.k, +p.p.toFixed(3), +p.u.toFixed(2), +formulaNumber(p, slate.players.get(p.pid).mn).toFixed(2), p.tr]);
 export function updateNight(doc, slate, now, use = null) {
   const n = doc?.d === slate.day ? structuredClone(doc) : { v: 1, d: slate.day, games: {}, first: {}, slips: {} }, iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z');
   const open = new Set(slate.games.filter(g => Date.parse(g.start) > now && !g.lock).map(g => g.id)), begun = new Set(slate.games.filter(g => !open.has(g.id)).map(g => g.id)), hold = holdLikely(n.hold, slate, now, open); if (hold) n.hold = hold; slate.hold = hold; const mt = matchups(slate), lk = likely(slate), lg = longShots(slate), alt = otherMatchups(slate, !!use?.picks), rung = new Map(slate.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p]));

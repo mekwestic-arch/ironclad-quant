@@ -9,7 +9,8 @@ import { lineMean } from './trained.mjs';
 export const RULE = { nights: 10, lines: 3000, share: 0.6, z: 2.5, back: 14, picks: 200 }, SINCE = '20261226';
 // What it showed before it started counting, for the page: it learned from the three seasons before this one, then was tried on this season's
 // nights to Dec 27, 2026 (tried again on Dec 28, when it got the predicted minutes). Share of the way from his recent average to the closing line.
-export const BEFORE = { nights: 53, better: 43, formula: 27, trained: 60 };
+// formula: 27 until Dec 31, 2026, when it got the predicted minutes as well. better: against the older formula.
+export const BEFORE = { nights: 53, better: 43, formula: 42, trained: 60 };
 
 // One night: [games, each [lines, miss of his usual, of the formula, of the trained number, of the closing line]] (squared misses, next to the size of the number)
 export function measure(games, box) {

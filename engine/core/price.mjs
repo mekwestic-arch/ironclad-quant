@@ -1,7 +1,7 @@
 // Turning prices into chances, and chances into the most a play is worth paying for.
 // Kalshi's middle price was the best estimate of a prop's real chance over a full season (99,822 markets), so it comes first.
 // DraftKings fills the gaps: its Overs hit about a point less often than its own no-vig price says, in every one of four seasons.
-import { clamp, expit, isNum, logit } from './util.mjs';
+import { clamp, expit, invNorm, isNum, logit, normal } from './util.mjs';
 
 export const implied = (am) => (am == null ? null : am > 0 ? 100 / (am + 100) : -am / (100 - am));
 export const centsToAm = (c) => (c > 0 && c < 100 ? (c <= 50 ? `+${Math.round((100 - c) / c * 100)}` : `-${Math.round(c / (100 - c) * 100)}`) : '');
@@ -11,14 +11,20 @@ export function dkTwoSided(over, under) { const a = implied(over), b = implied(u
 // Alternate lines only show an Over. Against Kalshi on 2,548 matching lines (Dec 23) the margin was a steady 0.28 on the log-odds scale.
 export function dkOneSided(over) { const a = implied(over); return a ? expit(logit(safe(a)) - 0.28) : null; }
 
+// The chance at a number k between two known ones, a = [k, p] and b = [k, p]. A straight line in log-odds reads a little high, a bell curve a
+// little low; their average was on target against Kalshi's own middle steps (20,000 of them) and Novig's prices.
+export function between(a, b, k) {
+  const w = (k - a[0]) / (b[0] - a[0]), f = (v) => Math.sqrt(Math.max(v - 0.5, 0)), v = (f(k) - f(a[0])) / (f(b[0]) - f(a[0])), pa = safe(a[1]), pb = safe(b[1]);
+  return (expit(logit(pa) * (1 - w) + logit(pb) * w) + normal(invNorm(pa) * (1 - v) + invNorm(pb) * v)) / 2;
+}
 export const MARGIN = { kal: 2, est: 3, dk: 4, alt: 4 };      // cents under the fair chance before a Novig price counts as good
 export const MAX_SPREAD = 6; const STEP = { PTS: 5, PRA: 5, REB: 2, AST: 2 };
-// Kalshi rows: [[k, bid, ask], ...] in cents. Exact strike, or read off a straight line (log-odds) between the two next to it.
+// Kalshi rows: [[k, bid, ask], ...] in cents. Exact strike, or worked out from the two next to it.
 export function kalshiAt(rows, k, stat) {
   if (!rows?.length) return null;
   const r = rows.find(x => x[0] === k); if (r && r[2] - r[1] <= MAX_SPREAD) return { p: (r[1] + r[2]) / 200, src: 'kal', bid: r[1], ask: r[2] };
   const a = rows.filter(x => x[0] < k).pop(), b = rows.find(x => x[0] > k); if (!a || !b || b[0] - a[0] > (STEP[stat] || 0) || a[2] - a[1] > MAX_SPREAD || b[2] - b[1] > MAX_SPREAD) return null;
-  const m = (x) => logit(safe((x[1] + x[2]) / 200)), w = (k - a[0]) / (b[0] - a[0]); return { p: expit(m(a) * (1 - w) + m(b) * w), src: 'est', from: [a[0], b[0]] };
+  const m = (x) => [x[0], (x[1] + x[2]) / 200]; return { p: between(m(a), m(b), k), src: 'est', from: [a[0], b[0]] };
 }
 export const maxCents = (q) => (q ? Math.floor(100 * q.p - MARGIN[q.src] + 1e-9) : null);
 
@@ -32,10 +38,10 @@ export function ladder(stat, { main = null, miles = [], kal = null } = {}) {
   a.forEach(q => { q.max = maxCents(q); }); return a;
 }
 
-// The chance at any number, also one nobody has posted: read off a straight line (log-odds) between the two nearest prices.
+// The chance at any number, also one nobody has posted: worked out from the two nearest prices.
 export function chanceAt(rungs, k) {
   const r = rungs.find(x => x.k === k); if (r) return r; const a = rungs.filter(x => x.k < k).pop(), b = rungs.find(x => x.k > k); if (!a || !b || b.k - a.k > 6) return null;
-  const w = (k - a.k) / (b.k - a.k), kal = [a, b].every(x => x.src === 'kal' || x.src === 'est'), q = { k, p: expit(logit(safe(a.p)) * (1 - w) + logit(safe(b.p)) * w), src: kal ? 'est' : 'alt', made: true }; q.max = maxCents(q); return q;
+  const kal = [a, b].every(x => x.src === 'kal' || x.src === 'est'), q = { k, p: between([a.k, a.p], [b.k, b.p], k), src: kal ? 'est' : 'alt', made: true }; q.max = maxCents(q); return q;
 }
 
 // A price typed by hand, in cents: 52, 52¢, 0.52, -108 or +120. Null when it can't be a price.
