@@ -2,7 +2,6 @@
 // (public, no key), who is out. Saves to the kalshi-live branch (which never rebuilds the website):
 //   live.json           everything the new site needs for tonight
 //   nights/{date}.json  the site's own picks, frozen at each game's tip
-//   now.json            Kalshi's prices in the shape the classic site reads
 import path from 'node:path';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -79,7 +78,7 @@ async function main() {
       if (r.none) { console.log('no games in the next few days; stopping'); break; }
       const s = JSON.stringify([r.live.games, r.live.inj, r.live.day]);
       if (s !== sig || now - saved > HEARTBEAT) {
-        writeJson(at('live.json'), r.live); if (Object.keys(r.night.games).length) writeJson(at(`nights/${r.night.d}.json`), r.night); if (r.kal) writeJson(at('now.json'), r.kal);
+        writeJson(at('live.json'), r.live); if (Object.keys(r.night.games).length) writeJson(at(`nights/${r.night.d}.json`), r.night); fs.rmSync(at('now.json'), { force: true });   // the retired classic site read that one
         const old = fs.existsSync(at('nights')) ? fs.readdirSync(at('nights')).filter(f => f < `${addDays(r.live.day, -40)}.json`) : []; old.forEach(f => fs.rmSync(at(`nights/${f}`)));
         git('add', '-A'); if (git('status', '--porcelain').trim()) { git('commit', '-q', '-m', `Tonight's lines ${r.live.at}`); push(git, branch, r.live.at); } sig = s; saved = now;
       }

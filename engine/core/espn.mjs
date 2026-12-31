@@ -1,5 +1,5 @@
 // ESPN's free pages -> small rows. No network here; every function takes the page's JSON.
-import { isNum } from './util.mjs';
+import { etDay, etTime, isNum } from './util.mjs';
 import { abbr } from './teams.mjs';
 
 export const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
@@ -39,13 +39,16 @@ export function shotKind(play) {
 }
 
 // ---------------------------------------------------------------- one day's schedule
+// A game whose time isn't set yet (it happens in the playoffs): ESPN then says midnight Eastern, which is the evening before on the West Coast.
+// Keep the day, count on 7 PM, and mark it so the page doesn't show a time nobody announced.
+export const tipoff = (c, date) => (c.timeValid === false ? { start: new Date(etTime(etDay(date), 19)).toISOString().replace(':00.000Z', 'Z'), tbd: 1 } : { start: date });
 export function parseScoreboard(sb) {
   return (sb?.events || []).map(e => {
     const c = e.competitions?.[0]; if (!c || c.competitors?.length !== 2) return null;
     const h = c.competitors.find(t => t.homeAway === 'home') || c.competitors[0], a = c.competitors.find(t => t !== h), st = e.status || c.status || {}, o = c.odds?.[0];
     const spread = homeSpread(o?.details, abbr(h.team.abbreviation), abbr(a.team.abbreviation));
     return {
-      id: String(e.id), start: e.date, home: abbr(h.team.abbreviation), away: abbr(a.team.abbreviation), state: st.type?.state || 'pre', done: !!st.type?.completed, off: /postponed|canceled|cancelled/i.test(st.type?.name || ''),
+      id: String(e.id), ...tipoff(c, e.date), home: abbr(h.team.abbreviation), away: abbr(a.team.abbreviation), state: st.type?.state || 'pre', done: !!st.type?.completed, off: /postponed|canceled|cancelled/i.test(st.type?.name || ''),
       detail: st.type?.shortDetail || '', period: +st.period || 0, clock: +st.clock || 0, score: [+h.score || 0, +a.score || 0], season: +e.season?.type || 2, neutral: !!c.neutralSite,
       spread, total: isNum(+o?.overUnder) && +o.overUnder > 0 ? +o.overUnder : null, tv: (c.broadcasts || []).filter(b => b.market === 'national').flatMap(b => b.names || []).slice(0, 2), rec: [h, a].map(t => (t.records || []).find(r => /total|overall/i.test(r.type || r.name || ''))?.summary || t.records?.[0]?.summary || '')
     };
