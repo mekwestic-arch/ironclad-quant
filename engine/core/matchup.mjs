@@ -25,15 +25,16 @@ export const word = (rk) => (rk == null ? '' : rk >= 28 ? 'Very soft' : rk >= SO
 // Teammates missing, and teammates who are back. His usual numbers were made with some of them out, so what counts is the difference: who is
 // missing now but played in his recent games, minus who plays now but missed some of them. Tested on four seasons: with everybody healthy
 // players finish about 4% under their recent average, with 40 points a game missing about 16% over it. Past a point more healthy teammates
-// stop mattering (FULL). Healthy teammates the coach keeps on the bench (team.sat) count as missing, not as back. -> { v: share added to his usual, up: the part from who is out, down: the part from who is back, who, back }
+// stop mattering (FULL). Healthy teammates the coach keeps on the bench (team.sat) count as missing, not as back. Games a traded player
+// played for his old team say nothing about these teammates (pl.own). -> { v: share added to his usual, up: the part from who is out, down: the part from who is back, who, back }
 const FULL = -1.5;
 export function outLift(base, pid, pl, s, outs) {
   if (!pl?.u || !PARTS[s]) return { v: 0, up: 0, down: 0, who: [], back: [] };
   const out = new Set(outs || []), gone = new Set([...out, ...(base.teams[pl.t]?.sat || [])]), p = PARTS[s], tot = p.reduce((t, k) => t + pl.u[U[k]], 0), rot = base.teams[pl.t]?.rot, P = base.players;
   const mates = rot && pl.mates ? rot.map((q, i) => [q, P[q], pl.mates[i] / 100]).filter(([q, m]) => q !== pid && m?.u && m.t === pl.t) : [...gone].filter(q => q !== pid && P[q]?.u?.[0] >= 15 && P[q].t === pl.t).map(q => [q, P[q], P[q].rs]);   // an older file only knows who is out
-  const part = (f) => (tot > 0 ? p.reduce((t, k) => t + pl.u[U[k]] * W[k].out * f(...OUT_BY[k]), 0) / tot : 0), miss = (set) => (i, per) => (mates.reduce((a, [q, m, sh]) => a + (set.has(q) ? m.u[i] * sh : 0), 0) + (pl.left?.[i - 1] || 0)) / per, here = (i, per) => mates.reduce((a, [q, m, sh]) => a + (gone.has(q) ? 0 : m.u[i] * (1 - sh)), 0) / per;
+  const own = (pl.own ?? 100) / 100, part = (f) => (tot > 0 ? p.reduce((t, k) => t + pl.u[U[k]] * W[k].out * f(...OUT_BY[k]), 0) / tot : 0), miss = (set) => (i, per) => (mates.reduce((a, [q, m, sh]) => a + (set.has(q) ? m.u[i] * sh : 0), 0) + (pl.left?.[i - 1] || 0)) / per, here = (i, per) => mates.reduce((a, [q, m, sh]) => a + (gone.has(q) ? 0 : m.u[i] * Math.max(0, own - sh)), 0) / per;
   const v = part((i, per) => Math.max(FULL, miss(gone)(i, per) - here(i, per))), up = part(miss(out)), by = (f) => (a, b) => b[1].u[1] * f(b[2]) - a[1].u[1] * f(a[2]);
-  return { v, up, down: v - up, who: mates.filter(([q, , sh]) => out.has(q) && sh > 0.1).sort(by(x => x)).map(x => x[0]), back: mates.filter(([q, m, sh]) => !gone.has(q) && sh <= 0.8 && m.u[1] * (1 - sh) >= 2.5).sort(by(x => 1 - x)).map(x => x[0]) };
+  return { v, up, down: v - up, who: mates.filter(([q, , sh]) => out.has(q) && sh > 0.1).sort(by(x => x)).map(x => x[0]), back: mates.filter(([q, m, sh]) => !gone.has(q) && sh <= 0.8 * own && m.u[1] * (own - sh) >= 2.5).sort(by(x => own - x)).map(x => x[0]) };
 }
 
 // ---------------------------------------------------------------- who is likely to guard him
@@ -64,6 +65,7 @@ export function reasons(base, { pid, pl, stat, opp, team, outs = [], oppOuts = [
   if (T.pace[1] <= 5) add('pace', 1, 3, `${The} play at the ${T.pace[1] === 1 ? 'fastest' : `${ordinal(T.pace[1])} fastest`} pace in the league, so everyone gets more chances.`); else if (T.pace[1] >= 27) add('pace', -1, 3, `${The} play slowly (${ordinal(T.pace[1])} in pace), so there are fewer chances.`);
   const o = outLift(base, pid, pl, stat, outs); if (o.who.length && o.up >= 0.02) { const names = o.who.slice(0, 2).map(q => base.players[q].n), w0 = (pl.wo || []).find(x => x[0] === o.who[0]), i = U[stat], more = w0 && parts.length === 1 && stat !== '3PM' && w0[1] >= 3 && w0[2 + i] > w0[7 + i] + 0.3; add('out', 1, 4 + Math.min(4, 40 * o.up), `${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} out${more ? `. He averages ${w0[2 + i]} ${NOUN[stat]} in the ${w0[1]} games ${names.length > 1 ? `without ${names[0]}` : 'without him'}` : `, ${MORE[parts[0]]}`}.`); }
   if (o.back.length && o.down <= -0.05) { const names = o.back.slice(0, 2).map(q => base.players[q].n); add('back', -1, 2.4 + Math.min(3, 20 * -o.down), `His average includes games without ${names.join(' and ')}, who ${names.length > 1 ? 'play' : 'plays'} now. That leaves ${LESS[parts[0]]}.`); }
+  if (pl.own < 80) add('moved', 0, 3.1, `He changed teams this season, and ${pl.own < 50 ? 'most' : 'part'} of his average comes from his old one.`);
   const big = oppOuts.map(q => base.players[q]).filter(q => q?.dfn && q.dfn[0] <= -3.5 && q.u?.[0] >= 22 && q.rs > 0)[0]; if (big) add('oppout', 1, 3.6, `${The} are missing ${big.n}, one of their best defenders.`);
   const d = parts.includes('PTS') ? defenders(base, pid, pl, opp, oppOuts) : null; if (d?.tough) add('defender', -1, 5.5, `Likely guarded by ${d.tough.n}. Scorers usually finish below their average against him.`);
   if (pl.wk && pl.u && pl.wk[0] - pl.avg[0] >= 4 && pl.usg?.[2] >= 2) add('min', 1, 2.6, `Playing ${Math.round(pl.wk[0])} minutes a game this week, up from ${Math.round(pl.avg[0])}.`); else if (pl.wk && pl.avg[0] - pl.wk[0] >= 5 && pl.usg?.[2] >= 2) add('min', -1, 3.2, `Down to ${Math.round(pl.wk[0])} minutes a game this week, from ${Math.round(pl.avg[0])}.`);
