@@ -1,23 +1,19 @@
-import { feeOf } from '../../engine/core/paper.mjs';
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { KINDS, LADDER_MIN } from '../../engine/core/slate.mjs';
 import { PARTS, defenders, lift, matchRank, outLift, styleRank, usual, word } from '../../engine/core/matchup.mjs';
 import { numberParts } from '../../engine/core/trained.mjs';
-import { chanceAt, judge, readPrice } from '../../engine/core/price.mjs';
 import { logStat } from '../../engine/core/base.mjs';
 import { isOut, isQuestionable } from '../../engine/core/espn.mjs';
-import { S, toast } from './store.js';
+import { S } from './store.js';
 import { lazy } from './data.js';
-import { save, uid } from './user.js';
 import { AddBtn, Btn, Chip, Fold, Jersey, Rank, Ruler, Section, Seg, Sheet, TeamLink, legFrom } from './ui.jsx';
 import { PracticeBet } from './practice.jsx';
 import { Bars, Court } from './charts.jsx';
 import { Nov, novigFor, onKalshi, Prog, Why, isOn, stateOf, whyFor } from './tonight.jsx';
 import { Minutes, Role, roleText } from './roles.jsx';
-import { POS, POSS, SHORT, STAT_NAME, STAT_TAB, centsToAm, height, legText, ordinal, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
+import { POS, POSS, STAT_NAME, STAT_TAB, centsToAm, height, ordinal, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
 
-export const WHY = [['matchup', 'The matchup'], ['defender', 'A weak defender'], ['minutes', 'More minutes'], ['revenge', 'Extra motivation'], ['other', 'Something else']];
 const ORDER = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA', 'R+A', 'STL', 'BLK', 'S+B'], NOUN = { PTS: 'points', REB: 'rebounds', AST: 'assists', '3PM': 'threes' };
 const statusOf = (pid) => { const x = S.slate?.inj.get(pid) || (S.live?.inj || []).find(i => i.pid === pid); return x || null; };
 
@@ -34,8 +30,6 @@ export function PlayerSheet({ id }) {
     <Minutes pid={pid} pl={pl} />
     {play && <Lines p={play} w={w} />}
     {play && !isOn(w.game) && <PracticeBet key={`n${play.id}`} p={play} />}
-    {play && !isOn(w.game) && <PriceCheck key={play.id} p={play} />}
-    {play && !isOn(w.game) && <Call p={play} />}
     <Recent pid={pid} pl={pl} s={s} line={play?.line ?? null} />
     {opp && pl.z && ['PTS', 'P+A', 'P+R', 'PRA', '3PM'].includes(s) && <Section title="Where he shoots" note={`Green spots are where the ${teamName(opp)} give up the most points. 30th is the softest.`}><Court ranks={S.base.teams[opp].zone.map(z => z[3])} shares={pl.z.map(z => z[0])} /></Section>}
     <Without pl={pl} s={s} /><Season pl={pl} />
@@ -60,21 +54,6 @@ function Lines({ p, w }) {
     <div class="ladder" role="table"><div class="ladder-head" role="row"><span>{STAT_TAB[p.s]}</span><span>{on ? 'Before tip' : 'Chance'}</span><span>{on ? '' : 'Pay up to'}</span><span /></div>{show.map(r => <div key={r.k} role="row" class={`rung ${r.k === p.k ? 'main' : ''}`}><span><strong>{r.k === p.k ? `Over ${p.line}` : `${r.k}+`}</strong><em>{from(r)}</em><Nov gid={p.gid} pid={p.pid} s={p.s} k={r.k} p={r.p} max={r.max} /></span><span class="rung-p"><i style={{ width: `${100 * r.p}%` }} /><b>{pc(r.p)}</b></span><span>{!on && r.max > 0 ? <><strong>{r.max}¢</strong><em>{centsToAm(r.max)}</em></> : ''}</span>{on ? <span class="add off" /> : <AddBtn leg={legFrom(p, r)} />}</div>)}</div>
     {rows.length > show.length && <Btn kind="text" onClick={() => setAll(true)}>Show all {rows.length} lines{some ? ', DraftKings too' : ''}</Btn>}{on && <Prog l={legFrom(p)} />}
     <p class="note">“20+” is the same bet as Over 19.5. {p.rungs.some(r => r.src === 'kal' || r.src === 'est') ? 'Kalshi comes first because its prices were the best guide to the real chance all season.' : `Kalshi doesn't sell ${STAT_NAME[p.s]}, so these come from DraftKings with its margin taken out.`}</p></Section>;
-}
-const NOVIG_RATE = 0.03;                             // Novig's usual fee, used when its own number isn't in tonight's prices
-function PriceCheck({ p }) {
-  const rows = p.rungs.filter(r => r.k >= Math.min(LADDER_MIN[p.s] ?? 1, p.k) && r.p >= 0.08), [k, setK] = useState(String(p.k)), [own, setOwn] = useState(''), [text, setText] = useState(''), [msg, setMsg] = useState(null), any = k === 'own', want = any ? Math.floor(+own) + 1 : +k, r = any && !(+own > 0) ? null : chanceAt(p.rungs, want), clear = () => setMsg(null);
-  const go = (e) => {
-    e.preventDefault(); if (!r) { setMsg({ bad: true, t: any && !(+own > 0) ? 'Type the line first, like 22.5.' : "That line is too far from any posted price to judge." }); return; } const c = readPrice(text); if (c == null) { setMsg({ bad: true, t: 'Type a price like 52, -108 or +120.' }); return; }
-    const fee = +feeOf(c, S.slate.players.get(p.pid)?.game.nov?.[`${p.pid}|${p.s}`]?.[0]?.[4] ?? NOVIG_RATE).toFixed(2), j = judge(c + fee, r), l = legFrom(p, r), abs = Math.abs(j.gap), it = `The real chance is about ${pc(r.p)}, and Novig's fee makes that price ${(c + fee).toFixed(1)}¢.`; setMsg({ good: j.good, leg: l, t: j.good ? `Good price: ${abs}¢ under. ${it}` : j.gap > 0 ? `Skip: only ${abs}¢ under, and it needs ${j.need}¢. ${it}` : j.gap === 0 ? `Skip: no room at all. ${it}` : `Skip: ${abs}¢ too expensive. ${it}` });
-    const same = (x) => x.gid === l.gid && x.pid === l.pid && x.s === l.s && x.k === l.k, last = S.user.checks.find(same), redo = last && Date.now() - Date.parse(last.at) < 10 * 60e3; if (!last || last.cents !== c) save({ checks: [{ id: uid(), at: new Date().toISOString(), gid: l.gid, pid: l.pid, n: l.n, t: l.t, o: l.o, s: l.s, k: l.k, p: l.p, src: l.src, cents: c, fee, good: j.good, start: l.start, day: l.day, v: null, hit: null, close: null }, ...S.user.checks.filter(x => !(redo && x === last))] });   // typed again within ten minutes: a correction, not a second price
-  };
-  return <Section title="Check another price" note="Type what Novig is asking for the same bet. Its fee is added for you. Check bad ones too, so you learn how often Novig is cheaper."><form class="check" onSubmit={go}><select value={k} onChange={(e) => { setK(e.currentTarget.value); clear(); }} aria-label="Which line">{rows.map(x => <option key={x.k} value={x.k}>{x.k === p.k ? `Over ${p.line}` : `${x.k}+`} {STAT_NAME[p.s]}</option>)}<option value="own">Another line</option></select>{any && <input value={own} onInput={(e) => { setOwn(e.currentTarget.value.replace(/[^\d.]/g, '')); clear(); }} inputmode="decimal" placeholder="Over 22.5" aria-label="The line" />}<input value={text} onInput={(e) => { setText(e.currentTarget.value); clear(); }} autocomplete="off" autocapitalize="off" placeholder="52, -108 or +120" aria-label="Novig's price" /><Btn kind="fill">Check</Btn></form>{msg && <div class={`verdict ${msg.good ? 'good' : msg.bad ? 'warn' : 'bad'}`} role="status"><span>{msg.t}</span>{msg.leg && <AddBtn leg={msg.leg} />}</div>}</Section>;
-}
-function Call({ p }) {
-  const l = legFrom(p), have = S.user?.reads.find(r => r.gid === l.gid && r.pid === l.pid && r.s === l.s && r.hit == null), [open, setOpen] = useState(false);
-  const add = (why) => { save({ reads: [{ id: uid(), at: new Date().toISOString(), gid: l.gid, pid: l.pid, n: l.n, t: l.t, o: l.o, s: l.s, k: l.k, p: l.p, src: l.src, why, rank: p.rank, start: l.start, day: l.day, v: null, hit: null, close: null }, ...S.user.reads] }); setOpen(false); toast('Saved. It gets graded after the game.'); }, undo = () => save({ reads: S.user.reads.filter(r => r !== have) });
-  return <Section title="Your read" note={have ? null : 'When you see something, call it here. The Record tab shows which kinds of reads you win.'}>{have ? <p class="verdict good">You like {legText(have)}: {(WHY.find(x => x[0] === have.why) || WHY[4])[1].toLowerCase()}. <button class="link" onClick={undo}>Undo</button></p> : open ? <div class="chips wrap">{WHY.map(([k, t]) => <Chip key={k} onClick={() => add(k)}>{t}</Chip>)}</div> : <Btn onClick={() => setOpen(true)}>I like {legText(l)}</Btn>}</Section>;
 }
 function Recent({ pid, pl, s, line }) {
   const rows = [...(pl.log || [])].reverse(); if (rows.length < 2) return null; const vals = rows.map(r => logStat(r, s)), avg = vals.reduce((x, y) => x + y, 0) / vals.length, at = line ?? Math.floor(avg) + 0.5;

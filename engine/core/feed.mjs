@@ -35,3 +35,7 @@ export function buildLive({ base, boards, props = {}, injuries = null, kal = nul
   const teams = new Set(games.flatMap(g => [g.home, g.away])), inj = injuries ? injuries.map(x => ({ ...x, team: base?.players?.[x.pid]?.t || x.team })).filter(x => teams.has(x.team)).map(({ pid, name, team, status, note, what, back, at }) => ({ pid, name, team, status, note, what, back, at })).sort((a, b) => a.pid - b.pid) : prev?.inj || [];
   return { v: 4, at: iso, day, games, inj, injAt: injuries ? iso : prev?.injAt || null };
 }
+
+// What the job alone works out and a page can't: the settled Likely list, the picks and slips saved at the tips, the coming schedule. A page that
+// reads ESPN itself keeps them from the last file of the same day, so tapping Refresh never changes a settled list.
+export const carry = (was, now) => { if (was && now && was.day === now.day) ['hold', 'picks', 'slips', 'early', 'sched'].forEach(k => { if (was[k] !== undefined && now[k] === undefined) now[k] = was[k]; }); return now; };

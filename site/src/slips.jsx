@@ -3,14 +3,13 @@ import { isOut } from '../../engine/core/espn.mjs';
 import { likelyRung } from '../../engine/core/slate.mjs';
 import { longShots, readySlips } from '../../engine/core/lists.mjs';
 import { slipsNow } from '../../engine/core/night.mjs';
-import { chanceAll, rng, splitTwo } from '../../engine/core/slips.mjs';
+import { chanceAll, splitTwo } from '../../engine/core/slips.mjs';
 import { MARGIN, centsToAm, chanceAt, readPay } from '../../engine/core/price.mjs';
 import { liveChance, meanFor, SPREAD } from '../../engine/core/live.mjs';
 import { liveStat } from './data.js';
 import { S, closeSheet, go, openSheet, toast } from './store.js';
 import { save, uid } from './user.js';
 import { Btn, Empty, Icon, Jersey, Section, Sheet, legFrom, openPlayer, toggleLeg, AddBtn } from './ui.jsx';
-import { Fan } from './charts.jsx';
 import { Fresh, Nov, Prog, Top, isOn, novigFor, pickLists, progress, stateOf } from './tonight.jsx';
 import { SHORT, legShort, legText, multi, pc, plural, shortDate, signed, teamName, time } from './fmt.js';
 
@@ -57,7 +56,7 @@ export function Draft({ inSheet = false }) {
     {d.length >= 4 && (two ? <div class="split"><h3>Split in two</h3>{[['First', two.a, two.pa], ['Second', two.b, two.pb]].map(([t, legs, p]) => <p key={t}><strong>{t} slip, {pc(p)}:</strong> {legs.map(l => `${l.n} ${legShort(l)}`).join('; ')}.</p>)}<p>At least one hits <strong>{pc(two.any)}</strong> of the time, both {pc(two.both)}. As one slip it's {pc(m.p)}. Each half gets half the stake (${half}), so if only one hits you get back about ${(half * usualPay(two.a, two.pa)).toFixed(0)} of your ${risk}.</p><div class="btns"><Btn onClick={keepTwo}>Save both on paper</Btn><Btn kind="text" onClick={() => setSplit(false)}>Keep it as one</Btn></div></div> : <Btn onClick={() => setSplit(true)}>Split it in two</Btn>)}
     <form class="save-slip" onSubmit={(e) => { e.preventDefault(); keep(); }}><label><span>Stake</span><input inputmode="decimal" value={stake} placeholder="$10" onInput={(e) => setStake(e.currentTarget.value.replace(/[^\d.]/g, ''))} /></label><label><span>Payout</span><input inputmode="decimal" value={pay} placeholder={`${normal.toFixed(2)}x`} onInput={(e) => setPay(e.currentTarget.value.replace(/[^\d.+\-−¢cx]/gi, ''))} /></label><Btn kind="fill">Save on paper</Btn></form>
     <p class="note">{typed ? `That pays ${typed.toFixed(2)}x: $${(risk * typed).toFixed(2)} back on $${risk}. ${typed * m.p >= 0.995 ? 'That is as good as fair, or better.' : `On average it gives up ${giveText(1 - typed * m.p)}.`}` : pay.trim() ? 'Type the payout like 3.2x, +220 or 31¢.' : `Leave the payout empty to use ${normal.toFixed(2)}x, about what a slip like this really pays.`}</p>
-    <div class="btns"><Btn kind="text" onClick={() => { const was = S.user.draft; clear(); save({ draft: [] }); toast('Slip cleared.', () => save({ draft: [...was, ...S.user.draft.filter(l => !was.some(x => x.id === l.id))].slice(0, 10) })); }}>Clear</Btn></div></div>;
+    <div class="btns"><Btn kind="text" onClick={() => { const was = S.user.draft; clear(); save({ draft: [] }); toast('Slip cleared.', () => save({ draft: [...was, ...S.user.draft.filter(l => !was.some(x => x.id === l.id))].slice(0, 15) })); }}>Clear</Btn></div></div>;
 }
 function SlipCost({ legs }) { const c = slipCost(legs); if (!c) return null; return <p>{c.give < 0.005 ? <>At Novig's prices right now this slip costs you <strong>next to nothing</strong>.</> : <>At Novig's prices right now it gives up <strong>{giveText(c.give)}</strong> on average.</>}{legs.length > 1 && c.top.over > 1.02 ? ` The dearest leg is ${c.top.l.n}: ${c.top.cost.toFixed(0)}¢ for a leg that hits ${pc(c.top.l.p)} of the time.` : ''}</p>; }
 export const SlipSheet = () => <Sheet title="Your slip" head={<div class="sheet-head"><div><h2>Your slip</h2></div></div>}><Draft inSheet /></Sheet>;
@@ -67,7 +66,7 @@ export function SlipBar() { const d = draftNow(); if (!d.length || S.tab === 'sl
 const useSlip = (legs) => { const was = S.user.draft; save({ draft: legs }); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Loaded into your slip.', was.length ? () => save({ draft: was }) : undefined); };
 function Ready() {
   const saved = savedReady(), list = useMemo(readyNow, [S.slate, openGames().size]); if (!list.length && !saved.length) return <Empty title={S.slate && !openGames().size ? 'All games have started' : 'Nothing to build from yet'}>Ready-made slips appear once the next lines are posted.</Empty>;
-  const rec = S.record?.sum, line = { ladder: rec?.ladder, four: rec?.four, match: rec?.trio }, runs = (S.record?.nights || []).map(n => n.slips.find(s => s.key === 'ladder')?.hit).filter(h => h != null).reverse(), streak = runs.findIndex(h => !h) < 0 ? runs.length : runs.findIndex(h => !h), season = (k) => { const r = line[k]; return r?.n ? ` Hit ${r.hits} of ${r.n} nights this season, nearly all replayed; prices implied ${Math.round(r.exp)}.${k === 'ladder' && streak >= 2 ? ` It has hit ${streak} nights in a row.` : ''}` : ''; };
+  const rec = S.record?.sum, line = { ladder: rec?.ladder, four: rec?.four, match: rec?.trio }, season = (k) => { const r = line[k]; return r?.n ? ` Hit ${r.hits} of ${r.n} nights this season, nearly all replayed; prices implied ${Math.round(r.exp)}.` : ''; };
   const Card = ({ s, extra }) => { const legs = s.legs.map(l => { const p = S.slate.plays.find(x => x.gid === l.gid && x.pid === l.pid && x.s === l.s), q = chanceAt(p.rungs, l.k); return legFrom(p, q); }).sort((a, b) => b.p - a.p); return <article class="card ready"><header><div><h3>{s.name}</h3><p class="note">{s.note}</p></div><strong class="ready-p">{pc(s.p)}</strong></header><ul class="legs">{legs.map(l => <Leg key={l.id} l={l} />)}</ul><p class="note">Fair payout {multi(s.p)}.{extra ? '' : season(s.key)}</p><Btn onClick={() => useSlip(legs)}>Use this slip</Btn></article>; };
   const Done = ({ s }) => { const v = s.legs.some(l => l.hit === false) ? false : s.legs.every(l => l.hit || l.void) && s.legs.some(l => l.hit) ? true : null; return <article class="card ready counted"><header><div><h3>{s.name}</h3><p class="note">Saved at {time(s.at)}, before its first game.</p></div><strong class={`ready-p ${v ? 'soft' : v === false ? 'tough' : ''}`}>{v ? 'Hit' : v === false ? 'Missed' : pc(s.p)}</strong></header><ul class="legs">{s.legs.map(l => <Leg key={l.id} l={l} prog />)}</ul><p class="note">This is the one the record counts.{season(s.key)}</p></article>; };
   const have = new Set(saved.map(s => s.key)), main = list.filter(s => !have.has(s.key)), more = list.filter(s => have.has(s.key));
@@ -97,20 +96,9 @@ function Saved() {
 }
 
 // ---------------------------------------------------------------- what could happen
-export function simulate({ roll, stake, per, days, p, pay, runs = 4000, seed = 7 }) {
-  const r = rng(seed), N = Math.max(1, Math.min(120, Math.round(days))), end = Array.from({ length: N + 1 }, () => new Float64Array(runs)); let broke = 0, bets = 0;
-  for (let i = 0; i < runs; i++) { let b = roll; end[0][i] = b; for (let d = 1; d <= N; d++) { for (let k = 0; k < per; k++) { if (b < stake) break; bets++; b += r() < p ? stake * (pay - 1) : -stake; } end[d][i] = b; } if (b < stake) broke++; }
-  const at = (d, q) => { const a = end[d]; return a[Math.min(runs - 1, Math.floor(q * runs))]; }; end.forEach(a => a.sort()); const line = (q) => end.map((_, d) => at(d, q)); return { lo: line(0.1), mid: line(0.5), hi: line(0.9), broke: broke / runs, up: end[N].filter(v => v > roll).length / runs, days: N, mean: roll + bets / runs * stake * (p * pay - 1) };   // only the bets it could still afford
-}
 // What a slip like this really pays: every leg costs a couple of cents over its chance, starting from the chance of all of them together.
 export const usualPay = (legs, p = chanceAll(legs, S.slate)) => 1 / Math.min(0.98, legs.reduce((s, l) => s * Math.min(0.99, l.p + 0.02) / l.p, p));
-function What() {
-  const b = S.user?.bank || {}, d = draftNow(), lad = useMemo(() => readyNow().find(s => s.key === 'ladder'), [S.slate, openGames().size]), legs = d.length ? d : lad?.legs, p = legs ? chanceAll(legs, S.slate) : 0.5, normal = legs ? usualPay(legs, p) : 1.92, num = (k, lo, hi) => Math.max(lo, Math.min(hi, +b[k] || lo)), own = b.pay ? readPay(b.pay, 1 / p) : null, pay = own || normal;
-  const args = { roll: num('roll', 1, 1e6), stake: num('stake', 0.1, 1e5), per: num('per', 1, 10), days: num('days', 5, 120), p, pay }, r = useMemo(() => simulate(args), [JSON.stringify(args)]), F = (k, t, ph = '') => <label key={k}><span>{t}</span><input inputmode="decimal" value={b[k] ?? ''} placeholder={ph} onInput={(e) => save({ bank: { ...S.user.bank, [k]: e.currentTarget.value.replace(k === 'pay' ? /[^\d.+\-−¢cx]/gi : /[^\d.]/g, '') } })} /></label>, diff = Math.abs(r.mean - args.roll);
-  return <Section title="What could happen" note={`Bets ${d.length ? 'the slip you are building' : 'a slip like the Daily ladder'} (${pc(p)} to hit) again and again, 4,000 times over. It shows how far luck can swing, not what will happen. Up to 10 slips a day and 120 days.`}><div class="fields">{F('roll', 'Bankroll, $')}{F('stake', 'Each slip, $')}{F('per', 'Slips a day')}{F('days', 'Days')}{F('pay', 'It pays', `${normal.toFixed(2)}x`)}</div><Fan days={r.days} lo={r.lo} mid={r.mid} hi={r.hi} start={args.roll} />
-    <p>{pc(r.up)} of runs finish ahead. {r.broke >= 0.005 ? `${pc(r.broke)} run out of money.` : 'Almost none run out of money.'} On average you {r.mean >= args.roll ? 'gain' : 'lose'} ${diff < 1 ? diff.toFixed(2) : Math.round(diff)}, because {pay * p >= 1 ? `${pay.toFixed(2)}x is more than the fair ${multi(p)}` : `${own ? 'your' : 'a usual'} payout (${pay.toFixed(2)}x) is under the fair ${multi(p)}`}.</p></Section>;
-}
 export function Slips() {
-  return <><Top title="Slips" sub="Build your own or start from a ready-made one." right={<Fresh />} />{matchMedia('(min-width: 1360px)').matches ? null : <Section title="Your slip"><Draft /></Section>}<Saved /><Fire /><Section title="Ready-made" note="Built from the likeliest legs in good matchups, from different games when possible. So far none of these has clearly beaten the prices."><Ready /></Section><Section title="Long shots" note="Big nights the prices give a 5 to 20% chance, against soft defenses."><Long /></Section><What /></>;
+  return <><Top title="Slips" sub="Build your own or start from a ready-made one." right={<Fresh />} />{matchMedia('(min-width: 1360px)').matches ? null : <Section title="Your slip"><Draft /></Section>}<Saved /><Fire /><Section title="Ready-made" note="Built from the likeliest legs in good matchups, from different games when possible. So far none of these has clearly beaten the prices."><Ready /></Section><Section title="Long shots" note="Big nights the prices give a 5 to 20% chance, against soft defenses."><Long /></Section></>;
 }
 export { go, likelyRung };

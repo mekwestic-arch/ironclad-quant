@@ -1,6 +1,6 @@
 // Loading and refreshing. The heavy work is done by jobs on GitHub; if one of them is late, the site reads the free ESPN pages itself.
 import { SITE, oddsUrl, parseInjuries, parseProps, parseScoreboard, parseSummary, statOf, B } from '../../engine/core/espn.mjs';
-import { buildLive, pickDay, started } from '../../engine/core/feed.mjs';
+import { buildLive, carry, pickDay, started } from '../../engine/core/feed.mjs';
 import { savedPicks, savedSlips } from '../../engine/core/night.mjs';
 import { buildSlate } from '../../engine/core/slate.mjs';
 import { kalshiAt } from '../../engine/core/price.mjs';
@@ -49,7 +49,7 @@ async function selfRefresh() {
   const day = pickDay(boards); if (!day) return null; const pre = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away] && !started(g, now)), props = {}, q = [...pre];
   await Promise.all(Array.from({ length: 4 }, async () => { while (q.length) { const g = q.shift(); try { const items = []; let p = 1, n = 1; do { const j = await getJson(oddsUrl(g.id, p), { tries: 3 }); items.push(...(j.items || [])); n = j.pageCount || 1; p++; } while (p <= n && p < 6); props[g.id] = parseProps(items); } catch { /* keep the older lines */ } } }));
   let injuries = null; try { injuries = parseInjuries(await getJson(`${SITE}/injuries`, { tries: 3 })); } catch { /* keep */ }
-  return { ...buildLive({ base: S.base, boards, props, injuries: injuries?.length ? injuries : null, prev: S.live, now }), self: true };
+  return carry(S.live, { ...buildLive({ base: S.base, boards, props, injuries: injuries?.length ? injuries : null, prev: S.live, now }), self: true });
 }
 // From tip-off on, a game keeps the picks that were saved for it. They come with the live file. If one is missing, the night's own file has it.
 async function fillPicks() {

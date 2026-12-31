@@ -109,7 +109,7 @@ export function Tonight() {
   const v = S.view, sl = S.slate; if (!sl) return <><Top title="Tonight" right={<Fresh />} /><Waiting /></>; const first = sl.games[0], left = sl.games.filter(g => !isOn(g)).length, title = dayTitle(sl.day, sl.games);
   const sub = `${midDate(sl.day)}. ${left === sl.games.length ? `${plural(sl.games.length, 'game')} from ${time(first.start)}` : left ? `${left} of ${plural(sl.games.length, 'game')} to come` : `All games started${S.base?.sched?.length && Date.parse(sl.games.at(-1).start) < Date.now() - 6 * 3600e3 ? `. Next games: ${longDate(S.base.sched[0].d)}` : ''}`}`;
   return <><Top title={title} sub={sub} right={<Fresh />} /><Games /><Seg items={LISTS} value={v.list} onPick={(list) => view({ list, more: 1 })} label="Which list" />
-    <p class="note key">{v.list === 'all' ? 'Ranks are the matchup: 30th is the softest.' : '% is the real chance, “up to” the most to pay.'}</p>
+    <p class="note key">{v.list === 'all' ? 'Ranks are the matchup: 30th is the softest.' : '% is the chance, worked out from the betting prices. “Up to” is the most to pay.'}</p>
     {v.list === 'matchups' && !v.game && <Bridge />}{v.list === 'matchups' ? <Matchups /> : v.list === 'likely' ? <Likely /> : <All />}</>;
 }
 export function Waiting() { return S.phase === 'error' || (S.phase === 'nolive' && !S.busy) ? <Empty title="Tonight's lines didn't load">{S.note || 'ESPN or GitHub may be having trouble.'} <Btn onClick={() => refresh(true)}>Try again</Btn></Empty> : <div class="cards" aria-busy="true" aria-label="Loading">{[0, 1, 2, 3].map(i => <div key={i} class="card ghost" />)}</div>; }

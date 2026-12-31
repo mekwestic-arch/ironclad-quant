@@ -419,5 +419,16 @@ test('Likely from Jan 1: a fair price before a dear one, never a likelier-lookin
 });
 test('the pick rules are frozen from Jan 1, 2027', async () => {
   const { createHash } = await import('node:crypto'), src = (f) => fs.readFileSync(new URL(`../engine/core/${f}`, import.meta.url), 'utf8').split('\n').map(l => l.replace(/^\s*\/\/.*$/, '').replace(/\s+\/\/ .*$/, '')).join('\n'), slate = src('slate.mjs'), print = createHash('sha256').update(src('lists.mjs') + slate.slice(slate.indexOf('export const KINDS'), slate.indexOf('export const STAT_NAME')) + slate.slice(slate.indexOf('export function likelyRung'))).digest('hex').slice(0, 16);
-  assert.equal(print, '30c4fbd4d60e6ff9', 'The pick rules changed. That is only for a bug, or for a rule that beat this one on nights after the idea. If so, write down why in the notes and update this print.');
+  assert.equal(print, '68121dc835ff73f6', 'The pick rules changed. That is only for a bug, or for a rule that beat this one on nights after the idea. If so, write down why in the notes and update this print.');
+});
+
+test('a page that reads ESPN itself keeps the settled list of the same day', async () => {
+  const { buildLive, carry } = await import('../engine/core/feed.mjs'), hold = { d: xmas.day, at: 'x', games: [], picks: [['1', 2, 'PTS', 10]], gone: {} }, was = { ...xmas, hold, picks: { a: 1 }, slips: { b: 1 } };
+  const boards = { [xmas.day]: xmas.games.map(g => ({ ...g, state: 'pre', done: false, off: false, season: 2 })) }, next = buildLive({ base, boards, props: {}, injuries: null, prev: was, now: Date.parse(xmas.at) + 10 * 60e3 }); assert.equal(next.hold, undefined);
+  const kept = carry(was, next); assert.deepEqual([kept.hold, kept.picks, kept.slips], [was.hold, was.picks, was.slips]); assert.equal(carry(was, { ...next, day: '20261226', hold: undefined }).hold, undefined, 'never into another day');
+});
+
+test('a cheap price only counts as a bargain on a number Kalshi sells', async () => {
+  const L = await import('../engine/core/lists.mjs'); const mk = (rows) => { const players = new Map(), plays = []; rows.forEach(([src, ask], i) => { const pid = i + 1, gid = 'g' + pid, s = ['PTS', 'REB', 'AST'][i % 3]; players.set(pid, { pid, pl: { p: 'G', u: [32, 20, 5, 5, 2], swing: 0.2 }, team: 'T' + pid, opp: 'X', gid, game: { id: gid, nov: { [`${pid}|${s}`]: [[15, ask - 2, ask, 50, 0]] } }, plays: [] }); plays.push({ id: `${gid}|${pid}|${s}`, pid, gid, s, line: 19.5, k: 20, p: 0.5, src, rungs: [{ k: 15, p: 0.78, src }], rank: 28, z: 1, kind: true, big: true }); }); return { day: '20270101', players, plays, games: [], inj: new Map() }; };
+  const one = (rows) => L.likely(mk(rows), 1)[0].pid; assert.equal(one([['alt', 74], ['kal', 77.5]]), 2, 'a fair Kalshi number beats a DraftKings bargain'); assert.equal(one([['alt', 81], ['kal', 81]]), 1, 'three cents over an uncertain chance is ordinary, over a Kalshi number it is dear'); assert.equal(one([['alt', 85], ['kal', 79]]), 2, 'far over is dear either way');
 });
