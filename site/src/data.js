@@ -1,5 +1,5 @@
 // Loading and refreshing. The heavy work is done by jobs on GitHub; if one of them is late, the site reads the free pages itself.
-import { SITE, nextWeek, oddsUrl, parseInjuries, parseLines, parseScoreboard, parseSummary, weekUrl } from '../../engine/core/espn.mjs';
+import { SITE, calledOff, nextWeek, oddsUrl, parseInjuries, parseLines, parseScoreboard, parseSummary, weekUrl } from '../../engine/core/espn.mjs';
 import { B, statOf } from '../../engine/core/box.mjs';
 import { L, attach, logStat } from '../../engine/core/base.mjs';
 import { buildLive, pickWeek, started } from '../../engine/core/feed.mjs';
@@ -47,7 +47,7 @@ export function rebuild() {
 // ESPN directly: schedule, DraftKings lines, injuries; and the wind. Same code as the GitHub job. Kalshi can't be read from a web page.
 async function selfRefresh() {
   const now = Date.now(), cur = parseScoreboard(await getJson(`${SITE}/scoreboard`, { tries: 3 })), wk0 = cur[0]?.wk; if (!wk0) return null; const boards = { [wk0]: cur }, nx = nextWeek(wk0); if (nx) try { boards[nx] = parseScoreboard(await getJson(weekUrl(nx))); } catch { /* the current week is enough */ }
-  const wk = pickWeek(boards); if (!wk) return null; const pre = boards[wk].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away] && !started(g, now)), props = {}, q = [...pre];
+  const wk = pickWeek(boards, now); if (!wk) return null; const pre = boards[wk].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away] && !started(g, now)), props = {}, q = [...pre];
   await Promise.all(Array.from({ length: 4 }, async () => { while (q.length) { const g = q.shift(); try { const items = []; let p = 1, n = 1; do { const j = await getJson(oddsUrl(g.id, p), { tries: 3 }); items.push(...(j.items || [])); n = j.pageCount || 1; p++; } while (p <= n && p < 6); props[g.id] = parseLines(items); } catch { /* keep the older lines */ } } }));
   let injuries = null, wx = {}; try { injuries = parseInjuries(await getJson(`${SITE}/injuries`, { tries: 3 })); } catch { /* keep */ } const wet = pre.filter(g => !g.indoor && !g.neutral); if (wet.length && minutesOld(S.live?.wxAt) > 180) try { wx = readWeather(await getJson(weatherUrl(wet.map(g => g.home)), { tries: 1 }), wet); } catch { /* keep */ }
   return { ...buildLive({ base: S.base, boards, props, injuries: injuries?.length ? injuries : null, kal: null, wx, prev: S.live, now }), slips: S.live?.wk === wk ? S.live.slips : {}, picks: S.live?.wk === wk ? S.live.picks : undefined, sched: S.live?.sched, self: true };
@@ -104,7 +104,7 @@ function howOften() {
 const asked = new Map();
 export function lookNow() { const l = begun(); if (!l.length) return; const wait = howOften(), now = Date.now(); l.filter(g => Number.isFinite(wait(g.id)) && !S.boxes.has(g.id) && now - (asked.get(g.id) || 0) > 15e3).slice(0, 12).forEach(g => { asked.set(g.id, now); loadBox(g.id); }); }
 export async function loadBox(gid) {
-  try { const s = parseSummary(await getJson(`${SITE}/summary?event=${gid}`, { timeout: 20000 })); if (!s) return null; const box = { at: Date.now(), done: s.done, state: s.state, home: s.home, away: s.away, score: s.score, wp: s.wp, by: new Map(s.box.map(r => [r[B.pid], r])) }; S.boxes.set(gid, box); ping(); return box; } catch { return null; }
+  try { const s = parseSummary(await getJson(`${SITE}/summary?event=${gid}`, { timeout: 20000 })); if (!s) return null; const box = { at: Date.now(), done: s.done, state: s.state, detail: s.detail, home: s.home, away: s.away, score: s.score, wp: s.wp, by: new Map(s.box.map(r => [r[B.pid], r])) }; S.boxes.set(gid, box); ping(); return box; } catch { return null; }
 }
 // What he has so far. ESPN lists a player only once he has done something, so nobody listed simply means zero.
 export const liveStat = (gid, pid, s) => { const b = S.boxes.get(gid); if (!b) return null; const r = b.by.get(pid); return { v: r ? statOf(r, s) : 0, seen: !!r }; };
@@ -113,7 +113,7 @@ export const liveStat = (gid, pid, s) => { const b = S.boxes.get(gid); if (!b) r
 // Listed in the final box score: done. Not listed: he had none, or he never played. The nightly file knows which, because it has the
 // number of snaps, so those wait until the morning.
 export function verdictOf(l, box, base) {
-  const r = box?.done ? box.by.get(l.pid) : null; if (r) return { v: statOf(r, l.s) }; if (!base || base.done?.[l.gid] !== 1) return null; const row = base.players[l.pid]?.log.find(x => x[L.gid] === l.gid); return row ? { v: logStat(row, l.s) } : { void: true };
+  const r = box?.done ? box.by.get(l.pid) : null; if (r) return { v: statOf(r, l.s) }; if (!base || base.done?.[l.gid] !== 1) return calledOff(box, l.start, Date.now()) ? { void: true } : null; const row = base.players[l.pid]?.log.find(x => x[L.gid] === l.gid); return row ? { v: logStat(row, l.s) } : { void: true };
 }
 let settling = false;
 export async function settle() {

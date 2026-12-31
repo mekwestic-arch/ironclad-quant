@@ -35,7 +35,7 @@ const WORDS = [
   ['Motor', 'A score from 0 to 100 for the last five games: tackles broken, yards after the catch and touches.'],
   ['The trained version', 'A second version of every number, learned from past seasons. It runs in the background until it proves itself. The Record tab shows how it is doing.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],
-  ['Does this beat the books?', 'Not yet. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and the Novig check are for.']
+  ['Does this beat the books?', 'Not yet. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and Novig\'s price on each card are for.']
 ];
 const LOOKS = [['apple', 'Standard'], ['gridiron', 'Gridiron'], ['terminal', 'Terminal'], ['night', 'Starry night']];
 function Data() {
@@ -46,7 +46,7 @@ function Backup() {
   const file = useRef(null), u = S.user, n = (u?.slips.length || 0) + (u?.reads.length || 0) + (u?.checks.length || 0);
   const out = async () => { const f = backupFile(); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Ironclad NFL backup' }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const read = async (e) => { const el = e.currentTarget, f = el.files?.[0]; if (!f) return; const err = restore(await f.text()); toast(err || 'Added to what was here.'); el.value = ''; };
-  return <Section title="Your phone and your PC" note={`Slips, reads and price checks stay on the device you made them on (${plural(n, 'item')} here). To move them, save a backup and open it on the other one.`}><div class="btns"><Btn onClick={out}>Save a backup</Btn><Btn onClick={() => file.current.click()}>Open a backup</Btn><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div></Section>;
+  return <Section title="Your phone and your PC" note={`Slips stay on the device you made them on (${plural(n, 'item')} here). To move them, save a backup and open it on the other one.`}><div class="btns"><Btn onClick={out}>Save a backup</Btn><Btn onClick={() => file.current.click()}>Open a backup</Btn><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div></Section>;
 }
 export function More() {
   const s = S.user?.set || {};

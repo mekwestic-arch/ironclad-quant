@@ -5,8 +5,9 @@ import { isOut } from './espn.mjs';
 import { KALSHI, TEAMS } from './teams.mjs';
 
 export const started = (g, now) => g.state !== 'pre' || Date.parse(g.start) <= now;
-// The week to show: the first one that still has a game to play or running.
-export function pickWeek(boards) { for (const w of Object.keys(boards).sort()) if (boards[w].some(g => !g.done && !g.off && TEAMS[g.home] && TEAMS[g.away])) return +w; return null; }
+// The week to show: the first one that still has a game to play or running. A game that was stopped halfway and never got finished doesn't keep
+// the site on that week: a day after its kickoff it no longer counts.
+export function pickWeek(boards, now) { for (const w of Object.keys(boards).sort()) if (boards[w].some(g => !g.done && !g.off && TEAMS[g.home] && TEAMS[g.away] && now - Date.parse(g.start) < 24 * 3600e3)) return +w; return null; }
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], spell = (t) => KALSHI[t] || [t];
 export const kalshiCodes = (start, away, home) => { const d = etDay(start), h = `${d.slice(2, 4)}${MON[+d.slice(4, 6) - 1]}${d.slice(6)}`; return spell(away).flatMap(a => spell(home).map(b => h + a + b)); };
 // Kalshi's stats, and one market -> { game, team, num, name, stat, row: [k, bid, ask] }. Both sides must be quoted and not too far apart.
@@ -26,7 +27,7 @@ const ROOF = { DET: 'dome', LV: 'dome', LAC: 'dome', LAR: 'dome', MIN: 'dome', N
 
 // props: { gameId: [[pid, stat, line, open]] } fresh ones only. kal: [quotes] or null. wx: { gameId: { wind, temp, rain } }. prev: the last live file.
 export function buildLive({ base, boards, props = {}, injuries = null, kal = null, kalAt = null, wx = {}, prev = null, now = Date.now() }) {
-  const wk = pickWeek(boards); if (!wk) return null; const old = new Map((prev?.wk === wk ? prev.games : []).map(g => [g.id, g])), iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z'), P = base?.players || {};
+  const wk = pickWeek(boards, now); if (!wk) return null; const old = new Map((prev?.wk === wk ? prev.games : []).map(g => [g.id, g])), iso = new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z'), P = base?.players || {};
   const backs = new Map(); Object.entries(base?.teams || {}).forEach(([t, v]) => [...(v.cb || []), ...(v.saf || [])].forEach(c => { if (c[0]) backs.set(c[0], t); })); const teamOf = (x) => P[x.pid]?.t || backs.get(x.pid) || null, matters = (x) => !!P[x.pid] || backs.has(x.pid);
   const inj0 = injuries ? injuries.filter(matters).map(x => ({ ...x, team: teamOf(x) || x.team })) : prev?.inj || [], outNow = (teams) => inj0.filter(x => isOut(x.status) && teams.includes(x.team)).map(x => x.pid).sort((a, b) => a - b);
   const byCode = new Map(); (kal || []).forEach(q => { const a = byCode.get(q.game); if (a) a.push(q); else byCode.set(q.game, [q]); });
