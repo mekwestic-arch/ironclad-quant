@@ -11,7 +11,7 @@ Private NBA matchup and price board. Served by GitHub Pages from `main`.
 ## How it runs
 - `engine/core/` is the whole engine: plain functions with no network, used by the website, the jobs and the season replay alike.
 - `engine/jobs/nightly.mjs` (Nightly data): finished games, graded picks, ratings, rosters. Writes `data/season/`, `data/nights/`, `data/site/`.
-- `engine/jobs/live.mjs` (Lines and prices): tonight's games, DraftKings' lines through ESPN, Kalshi's and Novig's prices (both public, no key), injuries. Writes `live.json`, `nights/` and `now.json` to the `kalshi-live` branch every 5 to 15 minutes. Picks freeze at each tip.
+- `engine/jobs/live.mjs` (Lines and prices): tonight's games, DraftKings' lines through ESPN, Kalshi's and Novig's prices (both public, no key), injuries. Writes `live.json` and `nights/` to the `kalshi-live` branch every 5 to 15 minutes. Picks freeze at each tip.
 - If a job is late, the page reads ESPN by itself.
 - `watchdog.yml`: starts any of the jobs that GitHub skipped. Saves nothing.
 
