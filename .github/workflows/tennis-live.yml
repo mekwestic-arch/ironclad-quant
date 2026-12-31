@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/tennis-live.yml', 'tennis/engine/**']
+    paths: ['.github/workflows/tennis-live.yml', 'tennis/engine/**', 'tennis/app.json']
 
 permissions:
   contents: write
