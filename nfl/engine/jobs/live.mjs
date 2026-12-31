@@ -12,7 +12,7 @@ import { savedSlips, updateWeek } from '../core/week.mjs';
 import { trainedNumbers } from '../core/trained.mjs';
 import { readWeather, weatherUrl } from '../core/weather.mjs';
 import { etDay } from '../core/util.mjs';
-import { getJson, pool, readJson, sleep, writeJson } from './net.mjs';
+import { getJson, otherVersion, pool, readJson, sleep, writeJson } from './net.mjs';
 
 const KAPI = 'https://external-api.kalshi.com/trade-api/v2', MIN = 60e3, H = 3600e3, MAX_RUN = +(process.env.MAX_RUN_MIN || 335) * MIN, HEARTBEAT = 14 * MIN, AHEAD = 12 * H;
 export async function kalshiMarkets() { const all = []; for (const t of Object.keys(SERIES)) { let cur = ''; for (let p = 0; p < 15; p++) { const j = await getJson(`${KAPI}/markets?series_ticker=${t}&status=open&limit=1000${cur ? `&cursor=${encodeURIComponent(cur)}` : ''}`); all.push(...(j.markets || [])); cur = j.cursor; if (!cur) break; } } return all; }
@@ -27,7 +27,7 @@ export function addTrained(model, base, live, log = console.log) {
   } catch (e) { log('  note: trained numbers', e.message); live.games.forEach(g => { if (!g.lock) delete g.tr; }); return buildSlate(base, live); }
 }
 export async function reading({ base, prev, prevWeek, model = null, now = Date.now(), log = console.log }) {
-  const boards = await schedule(), wk = pickWeek(boards); if (!wk && prev?.games?.some(g => Date.parse(g.start) > now - 5 * H)) throw new Error('ESPN shows no games, but some are still to be played; trying again'); if (!wk) return { none: true }; const list = boards[wk].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
+  const boards = await schedule(), wk = pickWeek(boards, now), over = new Set(Object.values(boards).flat().filter(g => g.done || g.off).map(g => g.id)); if (!wk && prev?.games?.some(g => Date.parse(g.start) > now - 5 * H && !over.has(g.id))) throw new Error('ESPN shows no games, but some are still to be played; trying again'); if (!wk) return { none: true }; const list = boards[wk].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]), pre = list.filter(g => !started(g, now)), warn = [];
   const props = {}; await pool(pre, 4, async (g) => { const l = await fetchLines(g.id); if (l) props[g.id] = l; else warn.push(`no lines page ${g.id}`); });
   const injuries = parseInjuries(await getJson(`${SITE}/injuries`, { optional: true }) || { injuries: null }), markets = await kalshiMarkets().catch(e => { warn.push(`kalshi ${e.message}`); return null; }), kal = markets ? markets.map(quoteOf).filter(Boolean) : null;
   const wx = {}, wet = pre.filter(g => !g.indoor && !g.neutral && Date.parse(g.start) - now < 7 * 24 * H), fresh = prev?.wxAt && now - Date.parse(prev.wxAt) < 1.6 * H && prev.wk === wk; let wxAt = prev?.wk === wk ? prev.wxAt || null : null; if (!fresh && wet.length) { const j = await getJson(weatherUrl(wet.map(g => g.home)), { optional: true }); if (j) { Object.assign(wx, readWeather(j, wet)); wxAt = new Date(now).toISOString(); } else warn.push('no weather'); }
@@ -53,7 +53,7 @@ async function main() {
       fails = 0; const gap = r.next - now; console.log(`${r.live.at} week ${r.live.wk}: ${r.live.games.length} games (${r.pre} to come), ${r.plays} plays, ${r.live.inj.length} injuries, Kalshi ${r.quotes ?? 'failed'} quotes on ${r.matched} player stats, next kickoff in ${(gap / H).toFixed(1)} h`);
       if (!(gap < AHEAD)) { console.log('next game is more than 12 hours away; one reading is enough'); break; } wait = gap < 3 * H ? 5 * MIN : 15 * MIN;
     } catch (e) { fails++; console.log('failed:', e.stack || e.message); wait = (fails < 4 ? 2 : 5) * MIN; }   // an outage passes; giving up would leave nobody watching
-    if (process.env.ONCE) break; await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
+    if (process.env.ONCE) break; const v = otherVersion(root); if (v) { console.log(`version ${v} is out; the next run carries on with it`); break; } await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
   }
   if (fails >= 6) throw new Error(`the last ${fails} readings failed`);
 }

@@ -6,7 +6,8 @@ import { isNum, wkOf } from './util.mjs';
 export const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
 export const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events';
 export const oddsUrl = (id, page = 1) => `${CORE}/${id}/competitions/${id}/odds/100/propBets?limit=1000&page=${page}`;   // 100 = DraftKings (its football lines come without prices)
-export const weekUrl = (wk) => { const y = Math.floor(wk / 100), w = wk % 100; return `${SITE}/scoreboard?dates=${y}&seasontype=${w > 18 ? 3 : 2}&week=${w > 18 ? (w === 22 ? 5 : w - 18) : w}&limit=40`; };
+// The Super Bowl is ESPN's playoff week 4 since the 2026 season. Before that week 4 was the Pro Bowl and the Super Bowl week 5.
+export const weekUrl = (wk) => { const y = Math.floor(wk / 100), w = wk % 100; return `${SITE}/scoreboard?dates=${y}&seasontype=${w > 18 ? 3 : 2}&week=${w > 18 ? (w === 22 && y < 2026 ? 5 : w - 18) : w}&limit=40`; };
 export const nextWeek = (wk) => (wk % 100 >= 22 ? null : wk + 1);
 
 // ---------------------------------------------------------------- one week's schedule
@@ -47,6 +48,9 @@ export function parseSummary(s) {
   const o = (s.pickcenter || []).find(p => String(p.provider?.id) === '100') || s.pickcenter?.[0];
   return { id: String(s.header.id), start: c.date, home, away, neutral: !!c.neutralSite, state: st.type?.state || '', done: !!st.type?.completed, detail: st.type?.shortDetail || '', period: +st.period || 0, clock: clockSec(st.displayClock), score: [+h.score || 0, +a.score || 0], spread: homeSpread(o?.details, home, away), total: isNum(+o?.overUnder) && +o.overUnder > 0 ? +o.overUnder : null, wp: isNum(wp) ? wp : null, box: [...box.values()], names, wk: s.header?.season ? wkOf(+s.header.season.year, +s.header.season.type, +s.header.week || 1) : null };
 }
+// A game that is never played, or not within a week. One moved by a day or two still counts, so its legs wait. g: its game page, start: the
+// kickoff the bet was made for.
+export const calledOff = (g, start, now) => !!g && !g.done && (/cancell?ed/i.test(g.detail || '') || now - Date.parse(start) > 7 * 864e5);
 const clockSec = (t) => { const m = String(t || '').match(/^(\d+):(\d+)/); return m ? +m[1] * 60 + +m[2] : 0; };
 
 // ---------------------------------------------------------------- DraftKings lines (no prices for football)
