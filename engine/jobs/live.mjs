@@ -12,7 +12,7 @@ import { dayOf, updateDays } from '../core/day.mjs';
 import { readWeather, weatherUrl } from '../core/weather.mjs';
 import { CITY } from '../core/events.mjs';
 import { HOUR, MIN, iso } from '../core/util.mjs';
-import { getJson, readJson, sleep, writeJson } from './net.mjs';
+import { getJson, otherVersion, readJson, sleep, writeJson } from './net.mjs';
 import { meetings, unzip } from './state.mjs';
 
 const KAPI = 'https://external-api.kalshi.com/trade-api/v2', MAX_RUN = +(process.env.MAX_RUN_MIN || 335) * MIN, HEARTBEAT = 29 * MIN;
@@ -48,7 +48,7 @@ async function main() {
       fails = 0; const gap = r.next - now; console.log(`${r.live.at}: ${r.live.matches.length} matches, ${r.on} on now, ${r.priced} priced and to come, Kalshi ${r.quotes ?? 'failed'} matches, next start in ${Number.isFinite(gap) ? `${(gap / HOUR).toFixed(1)} h` : 'more than 5 days'}`);
       if (!r.on && !(gap < 14 * HOUR)) { console.log('nothing for the next 14 hours; one reading is enough'); break; } wait = gap < HOUR ? 10 * MIN : 15 * MIN;
     } catch (e) { fails++; console.log('failed:', e.stack || e.message); wait = (fails < 4 ? 2 : 5) * MIN; }   // an outage passes; giving up would leave nobody watching
-    if (process.env.ONCE) break; await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
+    if (process.env.ONCE) break; const v = otherVersion(root); if (v) { console.log(`version ${v} is out; the next run carries on with it`); break; } await sleep(Math.min(wait, Math.max(0, MAX_RUN - (Date.now() - t0)) + 1000));
   }
   if (fails >= 6) throw new Error(`the last ${fails} readings failed`);
 }

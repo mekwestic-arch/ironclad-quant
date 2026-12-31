@@ -179,5 +179,8 @@ with sync_playwright() as p:
                     t = pg.evaluate("([k, id]) => new Promise(ok => { const { set } = window.__ic; set({ sheet: { k, id } }); setTimeout(() => ok(document.querySelector('.sheet')?.innerText || ''), 22); })", [k, str(i)])
                     if len(t) < 80 or re.search(BAD, t): bad.append((k, i, (re.search(r'.{0,50}(' + BAD + r').{0,40}', t) or [t[:80]])[0]))
             check(f'{len(sides)} match pages and {len(pl)} player pages read clean', not bad, bad[:6]); check('no errors', not pg.errors, pg.errors[:2]); pg.context.close()
+    print('links that were cut on the way, or lead nowhere')
+    for h in ('#today/p/%E0%A4%A', '#x/%/%', '#today/p/constructor', '#today/m/__proto__.0', '#today/p/m99999999'):
+        pg = new(path=h); pg.wait_for_timeout(1500); check(f'opens from {h}', not pg.errors and 'hit a problem' not in pg.inner_text('body') and len(pg.inner_text('main')) > 200, (pg.errors, pg.inner_text('body')[:200])); pg.context.close()
     b.close()
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(1 if OK[1] else 0)
