@@ -28,7 +28,7 @@ export function readyNow() { const left = openSlate(); if (!left?.plays.length) 
 export function longNow() { const left = openSlate(); if (!left?.plays.length) return []; const on = openGames(), a = longShots(S.slate).filter(p => on.has(p.gid)), have = new Set(a.map(p => p.pid)), b = on.size < S.slate.games.length ? longShots(left).filter(p => !have.has(p.pid)).map(p => ({ ...p, extra: true })) : [], by = (x, y) => y.leg.p - x.leg.p; return [...a.sort(by), ...b.sort(by)].slice(0, 8); }
 // The slips saved before the night's first games: the ones that get graded.
 export function savedReady() {
-  const sl = S.slate, m = S.saved?.day === sl?.day ? S.saved.slips || {} : {}; if (!sl) return []; const name = (pid) => S.base?.players[pid]?.n || 'Player';
+  const sl = S.slate; if (!sl) return []; const m = S.saved?.day === sl.day ? S.saved.slips || {} : {}; const name = (pid) => S.base?.players[pid]?.n || 'Player';
   return SLIP_ORDER.filter(k => m[k]).map(k => ({ key: k, ...m[k], legs: m[k].legs.map(([pid, st, q, p, src, gid]) => { const g = sl.games.find(x => x.id === gid), l = { id: `${gid}|${pid}|${st}|${q}`, gid, pid, s: st, k: q, p, src, n: name(pid), t: S.base?.players[pid]?.t, start: g?.start || null, day: sl.day }, now = progress(l); return !g ? { ...l, void: true } : now?.out ? { ...l, void: true } : now?.hit != null ? { ...l, hit: now.hit, v: now.v } : l; }) }));
 }
 

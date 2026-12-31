@@ -304,5 +304,12 @@ console.log(JSON.stringify(best))"""
         net = Net(); net.live = copy.deepcopy(net.live); pk = [x for x in lk if x['s'] in ('PTS', 'REB', 'AST', 'P+A', 'P+R')][:4]; net.live['hold'] = {'d': net.live['day'], 'at': net.live['at'], 'games': [], 'gone': {}, 'picks': [[x['gid'], x['pid'], x['s'], x['k']] for x in pk] + [[pk[0]['gid'], 999999, 'PTS', 15]]}
         pg = new(net, size=size, touch=touch); ready(pg); pg.click('.seg button:has-text("Likely")'); pg.wait_for_timeout(250); t = pg.inner_text('main'); check('shows exactly the settled picks', pg.locator('.play').count() == 4 and all(x['n'] in t for x in pk), t[:300]); check('says so, and names the one that is missing', 'Settled at' in t and 'Not up right now' in t and 'line pulled for now' in t, t[:500]); check('the main line is marked', 'Main line, much harder to hit' in t); check('fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
         pg.click('button:has-text("Put all 4 in a slip")'); pg.wait_for_timeout(250); d_ = pg.evaluate('window.__ic.S.user.draft.map(l => [l.gid, l.pid, l.s, l.k])'); check('every leg at its Likely number', sorted(map(str, d_)) == sorted(str([x['gid'], x['pid'], x['s'], x['k']]) for x in pk), d_); pg.click('button:has-text("Open your slip")'); pg.wait_for_timeout(250); check('and the slip is there', all(x['n'] in pg.inner_text('main') for x in pk)); check('no errors', not pg.errors, pg.errors); pg.context.close()
+    print('18. every page opened directly, before its data is in')
+    for size, touch in (((390, 844), True), ((1440, 900), False)):
+        for tab in ('tonight', 'players', 'defense', 'slips', 'record', 'more', 'ideas'):
+            pg = new(size=size, touch=touch, path='#' + tab); pg.wait_for_timeout(900); check(f'{tab} opens directly', 'hit a problem' not in pg.inner_text('main') and not pg.evaluate('(window.__icErrors || []).length'), pg.inner_text('main')[:120]); pg.close()
+        net = Net(); net.down = {'raw stalls', 'espn'}
+        for tab in ('tonight', 'players', 'defense', 'slips', 'record', 'more', 'ideas'):
+            pg = new(net, size=size, touch=touch, path='#' + tab); pg.wait_for_timeout(500); check(f'{tab} waits for slow data', 'hit a problem' not in pg.inner_text('main') and not pg.evaluate('(window.__icErrors || []).length'), pg.inner_text('main')[:120]); pg.close()
     b.close()
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(1 if OK[1] else 0)
