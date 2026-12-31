@@ -1,5 +1,5 @@
 // Loading and refreshing. The heavy work is done by jobs on GitHub; if one of them is late, the site reads the free ESPN pages itself.
-import { SITE, oddsUrl, parseInjuries, parseProps, parseScoreboard, parseSummary, statOf, B } from '../../engine/core/espn.mjs';
+import { SITE, calledOff, oddsUrl, parseInjuries, parseProps, parseScoreboard, parseSummary, statOf, B } from '../../engine/core/espn.mjs';
 import { buildLive, carry, pickDay, started } from '../../engine/core/feed.mjs';
 import { savedPicks, savedSlips } from '../../engine/core/night.mjs';
 import { buildSlate } from '../../engine/core/slate.mjs';
@@ -46,7 +46,7 @@ export function rebuild() {
 // ESPN directly: schedule, DraftKings lines, injuries. Same code as the GitHub job.
 async function selfRefresh() {
   const now = Date.now(), t = etDay(now), boards = {}; await Promise.all([-1, 0, 1, 2, 3].map(async n => { const d = addDays(t, n); boards[d] = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`, { tries: 3 })); }));
-  const day = pickDay(boards); if (!day) return null; const pre = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away] && !started(g, now)), props = {}, q = [...pre];
+  const day = pickDay(boards, now); if (!day) return null; const pre = boards[day].filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away] && !started(g, now)), props = {}, q = [...pre];
   await Promise.all(Array.from({ length: 4 }, async () => { while (q.length) { const g = q.shift(); try { const items = []; let p = 1, n = 1; do { const j = await getJson(oddsUrl(g.id, p), { tries: 3 }); items.push(...(j.items || [])); n = j.pageCount || 1; p++; } while (p <= n && p < 6); props[g.id] = parseProps(items); } catch { /* keep the older lines */ } } }));
   let injuries = null; try { injuries = parseInjuries(await getJson(`${SITE}/injuries`, { tries: 3 })); } catch { /* keep */ }
   return carry(S.live, { ...buildLive({ base: S.base, boards, props, injuries: injuries?.length ? injuries : null, prev: S.live, now }), self: true });
@@ -108,7 +108,7 @@ function lookedAt() {
   return need;
 }
 export async function loadBox(gid) {
-  try { const s = parseSummary(await getJson(`${SITE}/summary?event=${gid}`, { timeout: 20000 })); if (!s) return null; const box = { at: Date.now(), done: s.done, state: s.state, home: s.home, away: s.away, score: s.score, by: new Map(s.box.map(r => [r[B.pid], r])), out: new Set(s.dnp.map(d => d[0])) }; S.boxes.set(gid, box); ping(); return box; } catch { return null; }
+  try { const s = parseSummary(await getJson(`${SITE}/summary?event=${gid}`, { timeout: 20000 })); if (!s) return null; const box = { at: Date.now(), done: s.done, state: s.state, start: s.start, detail: s.detail, home: s.home, away: s.away, score: s.score, by: new Map(s.box.map(r => [r[B.pid], r])), out: new Set(s.dnp.map(d => d[0])) }; S.boxes.set(gid, box); ping(); return box; } catch { return null; }
 }
 export const liveStat = (gid, pid, s) => { const r = S.boxes.get(gid)?.by.get(pid); return r ? { v: statOf(r, s), min: r[B.min], pf: r[B.pf], side: r[B.side] } : null; };
 
@@ -119,8 +119,8 @@ export async function settle() {
   const gids = [...new Set(items.map(l => l.gid))].slice(0, 12); if (!gids.length && !needClose(u).length) return; settling = true; let hit = false;
   try {
     for (const gid of gids) {
-      let b = S.boxes.get(gid); if (!b?.done) b = await loadBox(gid); if (!b?.done) continue;
-      items.filter(l => l.gid === gid).forEach(l => { const r = b.by.get(l.pid); hit = true; if (!r) { l.void = true; return; } l.v = statOf(r, l.s); l.hit = l.side === 'U' ? l.v < l.k : l.v >= l.k; });
+      let b = S.boxes.get(gid); if (!b?.done) b = await loadBox(gid); if (!b) continue;
+      items.filter(l => l.gid === gid).forEach(l => { if (!b.done) { if (calledOff(b, l.start, now)) { l.void = true; hit = true; } return; } const r = b.by.get(l.pid); hit = true; if (!r) { l.void = true; return; } l.v = statOf(r, l.s); l.hit = l.side === 'U' ? l.v < l.k : l.v >= l.k; });
     }
     for (const day of [...new Set(needClose(u).map(r => r.day))].slice(0, 3)) { let n = null; try { n = await getJson(`${RAW}nights/${day}.json`); } catch { /* maybe tomorrow */ } needClose(u).filter(r => r.day === day).forEach(r => { r.tried = (r.tried || 0) + 1; const q = kalshiAt(n?.games?.[r.gid]?.kal?.[`${r.pid}|${r.s}`], r.k, r.s); if (q) r.close = +q.p.toFixed(4); hit = true; }); }
     u.slips.forEach(s => { if (s.done) return; const L = s.legs; if (L.every(l => l.hit != null || l.void)) { const real = L.filter(l => !l.void); s.done = true; s.hit = real.length ? real.every(l => l.hit) : null; hit = true; } else if (s.hit == null && L.some(l => l.hit === false)) { s.hit = false; hit = true; } });

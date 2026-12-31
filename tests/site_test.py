@@ -311,5 +311,32 @@ console.log(JSON.stringify(best))"""
         net = Net(); net.down = {'raw stalls', 'espn'}
         for tab in ('tonight', 'players', 'defense', 'slips', 'record', 'more', 'ideas'):
             pg = new(net, size=size, touch=touch, path='#' + tab); pg.wait_for_timeout(500); check(f'{tab} waits for slow data', 'hit a problem' not in pg.inner_text('main') and not pg.evaluate('(window.__icErrors || []).length'), pg.inner_text('main')[:120]); pg.close()
+    print('19. mistakes found in the Dec 31 check')
+    # Novig answers only for the kinds of props it is asked about, so the page has to ask for all of them
+    TYPE = {'PTS': 'POINTS', 'REB': 'REBOUNDS', 'AST': 'ASSISTS', '3PM': 'THREE_POINTERS_MADE', 'P+A': 'POINTS_ASSISTS', 'P+R': 'POINTS_REBOUNDS', 'PRA': 'POINTS_REBOUNDS_ASSISTS', 'R+A': 'REBOUNDS_ASSISTS'}; asked = []
+    def novig(route):
+        kinds = re.search(r'marketType=([\w,%]+)', route.request.url)[1].replace('%2C', ',').split(','); asked.append(set(kinds)); items = []
+        for g in LIVE['games']:
+            for m in g['main']:
+                pid, st, line = str(m[0]), m[1], m[2]
+                if TYPE.get(st) not in kinds or pid not in BASE['players']: continue
+                n = BASE['players'][pid]['n']; items.append({'marketType': TYPE[st], 'status': 'OPEN', 'strike': f'{line}', 'description': f'{n} {line} {TYPE[st]}', 'startsTs': int(time.mktime(time.strptime(g['start'][:16], '%Y-%m-%dT%H:%M')) - time.timezone) * 1000, 'fee': {'coefficient': '0.03'}, 'outcomes': [{'name': f'Over {line}', 'outcomeId': 'o', 'bid': {'price': '0.45', 'qty': '100'}}, {'name': f'Under {line}', 'outcomeId': 'u', 'bid': {'price': '0.48', 'qty': '100'}}]})
+        route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=json.dumps({'items': items}))
+    net = Net(); net.novig = novig; pg = new(net); ready(pg); pg.wait_for_timeout(1200); got = pg.evaluate("[...new Set(window.__ic.S.slate.games.flatMap(g => Object.keys(g.nov || {}).map(k => k.split('|')[1])))]"); sells = sorted({m[1] for g in LIVE['games'] for m in g['main'] if m[1] in TYPE})
+    check('asks Novig for every kind of prop', asked and asked[-1] == set(TYPE.values()), asked[-1:]); check('and shows them all', sorted(got) == sells and '3PM' in sells and 'PRA' in sells, (sorted(got), sells)); pg.context.close()
+    # a game that is called off, moved to another day, or simply hasn't finished
+    net = Net(); pg = new(net); ready(pg); K_ = [k for k in G][:4]; day = '2026-12-26T01:00:00Z'; leg = lambda k: {'gid': G[k]['id'], 'pid': next(int(m[0]) for m in G[k]['main']), 's': 'PTS', 'k': 10, 'p': .5, 'side': 'O', 'start': G[k]['start'], 'day': '20261225', 'n': k, 'id': k, 'hit': None, 'v': None}
+    def state(k, **t): x = summary(k, {}); x['header']['competitions'][0]['status']['type'].update(t); return x
+    net.summaries[G[K_[0]]['id']] = state(K_[0], state='post', completed=False, shortDetail='Postponed'); moved = state(K_[1], state='pre', completed=False, shortDetail='2/3 - 7:30 PM EST'); moved['header']['competitions'][0]['date'] = '2027-02-04T00:30Z'; net.summaries[G[K_[1]]['id']] = moved; net.summaries[G[K_[2]]['id']] = state(K_[2], state='in', completed=False, shortDetail='4th'); net.summaries[G[K_[3]]['id']] = state(K_[3], state='pre', completed=False, shortDetail='Delayed')
+    pg.evaluate("(L) => { const u = window.__ic.S.user; u.slips = L.map((l, i) => ({ id: 's' + i, at: 'x', name: 's' + i, stake: 5, pay: 2, p: .5, legs: [l], hit: null, done: false })); window.__ic.set({}); }", [leg(k) for k in K_]); later(pg, day); pg.evaluate('window.__ic.S.boxes.clear()'); pg.evaluate('window.__ic.settle()'); pg.wait_for_timeout(900); u = pg.evaluate('window.__ic.S.user.slips'); got = {x['id']: (bool(x['legs'][0].get('void')), x['done']) for x in u}
+    check('postponed: the leg drops out', got['s0'] == (True, True), got); check('moved to February: drops out too', got['s1'] == (True, True), got); check('still being played: waits', got['s2'] == (False, False), got); check('a late start: waits', got['s3'] == (False, False), got); later(pg, '2026-12-30T12:00:00Z'); pg.evaluate('window.__ic.S.boxes.clear()'); pg.evaluate('window.__ic.settle()'); pg.wait_for_timeout(900); check('never finished: drops out after four days', pg.evaluate('window.__ic.S.user.slips.every(s => s.done)')); check('no errors', not pg.errors, pg.errors); pg.context.close()
+    # a night without any game, and days between games: only games still ahead are named
+    net = Net(); net.live = dict(copy.deepcopy(net.live), games=[]); pg = new(net); pg.wait_for_timeout(1500); t = pg.inner_text('main'); check('an empty night is said plainly', 'hit a problem' not in t and 'No games soon' in t, t[:300]); pg.context.close()
+    net = Net(); net.live = copy.deepcopy(net.live); [g.update(lock=1) for g in net.live['games']]; net.boards = {'20261225': board({k: dict(state='post', period=4, score=(110, 100), detail='Final', done=True) for k in G})}; pg = new(net, when='2026-12-27T20:00:00Z'); pg.wait_for_timeout(1800)
+    pg.evaluate("(() => { const i = window.__ic, g = (d, start) => ({ d, start, away: 'NYK', home: 'MIA' }); i.S.base.sched = [g('20261226', '2026-12-26T18:00Z'), g('20261227', '2026-12-27T18:00Z'), g('20270102', '2027-01-03T00:30Z')]; i.set({}); })()"); pg.wait_for_timeout(200); t = pg.inner_text('.top'); check('names the next games, not past ones', 'Next games: Saturday, January 2' in t, t); check('no errors', not pg.errors, pg.errors); pg.context.close()
+    # links that were cut on the way, or lead nowhere
+    for h in ('#tonight/p/%E0%A4%A', '#x/%/%', '#tonight/t/constructor', '#constructor/p/1', '#tonight/p/999999'):
+        pg = new(path=h); ready(pg); check(f'opens from {h}', not pg.errors and 'hit a problem' not in pg.inner_text('body'), pg.errors); pg.context.close()
+    pg = new(); ready(pg); TAB(pg, 'More'); pg.fill('input[aria-label="Your question"]', 'how much should I bet'); pg.click('button:has-text("Ask")'); pg.wait_for_timeout(300); t = pg.inner_text('main'); check('answers point only at things that exist', 'What could happen' not in t and 'only use money you can lose' in t and 'Novig check' not in t, t[:400]); pg.context.close()
     b.close()
 print(f'{OK[0]} passed, {OK[1]} failed'); sys.exit(1 if OK[1] else 0)

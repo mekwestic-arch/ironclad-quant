@@ -1,7 +1,7 @@
 // Every night on GitHub: add the finished games, grade the night's picks, and rebuild the files the site loads.
 import fs from 'node:fs'; import path from 'node:path';
 import { SITE, parseScoreboard } from '../core/espn.mjs'; import { TEAMS } from '../core/teams.mjs'; import { addDays, etDay, seasonOf } from '../core/util.mjs'; import { closeNight } from '../core/night.mjs';
-import { compile } from './compile.mjs'; import { fetchRosters, fetchSeason } from './fetch_season.mjs'; import { getJson, listDays, pool, readJson, writeJson } from './net.mjs';
+import { compile, recordsOf } from './compile.mjs'; import { fetchRosters, fetchSeason } from './fetch_season.mjs'; import { getJson, listDays, pool, readJson, writeJson } from './net.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), at = (...p) => path.join(root, ...p), now = Date.now(), today = etDay(now), year = seasonOf(today), liveDir = path.resolve(process.env.LIVE_DIR || 'live');
 const got = await fetchSeason(root, now); console.log(JSON.stringify(got)); if (got.failed > 8 && got.failed > got.added / 4) throw new Error('too many game pages failed; keeping the old files');
@@ -13,7 +13,7 @@ for (const d of listDays(path.join(liveDir, 'nights')).filter(d => d < today)) {
 }
 const nights = {}; listDays(at('data/nights')).filter(d => seasonOf(d) === year).forEach(d => { const c = closeNight(readJson(at('data/nights', `${d}.json`))); if (c) nights[d] = { ...c, kal: undefined }; });
 await fetchRosters(root);
-const sched = (await pool(Array.from({ length: 9 }, (_, i) => addDays(today, i)), 4, async (d) => parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`, { optional: true }) || {}).filter(g => !g.off && !g.done && TEAMS[g.home] && TEAMS[g.away]).map(g => ({ d, start: g.start, away: g.away, home: g.home })))).flat();
-const out = compile(root, { now, sched, nights }); if (!out && !sched.length && !got.added) { console.log('the season has not started; nothing to build'); process.exit(0); } if (!out || Object.keys(out.base.teams).length !== 30 || Object.keys(out.base.players).length < (today < `${year}1105` ? 300 : 380)) throw new Error('the new files look incomplete; not saving');
+const pages = (await pool(Array.from({ length: 9 }, (_, i) => addDays(today, i)), 4, async (d) => parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`, { optional: true }) || {}).filter(g => !g.off && TEAMS[g.home] && TEAMS[g.away]).map(g => ({ ...g, d })))).flat(), sched = pages.filter(g => !g.done).map(g => ({ d: g.d, start: g.start, away: g.away, home: g.home }));
+const out = compile(root, { now, sched, nights, recs: recordsOf(pages) }); if (!out && !sched.length && !got.added) { console.log('the season has not started; nothing to build'); process.exit(0); } if (!out || Object.keys(out.base.teams).length !== 30 || Object.keys(out.base.players).length < (today < `${year}1105` ? 300 : 380)) throw new Error('the new files look incomplete; not saving');
 // Nothing new but the time of day? Put the old file back, so the repo doesn't grow for no reason.
 for (const f of ['base', 'logs', 'record', 'lab']) { const file = at('data/site', `${f}.json`), old = process.env.KEEP ? readJson(path.join(process.env.KEEP, `${f}.json`)) : null; if (!old) continue; const strip = (j) => JSON.stringify({ ...j, at: 0 }), cur = readJson(file); if (strip(old) === strip(cur) && now - Date.parse(old.at) < 20 * 3600e3) fs.copyFileSync(path.join(process.env.KEEP, `${f}.json`), file); }

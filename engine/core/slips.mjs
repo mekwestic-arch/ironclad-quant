@@ -2,8 +2,8 @@
 // stats from the same player do, so same-game legs are simulated together instead of multiplied.
 import { clamp, invNorm } from './util.mjs';
 export { invNorm };
-const ORDER = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA'];
-const SAME = [[1, .27, .16, .66, .96, .95, .92], [.27, 1, .19, .11, .31, .55, .56], [.16, .19, 1, .09, .41, .20, .41], [.66, .11, .09, 1, .63, .61, .58], [.96, .31, .41, .63, 1, .93, .96], [.95, .55, .20, .61, .93, 1, .97], [.92, .56, .41, .58, .96, .97, 1]];
+const ORDER = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA', 'R+A'];
+const SAME = [[1, .27, .16, .66, .96, .95, .92, .28], [.27, 1, .19, .11, .31, .55, .56, .85], [.16, .19, 1, .09, .41, .20, .41, .70], [.66, .11, .09, 1, .63, .61, .58, .13], [.96, .31, .41, .63, 1, .93, .96, .45], [.95, .55, .20, .61, .93, 1, .97, .54], [.92, .56, .41, .58, .96, .97, 1, .66], [.28, .85, .70, .13, .45, .54, .66, 1]];
 export function rho(a, b, team = () => null) {
   if (a.gid !== b.gid) return 0; const i = ORDER.indexOf(a.s), j = ORDER.indexOf(b.s);
   if (a.pid === b.pid) return i < 0 || j < 0 ? 0.3 : i === j ? 0.98 : SAME[i][j];
@@ -15,8 +15,8 @@ export function rho(a, b, team = () => null) {
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 function gauss(r) { let u = 0; while (u < 1e-12) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
-export function chanceGroup(legs, team) {                   // legs from one game
-  if (legs.length === 1) return legs[0].p; const n = legs.length, R = legs.map((a, i) => legs.map((b, j) => (i === j ? 1 : rho(a, b, team)))), flat = legs.reduce((s, l) => s * l.p, 1);
+export function chanceGroup(list, team) {                   // legs from one game. Always in the same order, so a slip built the other way round shows the same chance
+  if (list.length === 1) return list[0].p; const legs = [...list].sort((a, b) => (a.id < b.id ? -1 : 1)), n = legs.length, R = legs.map((a, i) => legs.map((b, j) => (i === j ? 1 : rho(a, b, team)))), flat = legs.reduce((s, l) => s * l.p, 1);
   if (R.every((row, i) => row.every((v, j) => i === j || Math.abs(v) < 0.001))) return flat;
   const L = Array.from({ length: n }, () => new Array(n).fill(0)); for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) { let s = R[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k]; L[i][j] = i === j ? Math.sqrt(Math.max(s, 1e-6)) : s / L[j][j]; }
   const cut = legs.map(l => invNorm(clamp(1 - l.p, 1e-6, 1 - 1e-6))), r = rng(hash(legs.map(l => l.id).sort().join())), N = 24000, z = new Array(n); let hit = 0;

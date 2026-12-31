@@ -1,6 +1,6 @@
 // One small store. Everything on screen is drawn from S; change it with set() and the page redraws.
 import { useEffect, useState } from 'preact/hooks';
-export const VERSION = '4.13.0';
+export const VERSION = '4.13.1';
 export const S = {
   base: null, live: null, slate: null, scores: new Map(), boxes: new Map(), record: null, lab: null, logs: null, night: null, reg: null, novig: null, paper: null,
   phase: 'loading', note: '', busy: false, now: Date.now(),
@@ -19,7 +19,9 @@ export function toast(text, undo = null) { clearTimeout(toastTimer); set({ toast
 // ---------------------------------------------------------------- where you are (Back closes an open sheet, like any app)
 export const TABS = ['tonight', 'players', 'defense', 'slips', 'record', 'more'];
 const PAGES = [...TABS, 'ideas'];          // the Idea Lab has its own page, opened from Record and More
-const readHash = () => { const [t, k, id] = location.hash.replace(/^#/, '').split('/'); return { tab: PAGES.includes(t) ? t : 'tonight', sheet: k && id ? { k, id: decodeURIComponent(id) } : null }; };
+// A link that got cut or mangled on the way opens the page without the sheet, not a blank screen.
+const plain = (s) => { try { const v = decodeURIComponent(s || ''); return v in {} ? '' : v; } catch { return ''; } };
+const readHash = () => { const [t, k, x] = location.hash.replace(/^#/, '').split('/'), id = plain(x); return { tab: PAGES.includes(t) ? t : 'tonight', sheet: k && id ? { k, id } : null }; };
 const hashOf = (tab, sheet) => `#${tab}${sheet ? `/${sheet.k}/${encodeURIComponent(sheet.id)}` : ''}`;
 // The screen changes at once. The browser's own history follows one step at a time, because its Back takes a moment, so a quick tap after closing something is never undone.
 let under = [], back = 0; const scroll = {}, steps = [];

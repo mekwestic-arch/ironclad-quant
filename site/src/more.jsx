@@ -38,7 +38,7 @@ const WORDS = [
   ['On trial', 'The idea was written down first, and only games after that day count for or against it.'],
   ['Practice money', 'Play-money bets on Novig’s paper exchange. No real money moves.'],
   ['On paper', 'Practice bets the site keeps score of. No money moves.'],
-  ['Does this beat the books?', 'Not yet. At closing prices Matchups and Likely are a little behind this season, and Long shots are ahead on a handful of big hits, which can be luck. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and the Novig check are for.']
+  ['Does this beat the books?', 'Not yet. At closing prices Matchups and Likely are a little behind this season, and Long shots are ahead on a handful of big hits, which can be luck. Soft matchups really do change how players perform, but the prices already know it. The way to come out ahead is paying less than the real chance, which is what “up to” and Novig\'s price on each card are for.']
 ];
 const LOOKS = [['apple', 'Standard'], ['courtside', 'Courtside'], ['terminal', 'Terminal'], ['night', 'Starry night']];
 function Data() {

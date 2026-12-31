@@ -19,6 +19,9 @@ export const sdOf = (a) => { if (a.length < 2) return 0; const m = mean(a); retu
 // Dates are 'YYYYMMDD' in US Eastern time: the NBA's own calendar day.
 const ET = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const etDay = (t) => ET.format(new Date(t)).replaceAll('-', '');
+// A clock time in New York on that day, right in summer time too.
+const ETH = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' });
+export const etTime = (k, hour) => { const t = Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8), hour + 5); return t - (+ETH.format(t) - hour) * 3600e3; };
 export const addDays = (k, n) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) + n)).toISOString().slice(0, 10).replaceAll('-', '');
 export const dayGap = (a, b) => Math.round((Date.UTC(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8)) - Date.UTC(+b.slice(0, 4), +b.slice(4, 6) - 1, +b.slice(6, 8))) / 864e5);
 export const seasonOf = (k) => (+k.slice(4) >= 901 ? +k.slice(0, 4) : +k.slice(0, 4) - 1);   // 20261224 -> 2026 (the 2026-27 season)

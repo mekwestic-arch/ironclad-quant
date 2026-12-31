@@ -8,7 +8,7 @@ import { idbGet, idbPut, save, uid } from './user.js';
 const MIN = 60e3, sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- real prices, read right now
-const MINE = ['POINTS', 'REBOUNDS', 'ASSISTS', 'POINTS_ASSISTS', 'POINTS_REBOUNDS'];
+const MINE = Object.keys(NOVIG_STAT);                        // the same kinds the job reads, or a refresh would empty the threes
 async function list(host, q) { const all = []; let cur = ''; for (let p = 0; p < 6; p++) { const r = await fetch(`${host}?league=NBA&eventStatus=OPEN_PREGAME&${q}&limit=5000${cur ? `&after=${encodeURIComponent(cur)}` : ''}`, { signal: AbortSignal.timeout?.(25000) }); if (!r.ok) throw new Error(`Novig ${r.status}`); const j = await r.json(); all.push(...(j.items || [])); cur = j.next; if (!cur) break; } return all; }
 let reading = false, readAt = 0;
 export async function readNovig(force = false) {

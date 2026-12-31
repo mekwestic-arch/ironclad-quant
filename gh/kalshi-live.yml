@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/kalshi-live.yml', 'engine/jobs/live.mjs', 'scripts/kalshi_live.mjs']
+    paths: ['.github/workflows/kalshi-live.yml', 'engine/jobs/live.mjs', 'scripts/kalshi_live.mjs', 'app.json']
 
 permissions:
   contents: write
