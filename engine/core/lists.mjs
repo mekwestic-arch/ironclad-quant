@@ -8,9 +8,9 @@ import { KINDS, LADDER_MIN, likelyRung, scoreOf } from './slate.mjs';
 export const MATCH_MIN_RANK = 19, LIKELY_MIN_RANK = 15, MIN_MINUTES = 22, MIN_TONIGHT = 20;   // his recent average, and what he is expected to play tonight
 const SHARE = 0.4;
 // Players the owner can't rely on (from Dec 31, 2026). OFF: his own call, on no list at all. Matchups also skips everyone whose points swing as
-// much as theirs from game to game (over 36% of his average; Shai is at 22%, Derrick White at 38%). A Likely number has to be one he reached in
-// at least 4 of every 5 games this season, at a chance of 74% or better. Both need 8 games to go by; before that nothing is held against him.
-export const SURE_FROM = '20270101', OFF = new Set([3078576, 4432639]), MAX_SWING = 0.36, SURE_LOW = 0.74;   // Derrick White, Jabari Smith Jr.
+// much as theirs from game to game (over 36% of his average; Shai is at 22%, Derrick White at 38%). A Likely number has to be one he really
+// reaches: in 65% of his games this season if he is steady, 75% if his points swing that much, at a chance of 74% or better (base.mjs, "sure"). Both need 8 games to go by; before that nothing is held against him.
+export const SURE_FROM = '20270101', OFF = new Set([3078576, 4432639]), MAX_SWING = 0.36, SURE_LOW = 0.74, STEADY_NEED = 0.65, STREAKY_NEED = 0.75;   // Derrick White, Jabari Smith Jr.
 const sure = (S) => String(S.day) >= SURE_FROM;
 const steady = (S, p) => !sure(S) || (S.players.get(p.pid)?.pl.swing ?? 0) < MAX_SWING;
 export const onLists = (S, p) => !sure(S) || (!OFF.has(+p.pid) && steady(S, p));   // for the longer list of soft matchups too
