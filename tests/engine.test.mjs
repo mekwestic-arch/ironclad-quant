@@ -391,3 +391,10 @@ test('Unreliable players stay off the lists from SURE_FROM on', async () => {
   assert.deepEqual(who(L.matchups(mk(L.SURE_FROM))), [[1, 20], [4, 20]]);
   assert.ok(!L.longShots(mk(L.SURE_FROM)).some(p => p.pid === 3078576));
 });
+
+test('sure and swing: steady players get more room than streaky ones', async () => {
+  const { MAX_SWING, STEADY_NEED, STREAKY_NEED } = await import('../engine/core/lists.mjs'); const { playerFloor } = await import('../engine/core/base.mjs');
+  const steady = Array(20).fill(0).map((_, i) => 20 + (i % 5)), streaky = Array(20).fill(0).map((_, i) => (i % 2 ? 30 : 6 + (i % 5)));
+  for (const v of [steady, streaky]) { const { swing, at } = playerFloor(v), need = swing < MAX_SWING ? STEADY_NEED : STREAKY_NEED, k = at(v), share = (x) => v.filter(q => q >= x).length / v.length; assert.ok(share(k) >= need); assert.ok(share(k + 1) < need || !v.includes(k + 1)); }
+  assert.ok(playerFloor(steady).swing < MAX_SWING && playerFloor(streaky).swing > MAX_SWING);
+});
