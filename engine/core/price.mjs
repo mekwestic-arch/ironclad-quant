@@ -8,8 +8,11 @@ export const centsToAm = (c) => (c > 0 && c < 100 ? (c <= 50 ? `+${Math.round((1
 const safe = (p) => clamp(p, 0.004, 0.996);
 // Two-sided DraftKings line: split the margin evenly, then the small Over correction.
 export function dkTwoSided(over, under) { const a = implied(over), b = implied(under); return a && b ? expit(logit(safe(a / (a + b))) - 0.045) : null; }
-// Alternate lines only show an Over. Against Kalshi on 2,548 matching lines (Dec 23) the margin was a steady 0.28 on the log-odds scale.
-export function dkOneSided(over) { const a = implied(over); return a ? expit(logit(safe(a)) - 0.28) : null; }
+// Alternate lines only show an Over, and the margin in them isn't the same everywhere: smallest near even money, biggest on long shots and on
+// near-certainties. Measured against Kalshi's middle price on 67,196 matching numbers from Dec 25 to 31, 2026; the first four days alone give the
+// same curve as the last three. The flat 0.28 from before (2,548 numbers) read up to 3 points too low between 20 and 65%, and 2 too high near 90%.
+export const CURVE_FROM = '20270101';
+export function dkOneSided(over, day = CURVE_FROM) { const a = implied(over); if (!a) return null; const x = logit(safe(a)); return expit(x - (String(day) >= CURVE_FROM ? 0.157 + 0.019 * x + 0.0418 * x * x : 0.28)); }
 
 // The chance at a number k between two known ones, a = [k, p] and b = [k, p]. A straight line in log-odds reads a little high, a bell curve a
 // little low; their average was on target against Kalshi's own middle steps (20,000 of them) and Novig's prices.
@@ -28,12 +31,12 @@ export function kalshiAt(rows, k, stat) {
 }
 export const maxCents = (q) => (q ? Math.floor(100 * q.p - MARGIN[q.src] + 1e-9) : null);
 
-// All the "k or more" prices for one player and stat, lowest first. main = [line, over, under], miles = [[k, price]].
-export function ladder(stat, { main = null, miles = [], kal = null } = {}) {
+// All the "k or more" prices for one player and stat, lowest first. main = [line, over, under], miles = [[k, price]], day: the day of the game.
+export function ladder(stat, { main = null, miles = [], kal = null, day = undefined } = {}) {
   const out = new Map(), put = (k, q) => { if (q && q.p > 0.015 && q.p < 0.985 && k > 0 && !out.has(k)) out.set(k, { k, ...q }); };
   (kal || []).forEach(r => { const q = kalshiAt(kal, r[0], stat); if (q?.src === 'kal') put(r[0], q); });
   if (main && main[0] % 1 === 0.5) { const k = main[0] + 0.5, e = kalshiAt(kal, k, stat); put(k, e?.src === 'est' ? e : { p: dkTwoSided(main[1], main[2]), src: 'dk' }); }
-  miles.forEach(([k, price]) => put(k, kalshiAt(kal, k, stat) || { p: dkOneSided(price), src: 'alt' }));
+  miles.forEach(([k, price]) => put(k, kalshiAt(kal, k, stat) || { p: dkOneSided(price, day), src: 'alt' }));
   const a = [...out.values()].filter(q => isNum(q.p)).sort((x, y) => x.k - y.k); for (let i = 1; i < a.length; i++) if (a[i].p > a[i - 1].p) a[i].p = a[i - 1].p;   // more can never be likelier than less
   a.forEach(q => { q.max = maxCents(q); }); return a;
 }
@@ -50,7 +53,8 @@ export function readPrice(raw) {
   const n = parseFloat(s); if (Math.abs(n) >= 100) return +(n > 0 ? 10000 / (n + 100) : -n * 100 / (100 - n)).toFixed(1);
   if (/^[+-]/.test(s)) return null; const c = n < 1 ? n * 100 : n; return c >= 1 && c <= 99 ? +c.toFixed(1) : null;
 }
-export function judge(cents, q) { const gap = +(100 * q.p - cents).toFixed(1), need = MARGIN[q.src]; return { good: gap >= need - 1e-9, gap, need }; }
+// good: at or under the "up to" on the screen, which is in whole cents.
+export function judge(cents, q) { return { good: cents <= maxCents(q) + 1e-9, gap: +(100 * q.p - cents).toFixed(1), need: MARGIN[q.src] }; }
 
 // A payout typed by hand -> how many times the stake comes back: 3.2, 3.2x, +150, -110, 40¢. A bare number of 100 or more can be odds or a
 // multiple; the one nearer to the fair payout wins. Null when it can't be a payout.

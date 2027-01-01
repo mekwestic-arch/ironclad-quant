@@ -17,10 +17,10 @@ import { buildSeason } from '../core/season.mjs';
 import { fetchProps } from './fetch_season.mjs';
 import { getJson, listDays, otherVersion, pool, readJson, sleep, writeJson } from './net.mjs';
 import { NOVIG_STAT, NOVIG_URL } from '../core/novig.mjs';
-import { SERIES, buildDoc } from '../../scripts/kalshi_live.mjs';
+import { SERIES, UNOPENED, buildDoc } from '../../scripts/kalshi_live.mjs';
 
 const KAPI = 'https://external-api.kalshi.com/trade-api/v2', MIN = 60e3, H = 3600e3, MAX_RUN = +(process.env.MAX_RUN_MIN || 335) * MIN, HEARTBEAT = 14 * MIN, AHEAD = 14 * H;
-export async function kalshiMarkets() { const all = []; for (const t of Object.keys(SERIES)) { let cur = ''; for (let p = 0; p < 15; p++) { const j = await getJson(`${KAPI}/markets?series_ticker=${t}&status=open&limit=1000${cur ? `&cursor=${encodeURIComponent(cur)}` : ''}`); all.push(...(j.markets || [])); cur = j.cursor; if (!cur) break; } } return all; }
+export async function kalshiMarkets(get = getJson) { const all = []; for (const t of Object.keys(SERIES)) { let cur = ''; for (let p = 0; p < 15; p++) { const j = await get(`${KAPI}/markets?series_ticker=${t}&status=open&limit=1000${cur ? `&cursor=${encodeURIComponent(cur)}` : ''}`, UNOPENED.has(t) ? { optional: true, tries: 2 } : {}); if (!j) break; all.push(...(j.markets || [])); cur = j.cursor; if (!cur) break; } } return all; }
 // Novig's public list (no key). A page holds up to 5,000 markets; one call a page, a few calls every 5 to 15 minutes.
 export async function novigMarkets(now, get = getJson) { const all = []; let cur = ''; for (let p = 0; p < 8; p++) { const j = await get(`${NOVIG_URL}?league=NBA&eventStatus=OPEN_PREGAME&marketType=${Object.keys(NOVIG_STAT).join(',')}&startsBefore=${now + 40 * H}&limit=5000${cur ? `&after=${encodeURIComponent(cur)}` : ''}`, { tries: 2 }); all.push(...(j.items || [])); cur = j.next; if (!cur) break; } return all; }
 export async function schedule(now, days = 4) { const t = etDay(now), keys = [addDays(t, -1), ...Array.from({ length: days }, (_, i) => addDays(t, i))], out = {}; await pool(keys, 5, async (d) => { out[d] = parseScoreboard(await getJson(`${SITE}/scoreboard?dates=${d}`)); }); return out; }

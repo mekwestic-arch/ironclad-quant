@@ -10,4 +10,6 @@ const now = Date.parse('2026-12-25T12:00:00Z'), d = buildDoc([m('KXNBAPTS', 'Al 
   [{ code: '26DEC25SASNYK', start: '2026-12-25T17:00Z' }, { code: '26DEC25MIABOS', start: '2026-12-25T11:00Z' }], now);
 assert.deepEqual(Object.keys(d.games), ['26DEC25SASNYK'], 'started games are dropped');
 assert.deepEqual(d.games['26DEC25SASNYK'].q, { 'al horford|PRA': [[20, 50, 52]], 'al horford|PTS': [[10, 60, 65], [15, 20, 25]] });
+// the combined stats, from the day Kalshi opens them
+assert.deepEqual(quoteOf(m('KXNBAPA', 'Al Horford', 15, '0.41', '0.44')), { game: '26DEC25SASNYK', key: 'al horford|P+A', row: [15, 41, 44] }); assert.equal(quoteOf(m('KXNBAPR', 'Al Horford', 20, '0.41', '0.44')).key, 'al horford|P+R'); assert.equal(quoteOf(m('KXNBAPAPROT', 'Al Horford', 20, '0.41', '0.44')), null, 'the protected kind pays differently');
 console.log('kalshi live tests passed');
