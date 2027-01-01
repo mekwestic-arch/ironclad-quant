@@ -29,5 +29,5 @@ export function undersShown(S, saved, begun, mt = matchups(S)) {
 export const gradeUnders = (saved, value) => Object.entries(saved || {}).flatMap(([gid, rows]) => rows.map(([pid, s, k, p, , cost]) => { const v = value(gid, pid, s); return { gid, pid, s, k, p, cost, v, hit: v == null ? null : v < k }; }));
 export function undersStanding(nights) {
   const g = nights.flatMap(x => x.legs).filter(l => l.hit != null), hits = g.filter(l => l.hit).length, v = sum(g.map(l => l.p * (1 - l.p))), exp = sum(g.map(l => l.p));
-  return { nights: nights.filter(x => x.legs.some(l => l.hit != null)).length, n: g.length, hits, exp: +exp.toFixed(1), sd: +Math.sqrt(v).toFixed(1), by: Object.fromEntries(nights.map(x => [x.d, x.legs.map(l => [l.pid, l.s, l.k, +l.p.toFixed(3), '', l.v, l.gid])])) };
+  return { nights: nights.filter(x => x.legs.some(l => l.hit != null)).length, n: g.length, hits, exp: +exp.toFixed(1), sd: +Math.sqrt(v).toFixed(1), units: +sum(g.map(l => (l.hit ? 1 / Math.min(0.99, l.p + 0.02) - 1 : -1))).toFixed(1), by: Object.fromEntries(nights.map(x => [x.d, x.legs.map(l => [l.pid, l.s, l.k, +l.p.toFixed(3), '', l.v, l.gid])])) };
 }
