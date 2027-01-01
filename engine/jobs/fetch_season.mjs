@@ -4,6 +4,8 @@ import path from 'node:path';
 import { TEAMS } from '../core/teams.mjs';
 import { SITE, oddsUrl, parseProps, parseRoster, parseScoreboard, parseSummary } from '../core/espn.mjs';
 import { addDays, etDay, seasonOf } from '../core/util.mjs';
+import { buildSeason } from '../core/season.mjs';
+import { newSeason, noteCoaches } from '../core/steady.mjs';
 import { getJson, listDays, pool, readJson, writeJson } from './net.mjs';
 
 const LATER = 8;                       // days
@@ -33,10 +35,17 @@ export async function fetchSeason(root, now = Date.now(), { from = null, log = c
   });
   return { year, today, added, failed };
 }
+// Who coaches each team, from the same pages. A change is written down with its day.
+export function saveCoaches(root, heads, log = console.log, now = Date.now()) {
+  const f = path.join(root, 'data', 'site', 'coaches.json'), day = etDay(now), year = seasonOf(day); let doc = readJson(f); if (!doc) return; const was = JSON.stringify(doc);
+  if (doc.year < year && listDays(path.join(root, 'data/season', String(year))).length) { const dir = path.join(root, 'data/season', String(doc.year)), days = listDays(dir).map(d => readJson(path.join(dir, `${d}.json`))); if (days.length) doc = newSeason(doc, buildSeason(days), year, heads); }
+  doc = noteCoaches(doc, heads, day); if (JSON.stringify(doc) !== was) { writeJson(f, doc); log('coaches: a change saved'); }
+}
 export async function fetchRosters(root, log = console.log) {
-  const file = path.join(root, 'data', 'site', 'rosters.json'), old = readJson(file, { teams: {} }), teams = {}; let miss = 0;
-  await pool(Object.keys(TEAMS), 5, async (t) => { const j = await getJson(`${SITE}/teams/${TEAMS[t][0]}/roster`, { optional: true }), r = parseRoster(j); if (r.length >= 10) teams[t] = r.map(p => [p.pid, p.name, p.num, p.pos, p.htIn, p.wt, p.age]); else { miss++; if (old.teams[t]) teams[t] = old.teams[t]; } });
+  const file = path.join(root, 'data', 'site', 'rosters.json'), old = readJson(file, { teams: {} }), teams = {}, heads = {}; let miss = 0;
+  await pool(Object.keys(TEAMS), 5, async (t) => { const j = await getJson(`${SITE}/teams/${TEAMS[t][0]}/roster`, { optional: true }), r = parseRoster(j), c = j?.coach?.[0]; if (c?.lastName) heads[t] = `${c.firstName || ''} ${c.lastName}`.trim(); if (r.length >= 10) teams[t] = r.map(p => [p.pid, p.name, p.num, p.pos, p.htIn, p.wt, p.age]); else { miss++; if (old.teams[t]) teams[t] = old.teams[t]; } });
   const next = Object.fromEntries(Object.keys(teams).sort().map(t => [t, teams[t]])); if (Object.keys(teams).length === 30 && JSON.stringify(old.teams) !== JSON.stringify(next)) writeJson(file, { v: 1, at: new Date().toISOString(), teams: next });
+  try { saveCoaches(root, heads, log); } catch (e) { log(`note: coaches ${e.message}`); }
   log(`rosters: ${Object.keys(teams).length} teams, ${miss} not refreshed`); return Object.keys(teams).length;
 }
 if (import.meta.url === `file://${process.argv[1]}`) {

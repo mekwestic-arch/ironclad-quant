@@ -1,6 +1,6 @@
 // Season record: every night replayed with the site's own lists, plus the file behind "Test an idea".
 import { boxOf, gradeLeg, gradeSlip, nightLists, nightSlate, tally } from './replay.mjs';
-import { statOf } from './espn.mjs';
+import { B, statOf } from './espn.mjs';
 import { posOf } from './season.mjs';
 import { sum } from './util.mjs';
 import { novigAt } from './novig.mjs';
@@ -11,6 +11,7 @@ import { gradeMix, mixStanding } from './mix.mjs';
 import { addUp, gradeMinutes } from './minutes.mjs';
 import { gradeSurest, surestStanding } from './surest.mjs';
 import { gradeUnders, undersStanding } from './unders.mjs';
+import { steadyStanding } from './steady.mjs';
 
 export const RECORD_FROM = (year) => `${year}1101`;          // the first ten days have too little history to rank anyone
 export const packLeg = (l) => [l.pid, l.s, l.k, +l.p.toFixed(3), l.src, l.v, l.gid];
@@ -43,7 +44,7 @@ const NEW_FORMULA = '20270101';
 const withNew = (L, slate) => { const at = new Map(slate.plays.map(p => [`${p.gid}|${p.pid}|${p.s}`, p])); return Object.fromEntries(Object.entries(L.tr).map(([gid, g]) => [gid, { ...g, tr: (g.tr || []).map(r => { const p = at.get(`${gid}|${r[0]}|${r[1]}`); return p?.u == null ? r : [...r.slice(0, 5), +formulaNumber({ ...p, u: r[4] }, L.mn?.[gid]?.[r[0]]).toFixed(2), ...r.slice(6)]; }) }])); };
 // before: { day: { game: { pid: [minutes, recent average] } } }, the nights before minutes went live, called by a version that had only seen past seasons
 export function buildRecord(S, defenders, { from, live = {}, before = {}, log = () => {} } = {}) {
-  const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], early = [], mix = [], sure = [], und = [], rows = [], pids = [], duel = [], mins = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
+  const days = [...new Set(S.games.map(g => g.d))].filter(d => d >= from), nights = [], early = [], mix = [], sure = [], und = [], calm = [], rows = [], pids = [], duel = [], mins = [], pidIx = new Map(), cal = Array.from({ length: 19 }, () => [0, 0, 0]), names = {};
   const pix = (p) => { if (!pidIx.has(p)) { pidIx.set(p, pids.length); pids.push(p); } return pidIx.get(p); };
   days.forEach((d, di) => {
     const n = nightSlate(S, d, defenders); if (!n) return; const box = boxOf(S, d), L = live[d]?.lists ? live[d] : null, seen = before?.[d]; if (seen && !L?.mn) n.slate.players.forEach((w, pid) => { const b = seen[w.gid]?.[pid]; if (b) w.mn = [b[0], 0, 0, 0, b[1]]; });
@@ -51,6 +52,7 @@ export function buildRecord(S, defenders, { from, live = {}, before = {}, log = 
     const boardLegs = n.slate.plays.filter(p => LAB_STATS.includes(p.s)).map(p => ({ gid: p.gid, pid: p.pid, s: p.s, k: p.k, p: p.p, src: p.src })), g = gradeNight(lists, box, boardLegs), games = n.slate.games.length;
     if (L?.mix) mix.push(gradeMix(L.mix, (gid, pid, s) => { const r = box.get(`${gid}|${pid}`); return r ? statOf(r, s) : null; }));
     if (L?.surest) { const legs = gradeSurest(L.surest, (gid, pid, s) => { const r = box.get(`${gid}|${pid}`); return r ? statOf(r, s) : null; }); sure.push({ d, legs, likely: g.lists.likely }); legs.forEach(l => { names[l.pid] = S.names.get(l.pid)?.name || String(l.pid); }); }
+    if (L?.steady) { const on = (l) => { const r = box.get(`${l.gid}|${l.pid}`), q = r && S.games.find(x => x.id === l.gid); return { ...l, on: !!q && (L.steady[l.gid] || []).includes(r[B.side] ? q.away : q.home) }; }, known = (l) => !!L.steady[l.gid], take = (k) => g.picks[k].map(unpackLeg).filter(known).map(on); calm.push({ d, match: take('match'), likely: take('likely'), surest: L.surest ? gradeSurest(L.surest, (gid, pid, s) => { const r = box.get(`${gid}|${pid}`); return r ? statOf(r, s) : null; }).filter(known).map(on) : [] }); }
     if (L?.unders) { const legs = gradeUnders(L.unders, (gid, pid, s) => { const r = box.get(`${gid}|${pid}`); return r ? statOf(r, s) : null; }); und.push({ d, legs }); legs.forEach(l => { names[l.pid] = S.names.get(l.pid)?.name || String(l.pid); }); }
     if (L?.early) early.push(...gradeEarly(L.early, (gid, pid, s) => { const r = box.get(`${gid}|${pid}`); return r ? statOf(r, s) : null; })); const num = L?.tr ? measure(d < NEW_FORMULA ? withNew(L, n.slate) : L.tr, box) : [], other = num.length ? tally(L.alt.map(l => gradeLeg(l, box))) : null; if (num.length) duel.push({ d, num, ...(L.by === 't' ? { own: other, alt: g.lists.match } : { own: g.lists.match, alt: other }) });   // own: the formula's list, alt: the trained one's
     if (L?.mn && Object.keys(L.mn).length) mins.push({ d, t: S.games.filter(q => q.d === d && L.mn[q.id]).map(q => gradeMinutes(L.mn[q.id], q)) }); n.slate.players.forEach((w, pid) => { const m = L?.mn?.[w.gid]?.[pid], b = before?.[d]?.[w.gid]?.[pid]; w.mn = m || (b ? [b[0], 0, 0, 0, b[1]] : null); });
@@ -66,7 +68,7 @@ export function buildRecord(S, defenders, { from, live = {}, before = {}, log = 
   const N = rows.length, cols = {}; LAB_COLS.forEach(([name, size], c) => { const a = new Uint8Array(N * size); rows.forEach((r, i) => { a[i * size] = r[c] & 255; if (size === 2) a[i * size + 1] = (r[c] >> 8) & 255; }); cols[name] = b64(a); });
   const total = (k) => { const a = nights.map(n => n.lists[k]); return { n: sum(a.map(x => x.n)), hits: sum(a.map(x => x.hits)), exp: +sum(a.map(x => x.exp)).toFixed(1), units: +sum(a.map(x => x.units)).toFixed(1), sd: +Math.sqrt(sum(a.map(x => x.sd ** 2))).toFixed(1) }; };
   const sl = (key) => { const a = nights.flatMap(n => n.slips.filter(s => s.key === key && s.hit != null)); return { n: a.length, hits: a.filter(s => s.hit).length, exp: +sum(a.map(s => s.p)).toFixed(1), units: +sum(a.map(s => (s.hit ? 1 / (s.p + 0.02) - 1 : -1))).toFixed(1) }; };
-  return { record: { v: 1, from, nights, names, rival: standing(duel), early: earlyStanding(early), mix: mixStanding(mix), surest: surestStanding(sure), unders: undersStanding(und), minutes: { nights: mins.length, ...addUp(mins.flatMap(x => x.t)), last: mins.length ? { d: mins.at(-1).d, ...addUp(mins.at(-1).t) } : null }, sum: { match: total('match'), likely: total('likely'), long: total('long'), ladder: sl('ladder'), four: sl('four'), trio: sl('match'), board: { n: sum(nights.map(n => n.board.n)), hits: sum(nights.map(n => n.board.hits)), exp: +sum(nights.map(n => n.board.exp)).toFixed(1), units: +sum(nights.map(n => n.board.units)).toFixed(1) } }, cal: cal.map((c, i) => [i * 5, c[0], c[0] ? +(c[1] / c[0]).toFixed(3) : null, c[0] ? +(c[2] / c[0]).toFixed(3) : null]) },
+  return { record: { v: 1, from, nights, names, rival: standing(duel), early: earlyStanding(early), mix: mixStanding(mix), surest: surestStanding(sure), unders: undersStanding(und), steady: steadyStanding(calm), minutes: { nights: mins.length, ...addUp(mins.flatMap(x => x.t)), last: mins.length ? { d: mins.at(-1).d, ...addUp(mins.at(-1).t) } : null }, sum: { match: total('match'), likely: total('likely'), long: total('long'), ladder: sl('ladder'), four: sl('four'), trio: sl('match'), board: { n: sum(nights.map(n => n.board.n)), hits: sum(nights.map(n => n.board.hits)), exp: +sum(nights.map(n => n.board.exp)).toFixed(1), units: +sum(nights.map(n => n.board.units)).toFixed(1) } }, cal: cal.map((c, i) => [i * 5, c[0], c[0] ? +(c[1] / c[0]).toFixed(3) : null, c[0] ? +(c[2] / c[0]).toFixed(3) : null]) },
     lab: { v: 1, n: N, days, pids, names: Object.fromEntries(pids.map(p => [p, S.names.get(p)?.name || ''])), stats: LAB_STATS, order: null, cols } };
 }
 const prev = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) - 1)).toISOString().slice(0, 10).replaceAll('-', '');

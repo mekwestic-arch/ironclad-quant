@@ -5,6 +5,7 @@ import { isOut, isQuestionable } from './espn.mjs';
 import { logStat } from './base.mjs';
 import { PARTS, defenders, lift, matchRank, outLift, usual } from './matchup.mjs';
 import { ladder } from './price.mjs';
+import { steadyTeams } from './steady.mjs';
 import { clamp } from './util.mjs';
 
 export const KINDS = { G: ['PTS', 'AST', 'P+A'], F: ['PTS', 'REB', 'P+R'], C: ['PTS', 'REB', 'P+R'] };   // what he likes to play, by position
@@ -36,7 +37,7 @@ export function buildSlate(base, live) {
       if (who.plays.length) players.set(pid, who);
     });
   });
-  return { at: live.at, day: live.day, games, players, plays, inj, hold: live.hold || null };
+  return { at: live.at, day: live.day, games, players, plays, inj, hold: live.hold || null, steady: steadyTeams(base) };
 }
 
 // The likelier rung: the biggest number he still has a strong chance to reach.
