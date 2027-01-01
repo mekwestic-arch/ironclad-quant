@@ -10,11 +10,12 @@ import { S, go, toast, view } from './store.js';
 import { save } from './user.js';
 import { isOut } from '../../engine/core/espn.mjs';
 import { SUREST, surestShown } from '../../engine/core/surest.mjs';
+import { isSteady } from '../../engine/core/steady.mjs';
 import { undersShown } from '../../engine/core/unders.mjs';
 import { sideCost } from '../../engine/core/mix.mjs';
 import { AddBtn, Btn, Chip, Empty, Icon, Jersey, Rank, Ruler, Seg, TeamLink, legFrom, openPlayer } from './ui.jsx';
 import { Role, isStart, minsOf, roleOf } from './roles.jsx';
-import { POS, POSS, SHORT, STAT_TAB, ago, dayTitle, findName, legShort, longDate, midDate, pc, plural, shortDate, signed, teamName, time, tip } from './fmt.js';
+import { POS, POSS, SHORT, STAT_TAB, ago, dayTitle, findName, legShort, longDate, midDate, ordinal, pc, plural, shortDate, signed, teamName, time, tip } from './fmt.js';
 
 export function Top({ title, sub, right }) { return <header class="top"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{right}</header>; }
 export function Fresh() { const f = minutesOld(S.live?.at), l = minutesOld(linesAt()), m = l > f + 45 ? l : f; return <button class={`fresh ${S.busy ? 'busy' : ''}`} onClick={() => refresh(true)} aria-label="Refresh lines and prices"><Icon n="refresh" size={17} /><span>{S.busy || !Number.isFinite(m) ? 'Updating' : ago(m)}</span></button>; }
@@ -58,6 +59,9 @@ export const onTrial = (p) => (fitsOf(p) || []).some(id => S.record?.trials?.[id
 export function Tie({ p }) { const id = (fitsOf(p) || []).find(x => IDEAS.some(i => i.id === x)); if (!id) return null; const t = S.record?.trials?.[id], x = IDEAS.find(i => i.id === id), [n, gap, luck] = t ? (t.now[0] >= 100 ? t.now : t.past) : [0, null, null]; return <p class="tie"><strong>{x.tag}</strong> {t?.state === 'failed' ? `failed its trial. Picks like this hit ${gap == null || Math.abs(gap) <= luck ? 'about as often as priced' : gap < 0 ? 'less often than priced' : 'more often than priced, but cost more than that on Novig'}${gap == null ? '' : ` (${signed(gap)} per 100)`}.` : t?.state === 'passed' ? 'passed its trial.' : gap == null || !n ? 'is on trial.' : Math.abs(gap) <= luck ? `picks have hit about as often as priced (${signed(gap)} per 100).` : `picks have hit ${signed(gap)} per 100 against the price. Still on trial.`}</p>; }
 function OnNovig({ p, r }) { const k = (r || p).k, q = novigAt(S.slate.players.get(p.pid).game.nov, p.pid, p.s, k); if (!q || isOn(S.slate.players.get(p.pid).game)) return null; const j = judge(q.cost, r || p); return <p class="tie">Novig asks <strong class={j.good ? 'soft' : ''}>{q.cost.toFixed(1)}¢</strong> with its fee{j.good ? '. A good price' : ''}.</p>; }
 const Form = ({ p, r }) => { const h = hitsOf(S.slate.players.get(p.pid).pl, p.s, r.k); return h.n ? <p class="tie">He reached {r.k}+ in <strong class="soft">{h.hits} of his last {h.n}</strong>.</p> : null; };
+// His coach gives his regulars nearly the same minutes every night (steady.mjs). A label; it picks nobody.
+export const Steady = ({ p }) => (isSteady(S.slate, p) ? <span class="gold calm">Steady</span> : null);
+const Coach = ({ p }) => { const c = isSteady(S.slate, p) && S.base.teams[S.slate.players.get(p.pid).team].coach; return c ? <p class="tie">{c[0]} keeps his players' minutes steady, <strong class="soft">{ordinal(c[1])} of {c[2]} coaches</strong>.</p> : null; };
 // An Under: what holds him back comes first, and what speaks for him is the warning.
 export function UnderCard({ p }) {
   const w = S.slate.players.get(p.pid), all = whyFor(p).map(x => ({ ...x, s: -x.s })), ups = all.filter(x => x.s > 0), down = all.find(x => x.s < 0), show = [...ups.slice(0, 2), ...(down ? [down] : [])], on = isOn(w.game);
@@ -74,12 +78,12 @@ export function PlayCard({ p, leg = null, form = false }) {
   const w = S.slate.players.get(p.pid), all = whyFor(p).filter(x => !form || !/this line/.test(x.t)), ups = all.filter(x => x.s > 0), down = all.find(x => x.s < 0), show = [...ups.slice(0, 2), ...(down ? [down] : [])], rung = leg || rungFor(p), on = isOn(w.game), l = legFrom(p, leg), near = rung ? novigNear(p, rung) : null;
   return <article class="card play">
     <button class="play-hit" onClick={() => openPlayer(`${p.pid}.${p.s}`)} aria-label={`Open ${w.pl.n}`} />
-    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.hus?.[1] ? <span class="gold">Hustle</span> : null}</h3><p><span class="pos">{POS[w.pl.p]}</span><Role pid={p.pid} /> {w.home ? 'vs' : 'at'} <TeamLink t={w.opp} />, {on ? stateOf(w.game)?.detail || 'on now' : tip(w.game)}</p></div></div>
+    <div class="play-head"><Jersey t={w.team} num={w.pl.num} /><div class="who"><h3>{w.pl.n}{w.pl.hus?.[1] ? <span class="gold">Hustle</span> : null}<Steady p={p} /></h3><p><span class="pos">{POS[w.pl.p]}</span><Role pid={p.pid} /> {w.home ? 'vs' : 'at'} <TeamLink t={w.opp} />, {on ? stateOf(w.game)?.detail || 'on now' : tip(w.game)}</p></div></div>
     <div class="play-rank"><Rank rk={p.rank} long /><Ruler rk={p.rank} /></div>
     {show.length ? <Why list={show} /> : <p class="note">Nothing stands out about this matchup.</p>}
     {w.status && !on && <p class="tie"><strong class="tough">{w.status}.</strong> Check that he's playing before you bet.</p>}
     <div class="lines">{leg ? <><LineRow p={p} r={leg} main /><p class="mainline">Main line, much harder to hit</p><LineRow p={p} /></> : <><LineRow p={p} main />{rung && <LineRow p={p} r={rung} />}</>}{near && <LineRow p={p} r={near} />}</div>
-    {!on && <div class="ties">{form && leg && <Form p={p} r={leg} />}<OnNovig p={p} r={leg} /><Tie p={p} /></div>}{on && <Prog l={l} />}
+    {!on && <div class="ties">{form && leg && <Form p={p} r={leg} />}{form && <Coach p={p} />}<OnNovig p={p} r={leg} /><Tie p={p} /></div>}{on && <Prog l={l} />}
   </article>;
 }
 
@@ -120,9 +124,9 @@ function Likely() { const v = S.view, list = pickLists().lk.filter(p => !v.game 
 
 // The Surest list: a soft defense and a number he keeps reaching. Saved by the job like the others, so what is shown is what gets graded.
 function Surest() {
-  const v = S.view, { sr, srOff } = pickLists(), list = sr.filter(p => !v.game || p.gid === v.game), legs = list.filter(p => !isOn(S.slate.players.get(p.pid).game)).map(p => legFrom(p, p.leg)).slice(0, 15), was = S.user.draft, done = legs.length === was.length && legs.every(l => was.some(x => x.id === l.id)), r = S.record?.surest, off = srOff.filter(x => !v.game || x.gid === v.game).filter(x => { const g = S.slate.games.find(q => q.id === x.gid); return g && !isOn(g); });
-  const into = () => { save({ draft: legs }); toast(`${plural(legs.length, 'surest leg')} in your slip.`, () => save({ draft: was })); };
-  return <><div class="allin">{legs.length > 1 && (done ? <Btn onClick={() => go('slips')}>Open your slip</Btn> : <Btn onClick={into}>Put all {legs.length} in a slip</Btn>)}<p class="note">{r?.n > 0 ? `${r.hits} of ${r.n} hit since ${shortDate(SUREST.since)}.` : 'New: the first results show the morning after.'} A soft defense for him, and a number he reached in at least 9 of his last 10. From 5 AM Pacific a pick stays unless he is ruled out; others can still join.</p>{off.length > 0 && <p class="note"><strong>Line down right now:</strong> {off.map(x => `${S.base.players[x.pid]?.n || 'A player'} ${legShort(x)}`).join(', ')}.</p>}</div>
+  const v = S.view, { sr, srOff } = pickLists(), all = sr.filter(p => !v.game || p.gid === v.game), list = [...all.filter(p => isSteady(S.slate, p)), ...all.filter(p => !isSteady(S.slate, p))], upTo = (l) => l.filter(p => !isOn(S.slate.players.get(p.pid).game)).map(p => legFrom(p, p.leg)).slice(0, 15), legs = upTo(list), calm = upTo(list.filter(p => isSteady(S.slate, p))), was = S.user.draft, inSlip = (l) => l.length === was.length && l.every(x => was.some(y => y.id === x.id)), done = inSlip(legs), r = S.record?.surest, off = srOff.filter(x => !v.game || x.gid === v.game).filter(x => { const g = S.slate.games.find(q => q.id === x.gid); return g && !isOn(g); });
+  const into = (legs) => { save({ draft: legs }); toast(`${plural(legs.length, 'surest leg')} in your slip.`, () => save({ draft: was })); };
+  return <><div class="allin">{legs.length > 1 && (done ? <Btn onClick={() => go('slips')}>Open your slip</Btn> : <span class="btns"><Btn onClick={() => into(legs)}>Put all {legs.length} in a slip</Btn>{calm.length > 1 && calm.length < legs.length && (inSlip(calm) ? <Btn onClick={() => go('slips')}>Open your slip</Btn> : <Btn onClick={() => into(calm)}>Just the {calm.length} steady ones</Btn>)}</span>)}<p class="note">{r?.n > 0 ? `${r.hits} of ${r.n} hit since ${shortDate(SUREST.since)}.` : 'New: the first results show the morning after.'} A soft defense for him, and a number he reached in at least 9 of his last 10. From 5 AM Pacific a pick stays unless he is ruled out; others can still join.{list.some(p => isSteady(S.slate, p)) ? ' Steady ones come first: their coach gives his players nearly the same minutes every night.' : ''}</p>{off.length > 0 && <p class="note"><strong>Line down right now:</strong> {off.map(x => `${S.base.players[x.pid]?.n || 'A player'} ${legShort(x)}`).join(', ')}.</p>}</div>
     {list.length ? <Cards list={list} leg form /> : v.game ? <Empty title="No surest picks in this game">Try another game, or Likely.</Empty> : S.slate.plays.length ? <Nothing what="surest picks" /> : <NoLines />}</>;
 }
 

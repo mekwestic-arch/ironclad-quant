@@ -6,6 +6,7 @@ import { buildBase, logRow } from '../core/base.mjs';
 import { RECORD_FROM, buildRecord } from '../core/record.mjs';
 import { openLab } from '../core/lab.mjs';
 import { trialSummary } from '../core/trial.mjs';
+import { rankCoaches } from '../core/steady.mjs';
 import { addDays, etDay, seasonOf } from '../core/util.mjs';
 import { listDays, readJson, writeJson } from './net.mjs';
 
@@ -21,6 +22,7 @@ export function compile(root, { now = Date.now(), sched = [], nights = {}, recs 
   const base = buildBase(S, today > S.through ? today : null, { defenders, upcoming: sched.filter(g => g.d <= addDays(today, 2)).map(g => [g.away, g.home]), at: new Date(now).toISOString() });
   const { record, lab } = buildRecord(S, defenders, { from: RECORD_FROM(year), live: nights, before: readJson(path.join(root, 'data/train/minutes_before.json'), {}) }); lab.order = ABBRS; record.trials = trialSummary(openLab(lab)); const log = readJson(path.join(root, 'data/train/log.json'), []); record.rival.practice = log.at(-1) || null; record.minutes.practice = readJson(path.join(root, 'data/train/minutes_log.json'), []).at(-1) || null; base.use = { num: record.rival.on, picks: record.rival.picks.on };   // which version runs the page and the lists
   const logs = {}; S.byPlayer.forEach((rows, pid) => { if (base.players[pid]) logs[pid] = rows.slice().reverse().map(logRow); });
+  const coaches = readJson(path.join(site, 'coaches.json')); if (coaches?.year === year) try { Object.entries(rankCoaches(S, coaches)).forEach(([t, c]) => { if (base.teams[t]) base.teams[t].coach = c; }); } catch (e) { say(`note: coaches ${e.message}`); }   // only a label; never a reason to stop
   setRecords(base.teams, recs); base.sched = sched.slice(0, 60); base.season = year; const at = base.at;
   const size = { base: writeJson(path.join(site, 'base.json'), base), logs: writeJson(path.join(site, 'logs.json'), { v: 1, at, logs }), record: writeJson(path.join(site, 'record.json'), { at, ...record }), lab: writeJson(path.join(site, 'lab.json'), { at, ...lab }) };
   say(`compiled through ${base.through}: ${Object.keys(base.players).length} players, ${record.nights.length} nights, ${lab.n} lines; sizes ${JSON.stringify(size)}`); return { base, record, lab };
