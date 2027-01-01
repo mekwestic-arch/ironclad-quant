@@ -35,6 +35,8 @@ const okBase = (b) => b && b.players && b.teams && Object.keys(b.teams).length =
 
 // When the DraftKings lines of the games still to come were really read (the file can be newer than the lines in it).
 export const linesAt = () => { const l = S.live, a = (l?.games || []).filter(g => !g.lock && Date.parse(g.start) > Date.now() && (g.main || []).length && g.linesAt).map(g => g.linesAt).sort(); return a[0] || l?.at; };
+// The same for Novig's prices as they are on the screen: from the job, or read by this browser since.
+export const novigReadAt = () => (S.slate?.games || []).filter(g => !g.lock && Date.parse(g.start) > Date.now() && Object.keys(g.nov || {}).length).map(g => g.novAt).filter(Boolean).sort().at(-1);
 export const minutesOld = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? Math.max(0, (Date.now() - t) / MIN) : Infinity; };
 // Novig's prices come from the job, or from this browser when that is newer. An old one is worse than none.
 function fresh(g, now) { const mine = S.novig?.by[g.id], t = Date.parse(g.novAt) || 0, m = Date.parse(S.novig?.at) || 0; if (mine && m > t && now - m < 45 * MIN) return { nov: mine, novAt: S.novig.at }; return now - t < 45 * MIN ? {} : { nov: {} }; }

@@ -48,4 +48,3 @@ export function HonestChart({ bins }) {               // [{ said, hit, n }]
       <line x1={X(0)} y1={Y(0)} x2={X(1)} y2={Y(1)} class="refline" />{bins.map((p, k) => <circle key={k} cx={X(p.said)} cy={Y(p.hit)} r={i === k ? 6.5 : 4.5} class="mark" />)}
     </svg></div>;
 }
-// Where a bankroll could end up: the middle run, and the range eight runs in ten land in.

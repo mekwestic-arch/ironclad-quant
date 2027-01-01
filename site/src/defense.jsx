@@ -3,13 +3,13 @@ import { ABBRS } from '../../engine/core/teams.mjs';
 import { S, view } from './store.js';
 import { Chip, Empty, Jersey, Rank, Section, Seg, Sheet, openPlayer, openTeam } from './ui.jsx';
 import { Court } from './charts.jsx';
-import { Fresh, Row, Top } from './tonight.jsx';
+import { Fresh, Row, Top, offLists } from './tonight.jsx';
 import { isStart, minsOf, teamRoles } from './roles.jsx';
 import { POSS, STAT_TAB, dayTitle, ordinal, plural, shortDate, signed, teamName } from './fmt.js';
 
 const STATS = ['PTS', 'REB', 'AST', '3PM'], I = { PTS: 1, REB: 2, AST: 3, '3PM': 4 };
 const foeOf = (t) => { const g = S.slate?.games.find(x => x.home === t || x.away === t); return g ? (g.home === t ? g.away : g.home) : null; };
-const starsOf = (t, pos, s, n = 2) => Object.entries(S.base.players).filter(([id, p]) => p.t === t && p.p === pos && p.u?.[0] >= 20 && !(S.slate?.games.find(g => g.out[t])?.out[t] || []).includes(+id)).sort((a, b) => b[1].u[I[s]] - a[1].u[I[s]]).slice(0, n).map(([id, p]) => ({ pid: +id, n: p.n }));
+const starsOf = (t, pos, s, n = 2) => Object.entries(S.base.players).filter(([id, p]) => p.t === t && p.p === pos && p.u?.[0] >= 20 && !offLists(id) && !(S.slate?.games.find(g => g.out[t])?.out[t] || []).includes(+id)).sort((a, b) => b[1].u[I[s]] - a[1].u[I[s]]).slice(0, n).map(([id, p]) => ({ pid: +id, n: p.n }));
 
 export function Defense() {
   const v = S.view, base = S.base; if (!base) return <><Top title="Defense" /><Empty title="Loading" /></>; const playing = S.slate ? S.slate.games.flatMap(g => [g.home, g.away]) : [], only = playing.length > 0 && !v.defAll, team = v.defPos === 'T', cell = (t) => (team ? [0, base.teams[t].def[1], base.teams[t].def[0] / base.lg.rtg] : base.teams[t].pos[v.defPos][v.defStat]), list = ABBRS.filter(t => !only || playing.includes(t)).sort((a, b) => cell(b)[1] - cell(a)[1]), max = Math.max(0.03, ...ABBRS.map(t => Math.abs(cell(t)[2] - 1))), day = S.slate ? dayTitle(S.slate.day, S.slate.games) : '';
@@ -21,7 +21,7 @@ export function Defense() {
 }
 export function TeamSheet({ id }) {
   const base = S.base, T = base?.teams[id]; if (!T) return <Sheet title="Team"><p class="note">That team isn't in the data.</p></Sheet>; const foe = foeOf(id), rec = S.live?.games.find(g => g.home === id || g.away === id), r = rec?.rec?.[rec.home === id ? 0 : 1] || `${T.w}-${T.l}`;
-  const facing = foe ? S.slate.plays.filter(p => p.kind && p.big && S.slate.players.get(p.pid).opp === id).sort((a, b) => b.rank - a.rank).filter((p, i, a) => a.findIndex(q => q.pid === p.pid) === i).slice(0, 8) : [], hold = Object.entries(base.players).filter(([, p]) => p.t === id && p.dfn && p.u?.[0] >= 15).sort((a, b) => a[1].dfn[0] - b[1].dfn[0]);
+  const facing = foe ? S.slate.plays.filter(p => p.kind && p.big && !offLists(p.pid) && S.slate.players.get(p.pid).opp === id).sort((a, b) => b.rank - a.rank).filter((p, i, a) => a.findIndex(q => q.pid === p.pid) === i).slice(0, 8) : [], hold = Object.entries(base.players).filter(([, p]) => p.t === id && p.dfn && p.u?.[0] >= 15).sort((a, b) => a[1].dfn[0] - b[1].dfn[0]);
   const { by, sure } = teamRoles(id), five = [...by].filter(([, k]) => isStart(k)), first = five.map(([pid]) => [pid, base.players[pid]]).sort((a, b) => 'GFC'.indexOf(a[1].p) - 'GFC'.indexOf(b[1].p) || b[1].avg[1] - a[1].avg[1]), second = [...by].filter(([pid, k]) => !isStart(k) && by.mins.get(pid) >= 6).slice(0, 7).map(([pid]) => [pid, base.players[pid]]);
   return <Sheet title={teamName(id)} head={<div class="sheet-head"><Jersey t={id} size={56} /><div><h2>{teamName(id)}</h2><p>{r}{foe ? `. Next: the ${teamName(foe)}` : ''}</p></div></div>}>
     <Section title="At a glance"><dl class="tiles"><div><dt>Defense</dt><dd>{ordinal(T.def[1])}<em>best is 1st</em></dd></div><div><dt>Offense</dt><dd>{ordinal(T.off[1])}<em>best is 1st</em></dd></div><div><dt>Pace</dt><dd>{ordinal(T.pace[1])}<em>fastest is 1st</em></dd></div><div><dt>Allows</dt><dd>{T.pa}<em>points a game</em></dd></div></dl></Section>

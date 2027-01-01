@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { isOut } from '../../engine/core/espn.mjs';
-import { linesAt, minutesOld, refresh } from './data.js';
+import { linesAt, minutesOld, novigReadAt, refresh } from './data.js';
 import { S, VERSION, go, openSheet, toast, view } from './store.js';
 import { backupFile, restore, setting } from './user.js';
 import { Btn, Empty, Icon, Section, Seg, openPlayer } from './ui.jsx';
@@ -21,11 +21,11 @@ function Injuries() {
 }
 const LOOKS = [['apple', 'Standard'], ['courtside', 'Courtside'], ['terminal', 'Terminal'], ['night', 'Starry night']];
 function Data() {
-  const b = S.base, l = S.live, nv = l?.games.filter(g => Object.keys(g.nov || {}).length).map(g => g.novAt).sort().at(-1), k = l?.games.map(g => g.kalAt).filter(Boolean).sort().at(-1), rows = [['Season stats', b ? `through ${shortDate(b.through)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(linesAt())) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(linesAt()) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : 'none posted', !k || minutesOld(k) < 120], ['Prices from Novig', nv ? ago(minutesOld(nv)) : 'none posted', !nv || minutesOld(nv) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
+  const b = S.base, l = S.live, nv = novigReadAt(), up = (l?.games || []).filter(g => !g.lock && Date.parse(g.start) > Date.now()), k = up.map(g => g.kalAt).filter(Boolean).sort().at(-1), none = l?.games.length && !up.length ? 'all games have started' : 'none posted', rows = [['Season stats', b ? `through ${shortDate(b.through)}, ${plural(b.games, 'game')}` : 'not loaded', minutesOld(b?.at) < 2200], ['Lines from DraftKings', l ? ago(minutesOld(linesAt())) + (l.self ? ', read directly' : '') : 'not loaded', minutesOld(linesAt()) < 120], ['Prices from Kalshi', k ? ago(minutesOld(k)) : none, !k || minutesOld(k) < 120], ['Prices from Novig', nv ? ago(minutesOld(nv)) : none, !nv || minutesOld(nv) < 120], ['Injuries', l?.injAt ? ago(minutesOld(l.injAt)) : 'not loaded', minutesOld(l?.injAt) < 180]];
   return <Section title="Is everything up to date?"><ul class="status">{rows.map(([t, x, ok]) => <li key={t}><Icon n={ok ? 'check' : 'warn'} size={17} w={2.2} class={ok ? 'soft' : 'amber'} /><span>{t}</span><span class="note">{x}</span></li>)}</ul><Btn onClick={() => refresh(true)} disabled={S.busy}>{S.busy ? 'Updating' : 'Update now'}</Btn></Section>;
 }
 function Backup() {
-  const file = useRef(null), u = S.user, n = (u?.slips.length || 0) + (u?.reads.length || 0) + (u?.checks.length || 0) + (u?.trials?.length || 0);
+  const file = useRef(null), u = S.user, n = (u?.slips.length || 0) + (u?.paper?.length || 0) + (u?.trials?.length || 0);
   const out = async () => { const f = backupFile(); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Ironclad backup' }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const read = async (e) => { const el = e.currentTarget, f = el.files?.[0]; if (!f) return; const err = restore(await f.text()); toast(err || 'Added to what was here.'); el.value = ''; };
   return <Section title="Your phone and your PC" note={`Slips, practice bets and your own ideas stay on the device you made them on (${plural(n, 'item')} here). To move them, save a backup and open it on the other one.`}><div class="btns"><Btn onClick={out}>Save a backup</Btn><Btn onClick={() => file.current.click()}>Open a backup</Btn><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div></Section>;
