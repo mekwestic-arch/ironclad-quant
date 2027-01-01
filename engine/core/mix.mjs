@@ -10,8 +10,8 @@ import { sum } from './util.mjs';
 // need: picks of the mixed list with a Novig price. z: times normal luck. before: [picks, hits, units] over four seasons, at 2 cents over the chance.
 export const MIX = { since: '20270101', need: 1000, z: 2, before: { mix: [3883, 2016, -6.8], over: [3807, 1886, -84.7] } };
 const SHARE = 0.4, flip = (r) => 31 - r;                       // 30th is the softest defense, 1st the toughest
-const fits = (S, p) => { const w = S.players.get(p.pid); return p.kind && p.big && p.z != null && w && onLists(S, p) && !w.status && (w.pl.u?.[0] ?? 0) >= MIN_MINUTES && (w.mn?.[0] ?? MIN_TONIGHT) >= MIN_TONIGHT; };
-function turns(cands, n, S) {                                   // the same turns as on the site's list: no stat, team or game takes over
+export const fits = (S, p) => { const w = S.players.get(p.pid); return p.kind && p.big && p.z != null && w && onLists(S, p) && !w.status && (w.pl.u?.[0] ?? 0) >= MIN_MINUTES && (w.mn?.[0] ?? MIN_TONIGHT) >= MIN_TONIGHT; };
+export function turns(cands, n, S) {                                   // the same turns as on the site's list: no stat, team or game takes over
   const out = [], stat = {}, team = {}, game = {}, used = new Set(), half = Math.ceil(n / 2), combo = (s) => s.includes('+') || s === 'PRA', games = new Set(cands.map(c => c.gid)).size || 1, cap = Math.max(2, Math.ceil(n * SHARE)), perGame = Math.max(3, Math.ceil(1.6 * n / games)); let combos = 0;
   for (const c of cands) { if (out.length >= n) break; const t = S.players.get(c.pid).team; if (used.has(c.pid) || (stat[c.s] || 0) >= cap || (combo(c.s) && combos >= half) || (team[t] || 0) >= 2 + (games <= 3 ? 1 : 0) || (game[c.gid] || 0) >= perGame) continue; out.push(c); used.add(c.pid); stat[c.s] = (stat[c.s] || 0) + 1; if (combo(c.s)) combos++; team[t] = (team[t] || 0) + 1; game[c.gid] = (game[c.gid] || 0) + 1; }
   return out;

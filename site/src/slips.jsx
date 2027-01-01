@@ -5,6 +5,7 @@ import { longShots, readySlips } from '../../engine/core/lists.mjs';
 import { slipsNow } from '../../engine/core/night.mjs';
 import { chanceAll, splitTwo } from '../../engine/core/slips.mjs';
 import { MARGIN, centsToAm, chanceAt, readPay } from '../../engine/core/price.mjs';
+import { underOf } from '../../engine/core/unders.mjs';
 import { liveChance, meanFor, SPREAD } from '../../engine/core/live.mjs';
 import { liveStat } from './data.js';
 import { S, closeSheet, go, openSheet, toast } from './store.js';
@@ -15,7 +16,7 @@ import { SHORT, legShort, legText, multi, pc, plural, shortDate, signed, teamNam
 
 const legMax = (l) => Math.max(1, l.max ?? Math.floor(100 * l.p - (MARGIN[l.src] ?? 4)));
 // The slip you're building follows the prices until each game starts. A line nobody posts any more keeps its last price and says so.
-export function fresh(l) { const w = S.slate?.players.get(l.pid), p = w?.gid === l.gid ? w.plays.find(x => x.s === l.s) : null, r = p ? chanceAt(p.rungs, l.k) : null; return r ? { ...l, p: +r.p.toFixed(4), src: r.src, max: r.max } : S.slate ? { ...l, stale: true } : l; }
+export function fresh(l) { const w = S.slate?.players.get(l.pid), p = w?.gid === l.gid ? w.plays.find(x => x.s === l.s) : null, q = p ? chanceAt(p.rungs, l.k) : null, r = q && l.side === 'U' ? underOf(p, q) : q; return r ? { ...l, p: +r.p.toFixed(4), src: r.src, max: r.max } : S.slate ? { ...l, stale: true } : l; }
 export const draftNow = () => (S.user?.draft || []).map(fresh);
 // chance: all legs together (same-game legs move together). limit: the most to pay for the whole slip, each leg a little under its chance.
 export function slipMath(legs) { const p = chanceAll(legs, S.slate), limit = p * legs.reduce((s, l) => s * Math.min(1, legMax(l) / 100 / l.p), 1); return { p, limit, weak: [...legs].sort((a, b) => a.p - b.p)[0], same: new Set(legs.map(l => l.gid)).size < legs.length }; }
@@ -32,12 +33,12 @@ export function savedReady() {
 }
 
 export const gone = (l) => { const x = S.slate?.inj.get(l.pid); return !!x && isOut(x.status) && Date.parse(l.start) > Date.now(); };
-export function Leg({ l, remove = null, prog = false }) { return <li class="leg"><button class="leg-main" onClick={() => l.pid && openPlayer(`${l.pid}.${l.s}`)}><Jersey t={l.t} num={l.num || S.base?.players[l.pid]?.num} size={32} /><span class="row-text"><strong>{l.n}</strong><span>{legText(l)}{l.start && !prog ? `, ${time(l.start)}` : ''}</span>{gone(l) && <span class="tough">Ruled out</span>}{!prog && !l.void && <Nov gid={l.gid} pid={l.pid} s={l.s} k={l.k} p={l.p} max={l.max} />}</span></button>{l.void ? <span class="note">Void</span> : prog && l.hit != null ? <strong class={l.hit ? 'soft' : 'tough'}>{l.hit ? 'Hit' : 'Missed'}{l.v != null ? `, ${l.v}` : ''}</strong> : <strong>{l.p != null ? pc(l.p) : ''}</strong>}{remove && <button class="icon-btn" aria-label={`Remove ${l.n}`} onClick={remove}><Icon n="close" size={17} w={2.2} /></button>}{prog && l.hit == null && !l.void && <Prog l={l} />}</li>; }
+export function Leg({ l, remove = null, prog = false }) { return <li class="leg"><button class="leg-main" onClick={() => l.pid && openPlayer(`${l.pid}.${l.s}`)}><Jersey t={l.t} num={l.num || S.base?.players[l.pid]?.num} size={32} /><span class="row-text"><strong>{l.n}</strong><span>{legText(l)}{l.start && !prog ? `, ${time(l.start)}` : ''}</span>{gone(l) && <span class="tough">Ruled out</span>}{!prog && !l.void && <Nov gid={l.gid} pid={l.pid} s={l.s} k={l.k} p={l.p} max={l.max} side={l.side} />}</span></button>{l.void ? <span class="note">Void</span> : prog && l.hit != null ? <strong class={l.hit ? 'soft' : 'tough'}>{l.hit ? 'Hit' : 'Missed'}{l.v != null ? `, ${l.v}` : ''}</strong> : <strong>{l.p != null ? pc(l.p) : ''}</strong>}{remove && <button class="icon-btn" aria-label={`Remove ${l.n}`} onClick={remove}><Icon n="close" size={17} w={2.2} /></button>}{prog && l.hit == null && !l.void && <Prog l={l} />}</li>; }
 
 // ---------------------------------------------------------------- the slip you're building
 // What the slip gives up at Novig's prices for the single legs, fee included, and which leg is the dearest for its chance.
 export function slipCost(legs) {
-  const q = legs.map(l => ({ l, q: novigFor(l.gid, l.pid, l.s, l.k) })).map(({ l, q }) => (q?.on && l.p ? { l, cost: q.cost, over: q.cost / (100 * l.p) } : null)); if (!q.length || q.some(x => !x)) return null;
+  const q = legs.map(l => ({ l, q: novigFor(l.gid, l.pid, l.s, l.k, l.side) })).map(({ l, q }) => (q?.on && l.p ? { l, cost: q.cost, over: q.cost / (100 * l.p) } : null)); if (!q.length || q.some(x => !x)) return null;
   const top = [...q].sort((a, b) => b.over - a.over)[0]; return { give: 1 - q.reduce((s, x) => s / x.over, 1), top };
 }
 const giveText = (g) => `about ${Math.round(100 * g)}¢ of every dollar`;

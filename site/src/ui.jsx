@@ -50,7 +50,7 @@ export function toggleLeg(leg) {
   const same = d.find(l => l.gid === leg.gid && l.pid === leg.pid && l.s === leg.s); if (same) { save({ draft: d.map(l => (l === same ? leg : l)) }); toast(`Changed ${leg.n} to ${legText(leg)}.`); return; }
   if (d.length >= 15) { toast('Fifteen legs is the most one slip can hold.'); return; } save({ draft: [...d, leg] });
 }
-export function legFrom(p, rung) { const w = S.slate.players.get(p.pid), r = rung || p; return { id: `${p.gid}|${p.pid}|${p.s}|${r.k}`, gid: p.gid, pid: p.pid, s: p.s, k: r.k, p: +r.p.toFixed(4), src: r.src, max: r.max, n: w.pl.n, t: w.team, o: w.opp, num: w.pl.num, start: w.game.start, day: S.slate.day }; }
+export function legFrom(p, rung) { const w = S.slate.players.get(p.pid), r = rung || p; return { id: `${p.gid}|${p.pid}|${p.s}|${p.side === 'U' ? 'U' : ''}${r.k}`, ...(p.side === 'U' ? { side: 'U' } : {}), gid: p.gid, pid: p.pid, s: p.s, k: r.k, p: +r.p.toFixed(4), src: r.src, max: r.max, n: w.pl.n, t: w.team, o: w.opp, num: w.pl.num, start: w.game.start, day: S.slate.day }; }
 export function AddBtn({ leg }) { const on = inSlip(leg.id); return <button class={`add ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? `Remove ${leg.n} ${legText(leg)} from your slip` : `Add ${leg.n} ${legText(leg)} to your slip`} onClick={(e) => { e.stopPropagation(); toggleLeg(leg); }}><Icon n={on ? 'check' : 'plus'} size={18} w={2.2} /></button>; }
 
 // ---------------------------------------------------------------- sheets
