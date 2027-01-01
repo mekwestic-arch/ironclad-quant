@@ -106,7 +106,7 @@ export async function pollScores(all = false) {
 // The games whose live numbers are on the screen, or on your slips
 function lookedAt() {
   const need = new Set(), u = S.user || {}; (u.slips || []).filter(s => !s.done).forEach(s => s.legs.forEach(l => need.add(l.gid))); (u.draft || []).forEach(l => need.add(l.gid));
-  if (S.tab === 'slips' || S.sheet) S.live.games.forEach(g => need.add(g.id)); else if (S.tab === 'tonight') { (S.slate?._lists ? [...S.slate._lists.mt, ...S.slate._lists.lk] : []).forEach(p => need.add(p.gid)); if (S.view.game) need.add(S.view.game); }
+  if (S.tab === 'slips' || S.sheet) S.live.games.forEach(g => need.add(g.id)); else if (S.tab === 'tonight') { (S.slate?._lists ? [...S.slate._lists.mt, ...S.slate._lists.lk, ...S.slate._lists.sr] : []).forEach(p => need.add(p.gid)); if (S.view.game) need.add(S.view.game); }
   return need;
 }
 export async function loadBox(gid) {
