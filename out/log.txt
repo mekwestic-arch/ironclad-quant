@@ -1,37 +1,31 @@
-SERIES KXNBAPA {"title":"Pro Basketball Player Points + Assists","freq":"custom","fee":"quadratic","mult":1,"tags":["Basketball"],"contract":"https://assets.kalshi.com/contract_terms/NBACOMBINEDSTAT.pdf"}
-KXNBAPA open 0
-KXNBAPA unopened 0
-KXNBAPA closed 0
-KXNBAPA settled 0
-KXNBAPA any 0
-KXNBAPA events 0 
-SERIES KXNBAPR {"title":"Pro Basketball Player Points + Rebounds","freq":"custom","fee":"quadratic","mult":1,"tags":["Basketball"],"contract":"https://assets.kalshi.com/contract_terms/NBACOMBINEDSTAT.pdf"}
-KXNBAPR open 0
-KXNBAPR unopened 0
-KXNBAPR closed 0
-KXNBAPR settled 0
-KXNBAPR any 0
-KXNBAPR events 0 
-SERIES KXNBARA {"title":"Pro Basketball Player Rebounds + Assists","freq":"custom","fee":"quadratic","mult":1,"tags":["Basketball"],"contract":"https://assets.kalshi.com/contract_terms/NBACOMBINEDSTAT.pdf"}
-KXNBARA open 0
-KXNBARA unopened 0
-KXNBARA closed 0
-KXNBARA settled 0
-KXNBARA any 0
-KXNBARA events 0 
-SERIES KXNBAPRA {"title":"NBA Player Points + Rebounds + Assists","freq":"custom","fee":"quadratic","mult":1,"tags":["Basketball"],"contract":"https://assets.kalshi.com/contract_terms/NBAPLAYERSTAT.pdf"}
-KXNBAPRA open 133
-    KXNBAPRA-26DEC31LALNOP-LALSMAMUKELASHVILI54-25 | Sandro Mamukelashvili: 25+ combined points, rebounds, and assists | Sandro Mamukelashvili: 25+ | greater 24.5 | 0.1600 0.2200 | vol 0.00 | open 2026-12-31T23:45:44Z | created 2026-12-31T23:40:51.422436Z
-    KXNBAPRA-26DEC31BKNSAC-SACPACHIUWA9-25 | Precious Achiuwa: 25+ combined points, rebounds, and assists | Precious Achiuwa: 25+ | greater 24.5 | 0.0300 0.4900 | vol 12.52 | open 2026-12-31T22:25:58Z | created 2026-12-31T22:21:46.887195Z
-    KXNBAPRA-26DEC31BKNSAC-SACPACHIUWA9-20 | Precious Achiuwa: 20+ combined points, rebounds, and assists | Precious Achiuwa: 20+ | greater 19.5 | 0.3200 0.8000 | vol 3.02 | open 2026-12-31T22:25:58Z | created 2026-12-31T22:21:40.073522Z
-KXNBAPRA unopened 0
-KXNBAPRA closed 0
-KXNBAPRA settled 200
-    KXNBAPRA-26DEC31MILATL-ATLDDANIELS5-35 | Dyson Daniels: 35+ combined points, rebounds, and assists | Dyson Daniels: 35+ | greater 34.5 | 0.0000 1.0000 | vol 269.16 | open 2026-12-31T17:25:44Z | created 2026-12-31T17:20:52.322103Z
-    KXNBAPRA-26DEC31LACCLE-CLEJHARDEN1-40 | James Harden: 40+ combined points, rebounds, and assists | James Harden: 40+ | greater 39.5 | 0.0000 1.0000 | vol 22.74 | open 2026-12-31T17:05:59Z | created 2026-12-31T17:01:18.475964Z
-    KXNBAPRA-26DEC31DENMIN-MINADOSUNMU13-35 | Ayo Dosunmu: 35+ combined points, rebounds, and assists | Ayo Dosunmu: 35+ | greater 34.5 | 0.0000 1.0000 | vol 384.23 | open 2026-12-31T16:00:56Z | created 2026-12-31T15:41:02.471478Z
-KXNBAPRA any 200
-    KXNBAPRA-26DEC31LALNOP-LALSMAMUKELASHVILI54-25 | Sandro Mamukelashvili: 25+ combined points, rebounds, and assists | Sandro Mamukelashvili: 25+ | greater 24.5 | 0.1600 0.2200 | vol 0.00 | open 2026-12-31T23:45:44Z | created 2026-12-31T23:40:51.422436Z
-    KXNBAPRA-26DEC31BKNSAC-SACPACHIUWA9-25 | Precious Achiuwa: 25+ combined points, rebounds, and assists | Precious Achiuwa: 25+ | greater 24.5 | 0.0300 0.3700 | vol 12.52 | open 2026-12-31T22:25:58Z | created 2026-12-31T22:21:46.887195Z
-    KXNBAPRA-26DEC31BKNSAC-SACPACHIUWA9-20 | Precious Achiuwa: 20+ combined points, rebounds, and assists | Precious Achiuwa: 20+ | greater 19.5 | 0.3400 0.9000 | vol 3.17 | open 2026-12-31T22:25:58Z | created 2026-12-31T22:21:40.073522Z
-KXNBAPRA events 20 KXNBAPRA-26DEC31NYKPHX New York vs Phoenix: Pts + Reb + Ast; KXNBAPRA-26DEC31MIAOKC Miami vs Oklahoma City: Pts + Reb + Ast; KXNBAPRA-26DEC31LALNOP Los Angeles L vs New Orleans: Pts + Reb + Ast; KXNBAPRA-26DEC31BKNSAC Brooklyn vs Sacramento: Pts + Reb + Ast; KXNBAPRA-26DEC31DENMIN Denver vs Minnesota: Pts + Reb + Ast
+webkit 27.2
+nba iphone15 version 4.13.5 tabs 6
+   Tonight 393 393 6991 ok New Year's Eve Thu, Dec 31. 3 of 9 games to come 3 min ago
+   Players 393 393 3032 ok Players 118 players with lines for New Year's Eve. 3 min a
+   Defense 393 393 1627 ok Defense Softest first. 3 min ago Guards Forwards Centers O
+   Slips 393 393 3523 ok Slips Build your own or start from a ready-made one. 3 min
+   Record 393 393 2547 ok Record What the site said, and what happened. Dec 30 A so
+   More 393 393 6203 ok More Ask Ask Best matchups for forwards Worst defense agains
+   slips page: Slips Build your own or start from a ready-made one. 3 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Catching fire On now, and well on the way to a number that looked unlikely before tip. The live chance counts foul trouble and blowouts. 7 Trey Murphy III 6 threes, 4:54 - 3rd. 7+ was 4%. 74% for 7+ 2 Danny Wolf 3 threes, 4:54 - 3rd. 4+ was 10
+   novig tags ["none",0]
+   90 random taps, problems 0
+   mangled link: opens
+   ASK when do the lakers play ->  Lakers at Pelicans, today at 5:00 PM. Lakers favored by 11.5, 225.5 points expected. Lakers Pelicans
+   ASK who allows the most threes ->  Easiest to get threes against: Thunder (+18%); Cavaliers (+13%); Bucks (+10%); Warriors (+7%); Hawks (+7%). The % is wh
+   ASK nuggets vs wolves ->  Nuggets at Timberwolves, final: 123 to 114. Nuggets Timberwolves
+  errors []
+nba iphoneSE version 4.13.5 tabs 6
+   Tonight 320 320 6991 ok New Year's Eve Thu, Dec 31. 3 of 9 games to come 3 min ago
+   Players 320 320 3032 ok Players 118 players with lines for New Year's Eve. 3 min a
+   Defense 320 320 1627 ok Defense Softest first. 3 min ago Guards Forwards Centers O
+   Slips 320 320 3532 ok Slips Build your own or start from a ready-made one. 3 min
+   Record 320 320 2547 ok Record What the site said, and what happened. Dec 30 A so
+   More 320 320 6203 ok More Ask Ask Best matchups for forwards Worst defense agains
+   slips page: Slips Build your own or start from a ready-made one. 3 min ago Your slip Your slip is empty Tap + on any line to add it. The chance that every leg hits updates as you go. Catching fire On now, and well on the way to a number that looked unlikely before tip. The live chance counts foul trouble and blowouts. 7 Trey Murphy III 6 threes, 4:30 - 3rd. 7+ was 4%. 74% for 7+ 2 Danny Wolf 3 threes, 4:30 - 3rd. 4+ was 10
+   novig tags ["none",0]
+   90 random taps, problems 0
+   mangled link: opens
+   ASK when do the lakers play ->  Lakers at Pelicans, today at 5:00 PM. Lakers favored by 11.5, 225.5 points expected. Lakers Pelicans
+   ASK who allows the most threes ->  Easiest to get threes against: Thunder (+18%); Cavaliers (+13%); Bucks (+10%); Warriors (+7%); Hawks (+7%). The % is wh
+   ASK nuggets vs wolves ->  Nuggets at Timberwolves, final: 123 to 114. Nuggets Timberwolves
+  errors []
