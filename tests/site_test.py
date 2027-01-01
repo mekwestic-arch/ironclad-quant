@@ -289,6 +289,16 @@ console.log(JSON.stringify(best))"""
         pg = new(net, size=size, touch=touch); ready(pg); pg.click('.seg button:has-text("All props")'); pg.wait_for_timeout(250); t = pg.inner_text('main'); check('good and high prices are called', ', good price' in t and ', too high' in t, re.findall('Novig [^\n]*', t)[:12]); check('fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))
         pg.evaluate("() => { location.hash = '#ideas'; }"); pg.wait_for_selector('.card.early'); pg.wait_for_timeout(300); e = pg.inner_text('.card.early'); check('the early play is there with its price then', 'Novig was 52¢' in e and 'Price rose' in e and '0 of 200' in e, e); check('Idea Lab fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')); pg.locator('.card.early').screenshot(path=f'/tmp/early_{name}.png') if name else None; pg.click('.card.early .row-main'); pg.wait_for_selector('.sheet'); check('no errors', not pg.errors, pg.errors); pg.context.close()
 
+    print('15b. the Unders trial, on paper only')
+    for name, size, touch in VIEW:
+        net = Net(); net.live = copy.deepcopy(net.live); two = [x for x in pl if x['s'] == 'PTS'][:7]
+        net.live['mix'] = {}
+        for i_, x in enumerate(two): net.live['mix'].setdefault(x['gid'], {'mix': [], 'over': []})['mix'].append([x['pid'], 'PTS', x['k'], 'O' if i_ else 'U', .55, None if i_ == 1 else 54.7])
+        pg = new(net, size=size, touch=touch); ready(pg); home = pg.inner_text('main'); check('the lists on Tonight have no Unders', 'Under ' not in home); pg.evaluate("() => { location.hash = '#ideas'; }"); pg.wait_for_selector('.card.unders'); pg.wait_for_timeout(300); e = pg.inner_text('.card.unders')
+        check('tonight\'s paper picks are there, Unders first', f"Under {two[0]['k'] - .5:g} " in e and '7 picks, 1 Under' in e and 'Novig 55¢' in e and '2 more' in e and '0 of 1,000 graded' in e, e); pg.click('.card.unders .link'); pg.wait_for_timeout(150); e = pg.inner_text('.card.unders'); check('all of them, and one Novig lacks says so', 'Not on Novig' in e and 'more' not in e.split('Under')[-1], e); check('nothing here goes on a slip', pg.locator('.card.unders .add').count() == 0)
+        pg.evaluate("() => { const s = window.__ic.S; s.record = { ...s.record, mix: { nights: 3, mix: { n: 31, hits: 17, cost: 16.4, units: 1.2 }, over: { n: 30, hits: 14, cost: 15.6, units: -3.1 }, under: { n: 14, hits: 8, cost: 7.5, units: 0.9 }, z: .8, state: 'open' } }; location.hash = '#tonight'; }"); pg.wait_for_timeout(200); pg.evaluate("() => { location.hash = '#ideas'; }"); pg.wait_for_selector('.card.unders table'); e = pg.inner_text('.card.unders'); check('and how both lists are doing', '31 of 1,000 graded' in e and '54.8%' in e and '52.9%' in e and 'Overs only' in e, e)
+        check('fits', pg.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')); pg.locator('.card.unders').screenshot(path=f'/tmp/mix_{name}.png'); pg.click('.card.unders .row-main'); pg.wait_for_selector('.sheet'); check('no errors', not pg.errors, pg.errors); pg.context.close()
+
     print('16. no number that neither Novig nor Kalshi sells')
     net = Net(); net.live = copy.deepcopy(net.live)
     for g in net.live['games']: g['nov'] = {}; g['novAt'] = net.live['at']
