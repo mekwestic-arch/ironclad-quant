@@ -67,7 +67,7 @@ export function UnderCard({ p }) {
     <div class="play-rank"><Rank rk={p.rank} long /><Ruler rk={p.rank} /></div>
     {show.length ? <Why list={show} /> : <p class="note">Nothing stands out about this matchup.</p>}
     {w.status && !on && <p class="tie"><strong class="tough">{w.status}.</strong> Check that he's playing before you bet.</p>}
-    <div class="lines"><LineRow p={p} main /></div>{on && <Prog l={legFrom(p)} />}
+    <div class="lines"><LineRow p={p} main />{p.safe && <><p class="mainline">Safer number, easier to hit</p><LineRow p={p.safe} /></>}</div>{on && <Prog l={legFrom(p)} />}
   </article>;
 }
 export function PlayCard({ p, leg = null, form = false }) {
