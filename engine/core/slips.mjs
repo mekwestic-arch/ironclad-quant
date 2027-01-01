@@ -4,7 +4,9 @@ import { clamp, invNorm } from './util.mjs';
 export { invNorm };
 const ORDER = ['PTS', 'REB', 'AST', '3PM', 'P+A', 'P+R', 'PRA', 'R+A'];
 const SAME = [[1, .27, .16, .66, .96, .95, .92, .28], [.27, 1, .19, .11, .31, .55, .56, .85], [.16, .19, 1, .09, .41, .20, .41, .70], [.66, .11, .09, 1, .63, .61, .58, .13], [.96, .31, .41, .63, 1, .93, .96, .45], [.95, .55, .20, .61, .93, 1, .97, .54], [.92, .56, .41, .58, .96, .97, 1, .66], [.28, .85, .70, .13, .45, .54, .66, 1]];
-export function rho(a, b, team = () => null) {
+// An Under moves the other way: paired with an Over the sign turns, two Unders move together like two Overs.
+export const rho = (a, b, team = () => null) => ((a.side === 'U') !== (b.side === 'U') ? -1 : 1) * overRho(a, b, team);
+function overRho(a, b, team) {
   if (a.gid !== b.gid) return 0; const i = ORDER.indexOf(a.s), j = ORDER.indexOf(b.s);
   if (a.pid === b.pid) return i < 0 || j < 0 ? 0.3 : i === j ? 0.98 : SAME[i][j];
   // different players, from 200,000 pairs this season: teammates share the ball, so their points work a little against each other, while a passer and a scorer help each other
