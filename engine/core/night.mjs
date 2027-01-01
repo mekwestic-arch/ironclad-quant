@@ -4,6 +4,7 @@ import { chanceAt } from './price.mjs';
 import { holdLikely, legOf, likely, longShots, matchups, otherMatchups, readySlips } from './lists.mjs';
 import { formulaNumber } from './trained.mjs';
 import { noteEarly } from './early.mjs';
+import { noteMix } from './mix.mjs';
 import { isOut } from './espn.mjs';
 import { mean } from './util.mjs';
 
@@ -24,7 +25,7 @@ export function updateNight(doc, slate, now, use = null) {
   });
   [['m', mt], ['l', lk]].forEach(([tag, list]) => list.forEach(p => { if (!open.has(p.gid)) return; const key = `${tag}|${p.gid}|${p.pid}|${p.s}`, l = legOf(p); if (!n.first[key]) n.first[key] = [l.k, +l.p.toFixed(3), iso, null]; }));
   Object.entries(n.first).forEach(([key, f]) => { const id = key.slice(2), p = rung.get(id); if (p && open.has(p.gid)) { const r = chanceAt(p.rungs, f[0]); f[3] = r ? +r.p.toFixed(3) : f[3]; } });
-  noteEarly(n, slate, now, chanceAt);
+  noteEarly(n, slate, now, chanceAt); noteMix(n, slate, open, (g) => n.games[g.id]?.nov, mt);
   slipsNow(slate, open, { lk, mt }).forEach(s => { const was = n.slips[s.key], locked = was && was.legs.some(l => begun.has(l[5]));   // a postponed game is in neither set: it doesn't count as begun
     if (!locked) n.slips[s.key] = { name: s.name, p: +s.p.toFixed(3), at: iso, legs: s.legs.map(slim) }; });
   return n;
@@ -37,5 +38,5 @@ export const savedSlips = (n, games) => { const on = new Set(games.map(g => g.id
 export function closeNight(n) {
   const g = Object.values(n.games || {}); if (!g.length) return null;
   const all = (k) => g.flatMap(x => (x[k] || []).map(unslim)), final = new Set([...all('match').map(l => `m|${l.gid}|${l.pid}|${l.s}`), ...all('likely').map(l => `l|${l.gid}|${l.pid}|${l.s}`)]), moves = Object.entries(n.first || {}).filter(([k, f]) => final.has(k) && f[3] != null).map(([, f]) => 100 * (f[3] - f[1]));
-  return { early: n.early || null, lists: { match: all('match'), likely: all('likely'), long: all('long'), slips: Object.entries(n.slips || {}).map(([key, s]) => ({ key, name: s.name, p: s.p, legs: s.legs.map(unslim) })) }, saved: g.length, clv: moves.length ? +mean(moves).toFixed(2) : null, alt: all('alt'), by: g.at(-1).by || null, tr: Object.fromEntries(Object.entries(n.games).filter(([, x]) => x.tr).map(([id, x]) => [id, { tr: x.tr }])), mn: Object.fromEntries(Object.entries(n.games).filter(([, x]) => x.mn).map(([id, x]) => [id, x.mn])), kal: Object.fromEntries(Object.entries(n.games).map(([id, x]) => [id, x.kal])), nov: Object.fromEntries(Object.entries(n.games).map(([id, x]) => [id, x.nov || {}])) };
+  return { early: n.early || null, mix: n.mix || null, lists: { match: all('match'), likely: all('likely'), long: all('long'), slips: Object.entries(n.slips || {}).map(([key, s]) => ({ key, name: s.name, p: s.p, legs: s.legs.map(unslim) })) }, saved: g.length, clv: moves.length ? +mean(moves).toFixed(2) : null, alt: all('alt'), by: g.at(-1).by || null, tr: Object.fromEntries(Object.entries(n.games).filter(([, x]) => x.tr).map(([id, x]) => [id, { tr: x.tr }])), mn: Object.fromEntries(Object.entries(n.games).filter(([, x]) => x.mn).map(([id, x]) => [id, x.mn])), kal: Object.fromEntries(Object.entries(n.games).map(([id, x]) => [id, x.kal])), nov: Object.fromEntries(Object.entries(n.games).map(([id, x]) => [id, x.nov || {}])) };
 }
